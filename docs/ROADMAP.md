@@ -9,7 +9,7 @@ Les étapes ci-dessous sont des objectifs. Une étape ne sera considérée comme
 - [x] Établir une première feuille de route.
 - [x] Choisir une architecture hybride : moteur local par défaut, accès Internet facultatif.
 - [x] Définir les plateformes cibles : ordinateur et téléphone Android.
-- [ ] Choisir la plateforme initiale et les technologies.
+- [x] Choisir la plateforme initiale et les technologies : moteur Python, API FastAPI, mémoire SQLite.
 - [ ] Définir les exigences minimales de sécurité.
 
 ## Phase 1 — Assistant conversationnel minimal
