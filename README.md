@@ -32,7 +32,7 @@ La branche `feature/implementation-foundations` ajoute :
 - prévisualisation des modifications avec diff, confirmation à usage unique, sauvegarde et restauration ;
 - plans de tâches persistants que le modèle peut créer et que l'utilisateur peut suivre étape par étape ;
 - commandes prédéfinies (Python, Ollama, Git, tests) avec jeton à usage unique et confirmation explicite ;
-- agent Windows supervisé : ouverture d'applications, d'URL et de raccourcis du menu Démarrer, fermeture douce de fenêtres, création de dossiers, copie/déplacement/renommage de fichiers, installation winget, tests, inspection UI Automation, clics ciblés et saisie dans des champs ; chaque action réelle nécessite une approbation distincte ;
+- agent Windows supervisé : ouverture d'applications, d'URL et de raccourcis du menu Démarrer, fermeture douce de fenêtres, création de dossiers, copie/déplacement/renommage et mise à la Corbeille de fichiers, installation winget, tests, inspection UI Automation, clics ciblés et saisie dans des champs ; chaque action réelle nécessite une approbation distincte ;
 - inventaire local des applications du menu Démarrer et des processus Windows ;
 - installation d'un paquet Python uniquement après confirmation explicite ; le paquet peut exécuter du code pendant l'installation ;
 - proposition d'auto-amélioration via un diff, puis sauvegarde, application et restauration par le moteur supervisé ;
