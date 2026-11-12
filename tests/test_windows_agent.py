@@ -1,0 +1,67 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys_path = Path(__file__).resolve().parents[1] / "engine"
+import sys
+sys.path.insert(0, str(sys_path))
+import windows_agent
+import security
+
+
+class WindowsApprovalTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name) / "workspace"
+        self.root.mkdir()
+        self.db = Path(self.temp.name) / "agent.db"
+        self.db_patch = patch.object(windows_agent, "DB_PATH", self.db)
+        self.root_patch = patch.object(windows_agent, "WORKSPACE_DIR", self.root)
+        self.security_patch = patch.object(security, "WORKSPACE_DIR", self.root)
+        self.db_patch.start()
+        self.root_patch.start()
+        self.security_patch.start()
+        windows_agent.initialize_windows_agent()
+
+    def tearDown(self):
+        self.security_patch.stop()
+        self.root_patch.stop()
+        self.db_patch.stop()
+        self.temp.cleanup()
+
+    def test_prepare_does_not_execute_action(self):
+        with patch.object(windows_agent, "_execute") as execute:
+            plan = windows_agent.prepare_action("create_folder", {"path": "new-folder"})
+            execute.assert_not_called()
+            self.assertFalse((self.root / "new-folder").exists())
+            self.assertTrue(plan["requires_confirmation"])
+
+    def test_action_runs_only_after_approval(self):
+        plan = windows_agent.prepare_action("create_folder", {"path": "approved-folder"})
+        result = windows_agent.approve_action(plan["confirmation_token"])
+        self.assertEqual(result["status"], "completed")
+        self.assertTrue((self.root / "approved-folder").is_dir())
+        with self.assertRaises(ValueError):
+            windows_agent.approve_action(plan["confirmation_token"])
+
+    def test_refused_action_cannot_be_approved(self):
+        plan = windows_agent.prepare_action("create_folder", {"path": "no-folder"})
+        windows_agent.reject_action(plan["plan_id"])
+        with self.assertRaises(ValueError):
+            windows_agent.approve_action(plan["confirmation_token"])
+        self.assertFalse((self.root / "no-folder").exists())
+
+    def test_arbitrary_program_and_path_traversal_are_rejected(self):
+        with self.assertRaises(ValueError):
+            windows_agent.prepare_action("launch_app", {"app": "cmd"})
+        with self.assertRaises(ValueError):
+            windows_agent.prepare_action("create_folder", {"path": "../outside"})
+
+    def test_only_http_urls_are_allowed(self):
+        with self.assertRaises(ValueError):
+            windows_agent.prepare_action("open_url", {"url": "file:///C:/Windows/win.ini"})
+
+
+if __name__ == "__main__":
+    unittest.main()
