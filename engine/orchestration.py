@@ -1,0 +1,211 @@
+import sqlite3
+from datetime import datetime, timezone
+from uuid import uuid4
+
+from config import DB_PATH
+
+
+VALID_STEP_STATES = {"pending", "running", "completed", "failed", "blocked"}
+VALID_PLAN_STATES = {"pending", "running", "paused", "completed", "failed", "blocked"}
+
+
+def _connect():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(DB_PATH, timeout=15)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys = ON")
+    return db
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def initialize_orchestration():
+    with _connect() as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS orchestration_plans (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            goal TEXT NOT NULL,
+            status TEXT NOT NULL,
+            current_step INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            recovery_note TEXT NOT NULL DEFAULT ''
+        )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS orchestration_steps (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            plan_id TEXT NOT NULL,
+            step_order INTEGER NOT NULL,
+            description TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            result TEXT NOT NULL DEFAULT '',
+            attempts INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY(plan_id) REFERENCES orchestration_plans(id) ON DELETE CASCADE,
+            UNIQUE(plan_id, step_order)
+        )""")
+
+
+def _get_plan(db, plan_id):
+    row = db.execute("SELECT * FROM orchestration_plans WHERE id=?", (plan_id,)).fetchone()
+    if row is None:
+        raise KeyError("Plan introuvable.")
+    plan = dict(row)
+    plan["steps"] = [
+        dict(item) for item in db.execute(
+            "SELECT step_order,description,status,result,attempts,updated_at "
+            "FROM orchestration_steps WHERE plan_id=? ORDER BY step_order",
+            (plan_id,)
+        ).fetchall()
+    ]
+    return plan
+
+
+def create_plan(title, goal, steps):
+    title = str(title).strip()
+    goal = str(goal).strip()
+    if not title or len(title) > 160 or not goal or len(goal) > 3000:
+        raise ValueError("Titre ou objectif invalide.")
+    if not isinstance(steps, list) or not 1 <= len(steps) <= 50:
+        raise ValueError("Un plan doit contenir de 1 à 50 étapes.")
+    cleaned = [str(step).strip() for step in steps]
+    if any(not step or len(step) > 600 for step in cleaned):
+        raise ValueError("Chaque étape doit contenir de 1 à 600 caractères.")
+    initialize_orchestration()
+    plan_id = str(uuid4())
+    now = _now()
+    with _connect() as db:
+        db.execute(
+            "INSERT INTO orchestration_plans(id,title,goal,status,current_step,created_at,updated_at) "
+            "VALUES(?,?,?,'pending',1,?,?)",
+            (plan_id, title, goal, now, now)
+        )
+        db.executemany(
+            "INSERT INTO orchestration_steps(plan_id,step_order,description,updated_at) VALUES(?,?,?,?)",
+            [(plan_id, i, step, now) for i, step in enumerate(cleaned, 1)]
+        )
+        return _get_plan(db, plan_id)
+
+
+def get_plan(plan_id):
+    initialize_orchestration()
+    with _connect() as db:
+        return _get_plan(db, plan_id)
+
+
+def list_plans(limit=50):
+    initialize_orchestration()
+    limit = max(1, min(int(limit), 100))
+    with _connect() as db:
+        ids = db.execute(
+            "SELECT id FROM orchestration_plans ORDER BY updated_at DESC LIMIT ?", (limit,)
+        ).fetchall()
+        return [_get_plan(db, row["id"]) for row in ids]
+
+
+def recover_interrupted_plans():
+    """On restart, release stale running steps but never execute them automatically."""
+    initialize_orchestration()
+    now = _now()
+    with _connect() as db:
+        active = db.execute(
+            "SELECT id FROM orchestration_plans WHERE status='running'"
+        ).fetchall()
+        for item in active:
+            db.execute(
+                "UPDATE orchestration_steps SET status='pending',updated_at=? "
+                "WHERE plan_id=? AND status='running'",
+                (now, item["id"])
+            )
+            db.execute(
+                "UPDATE orchestration_plans SET status='paused',updated_at=?,"
+                "recovery_note='Interruption détectée au redémarrage. Reprise en attente de la demande utilisateur.' "
+                "WHERE id=?",
+                (now, item["id"])
+            )
+        return len(active)
+
+
+def resume_plan(plan_id):
+    initialize_orchestration()
+    now = _now()
+    with _connect() as db:
+        plan = _get_plan(db, plan_id)
+        if plan["status"] in {"completed", "failed", "blocked"}:
+            raise ValueError("Ce plan est terminé ou bloqué et ne peut pas être repris.")
+        next_step = next((s for s in plan["steps"] if s["status"] != "completed"), None)
+        if next_step is None:
+            db.execute(
+                "UPDATE orchestration_plans SET status='completed',updated_at=? WHERE id=?",
+                (now, plan_id)
+            )
+            return _get_plan(db, plan_id)
+        db.execute(
+            "UPDATE orchestration_plans SET status='running',current_step=?,updated_at=?,recovery_note='' WHERE id=?",
+            (next_step["step_order"], now, plan_id)
+        )
+        return _get_plan(db, plan_id)
+
+
+def claim_next_step(plan_id):
+    """Return one step only. This is a checkpoint, not permission to execute it."""
+    initialize_orchestration()
+    now = _now()
+    with _connect() as db:
+        plan = _get_plan(db, plan_id)
+        if plan["status"] != "running":
+            raise ValueError("Le plan doit être repris explicitement avant de demander une étape.")
+        step = next((s for s in plan["steps"] if s["status"] != "completed"), None)
+        if step is None:
+            db.execute(
+                "UPDATE orchestration_plans SET status='completed',updated_at=? WHERE id=?",
+                (now, plan_id)
+            )
+            return {"status": "completed", "plan": _get_plan(db, plan_id)}
+        if step["status"] in {"failed", "blocked"}:
+            raise ValueError("L'étape est en échec ou bloquée. Corrige-la avant de poursuivre.")
+        db.execute(
+            "UPDATE orchestration_steps SET status='running',attempts=attempts+1,updated_at=? "
+            "WHERE plan_id=? AND step_order=?",
+            (now, plan_id, step["step_order"])
+        )
+        return {
+            "status": "awaiting_supervised_action",
+            "plan_id": plan_id,
+            "step_order": step["step_order"],
+            "description": step["description"],
+            "execution_authorized": False,
+            "message": "Cette étape doit être préparée puis approuvée séparément."
+        }
+
+
+def update_step(plan_id, step_order, status, result=""):
+    if status not in VALID_STEP_STATES - {"pending"}:
+        raise ValueError("Statut d'étape invalide.")
+    initialize_orchestration()
+    now = _now()
+    with _connect() as db:
+        plan = _get_plan(db, plan_id)
+        current = next((s for s in plan["steps"] if s["step_order"] == step_order), None)
+        if current is None:
+            raise KeyError("Étape introuvable.")
+        if current["status"] == "completed":
+            raise ValueError("Une étape terminée ne peut pas être réécrite.")
+        db.execute(
+            "UPDATE orchestration_steps SET status=?,result=?,updated_at=? WHERE plan_id=? AND step_order=?",
+            (status, str(result)[:4000], now, plan_id, step_order)
+        )
+        steps = db.execute(
+            "SELECT step_order,status FROM orchestration_steps WHERE plan_id=? ORDER BY step_order",
+            (plan_id,)
+        ).fetchall()
+        all_done = all(item["status"] == "completed" for item in steps)
+        blocked = status in {"failed", "blocked"}
+        plan_status = "completed" if all_done else ("blocked" if blocked else "paused")
+        next_step = next((item["step_order"] for item in steps if item["status"] != "completed"), step_order)
+        db.execute(
+            "UPDATE orchestration_plans SET status=?,current_step=?,updated_at=? WHERE id=?",
+            (plan_status, next_step, now, plan_id)
+        )
+        return _get_plan(db, plan_id)
