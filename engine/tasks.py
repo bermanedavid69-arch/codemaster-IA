@@ -1,16 +1,21 @@
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from uuid import uuid4
 
 from config import DB_PATH
 
 
+@contextmanager
 def _connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DB_PATH, timeout=10)
     connection.row_factory = sqlite3.Row
-    return connection
-
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
 
 def initialize_tasks():
     with _connect() as db:

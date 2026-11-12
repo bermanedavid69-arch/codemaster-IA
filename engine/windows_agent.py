@@ -7,6 +7,7 @@ import re
 import secrets
 import shutil
 import sqlite3
+from contextlib import contextmanager
 import subprocess
 import sys
 import webbrowser
@@ -137,12 +138,16 @@ def _ensure_same_window(expected):
     return current
 
 
+@contextmanager
 def _connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(DB_PATH, timeout=10)
     db.row_factory = sqlite3.Row
-    return db
-
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
 
 def initialize_windows_agent():
     with _connect() as db:
@@ -279,7 +284,7 @@ def _validate(action_type, arguments):
         if candidate.is_symlink():
             raise ValueError("Les liens symboliques ne peuvent pas être supprimés par CodeMaster.")
         target = resolve_workspace_path(relative)
-        if target == WORKSPACE_DIR or not target.exists() or not (target.is_file() or target.is_dir()):
+        if target == WORKSPACE_DIR.resolve() or not target.exists() or not (target.is_file() or target.is_dir()):
             raise ValueError("La cible doit être un fichier ou un dossier existant dans le workspace.")
         kind = "dossier" if target.is_dir() else "fichier"
         return {"path": relative, "kind": kind}, f"Déplacer le {kind} « {relative} » dans la Corbeille Windows. La restauration restera possible depuis la Corbeille.", "sensitive"

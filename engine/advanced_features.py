@@ -13,8 +13,13 @@ from process_manager import list_processes
 from app_manager import list_installed_apps
 from self_improvement import prepare_improvement, approve_improvement, list_pending_improvements, ImprovementError
 from mission_runner import prepare_next_step
+from cybersecurity import audit_local_security, hash_workspace_file
 
 router = APIRouter()
+
+
+class CybersecurityHashRequest(BaseModel):
+    path: str = Field(min_length=1, max_length=500)
 
 
 class ScreenRequest(BaseModel):
@@ -43,6 +48,31 @@ class ImprovementProposalRequest(BaseModel):
 
 class ImprovementApprovalRequest(BaseModel):
     confirmation_token: str = Field(min_length=20, max_length=200)
+
+
+@router.get("/cybersecurity/audit")
+def cybersecurity_audit():
+    try:
+        result = audit_local_security()
+        log_event("cybersecurity.local_audit", {
+            "status": result.get("status"),
+            "listener_count": result.get("checks", {}).get("listening_endpoints", {}).get("count", 0)
+        })
+        return result
+    except (RuntimeError, OSError) as exc:
+        log_event("cybersecurity.local_audit", {"reason": str(exc)}, "error")
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/cybersecurity/hash")
+def cybersecurity_hash(request: CybersecurityHashRequest):
+    try:
+        result = hash_workspace_file(request.path)
+        log_event("cybersecurity.file_hash", {"path": request.path, "algorithm": "SHA-256"})
+        return result
+    except (ValueError, OSError) as exc:
+        log_event("cybersecurity.file_hash", {"path": request.path, "reason": str(exc)}, "denied")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.on_event("startup")

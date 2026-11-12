@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import contextmanager
 from uuid import uuid4
 from config import DB_PATH
 
@@ -10,9 +11,18 @@ def connect() -> sqlite3.Connection:
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
 
+@contextmanager
+def _connection():
+    connection = connect()
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
+
 
 def initialize() -> None:
-    with connect() as connection:
+    with _connection() as connection:
         connection.execute(
             """CREATE TABLE IF NOT EXISTS messages (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -54,7 +64,7 @@ def initialize() -> None:
 
 
 def save_message(conversation_id: str, role: str, content: str) -> None:
-    with connect() as connection:
+    with _connection() as connection:
         connection.execute(
             "INSERT INTO messages (conversation_id, role, content) VALUES (?, ?, ?)",
             (conversation_id, role, content),
@@ -62,7 +72,7 @@ def save_message(conversation_id: str, role: str, content: str) -> None:
 
 
 def get_history(conversation_id: str, limit: int = 20) -> list[dict[str, str]]:
-    with connect() as connection:
+    with _connection() as connection:
         rows = connection.execute(
             "SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT ?",
             (conversation_id, limit),
@@ -72,7 +82,7 @@ def get_history(conversation_id: str, limit: int = 20) -> list[dict[str, str]]:
 
 def create_project(name: str, description: str, root_path: str) -> dict:
     project_id = str(uuid4())
-    with connect() as connection:
+    with _connection() as connection:
         connection.execute(
             "INSERT INTO projects (id, name, description, root_path) VALUES (?, ?, ?, ?)",
             (project_id, name, description, root_path),
@@ -82,13 +92,13 @@ def create_project(name: str, description: str, root_path: str) -> dict:
 
 
 def list_projects() -> list[dict]:
-    with connect() as connection:
+    with _connection() as connection:
         rows = connection.execute("SELECT * FROM projects ORDER BY updated_at DESC").fetchall()
     return [dict(row) for row in rows]
 
 
 def add_memory(project_id: str | None, category: str, key: str, value: str, source: str = "user") -> dict:
-    with connect() as connection:
+    with _connection() as connection:
         cursor = connection.execute(
             """INSERT INTO memories (project_id, category, memory_key, value, source)
                VALUES (?, ?, ?, ?, ?)""",
@@ -100,7 +110,7 @@ def add_memory(project_id: str | None, category: str, key: str, value: str, sour
 
 def list_memories(project_id: str | None = None, limit: int = 100) -> list[dict]:
     limit = max(1, min(int(limit), 300))
-    with connect() as connection:
+    with _connection() as connection:
         if project_id:
             rows = connection.execute(
                 "SELECT * FROM memories WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?",
@@ -115,7 +125,7 @@ def list_memories(project_id: str | None = None, limit: int = 100) -> list[dict]
 
 
 def delete_memory(memory_id: int) -> bool:
-    with connect() as connection:
+    with _connection() as connection:
         cursor = connection.execute("DELETE FROM memories WHERE id = ?", (memory_id,))
     return cursor.rowcount > 0
 
@@ -132,7 +142,7 @@ def relevant_memories(query: str, project_id: str | None = None, limit: int = 8)
     if not terms:
         return []
     limit = max(1, min(int(limit), 12))
-    with connect() as connection:
+    with _connection() as connection:
         if project_id:
             rows = connection.execute(
                 """SELECT * FROM memories
@@ -157,7 +167,7 @@ def relevant_memories(query: str, project_id: str | None = None, limit: int = 8)
 
 
 def update_memory(memory_id: int, category: str, key: str, value: str) -> bool:
-    with connect() as connection:
+    with _connection() as connection:
         cursor = connection.execute(
             """UPDATE memories SET category=?, memory_key=?, value=?,
                updated_at=CURRENT_TIMESTAMP WHERE id=?""",
@@ -174,7 +184,7 @@ def search_memories(query: str, project_id: str | None = None, limit: int = 50) 
     if not terms:
         return []
     limit = max(1, min(int(limit), 100))
-    with connect() as connection:
+    with _connection() as connection:
         if project_id:
             rows = connection.execute(
                 "SELECT * FROM memories WHERE project_id=? OR project_id IS NULL ORDER BY updated_at DESC LIMIT 500",

@@ -44,6 +44,18 @@ class AgentToolTests(unittest.TestCase):
         self.assertFalse((self.root / "draft.md").exists())
         self.assertIn("confirmation_token", result)
 
+    @patch("agent.audit_local_security", return_value={"status": "completed", "read_only": True})
+    def test_cybersecurity_audit_tool_is_read_only(self, mock_audit):
+        result = agent._dispatch("audit_local_cybersecurity", {})
+        self.assertTrue(result["read_only"])
+        mock_audit.assert_called_once_with()
+
+    @patch("agent.hash_workspace_file", return_value={"algorithm": "SHA-256"})
+    def test_hash_tool_dispatches_workspace_path(self, mock_hash):
+        result = agent._dispatch("hash_workspace_file", {"path": "report.txt"})
+        self.assertEqual(result["algorithm"], "SHA-256")
+        mock_hash.assert_called_once_with("report.txt")
+
     def test_unknown_tool_is_rejected(self):
         with self.assertRaises(ValueError):
             agent._dispatch("run_shell", {"command": "whoami"})

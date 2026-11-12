@@ -14,6 +14,7 @@ from orchestration import create_plan, list_plans, resume_plan, claim_next_step
 from process_manager import list_processes
 from app_manager import list_installed_apps
 from self_improvement import prepare_improvement
+from cybersecurity import audit_local_security, hash_workspace_file
 
 
 TOOLS = [
@@ -178,6 +179,26 @@ TOOLS = [
     {
         "type": "function",
         "function": {
+            "name": "audit_local_cybersecurity",
+            "description": "Effectuer un audit défensif en lecture seule de ce PC Windows : état du pare-feu, état Microsoft Defender et ports locaux en écoute. Ne scanne aucun réseau distant et ne modifie rien.",
+            "parameters": {"type": "object", "properties": {}, "required": []}
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "hash_workspace_file",
+            "description": "Calculer l'empreinte SHA-256 d'un fichier existant dans le workspace autorisé, sans le modifier. Les chemins hors workspace et les fichiers contenant des secrets sont refusés.",
+            "parameters": {
+                "type": "object",
+                "properties": {"path": {"type": "string"}},
+                "required": ["path"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "create_orchestration_plan",
             "description": "Pour une mission qui demande plusieurs actions ou plusieurs étapes, créer un plan persistant de 1 à 50 étapes concrètes. Créer le plan ne lance aucune action.",
             "parameters": {
@@ -247,6 +268,10 @@ def _dispatch(name: str, arguments: dict) -> dict:
             str(arguments.get("goal", "")),
             str(arguments.get("path", ""))
         )
+    if name == "audit_local_cybersecurity":
+        return audit_local_security()
+    if name == "hash_workspace_file":
+        return hash_workspace_file(str(arguments.get("path", "")))
     if name == "create_orchestration_plan":
         return create_plan(
             str(arguments.get("title", "")),

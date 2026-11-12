@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -9,13 +10,17 @@ VALID_STEP_STATES = {"pending", "running", "completed", "failed", "blocked"}
 VALID_PLAN_STATES = {"pending", "running", "paused", "completed", "failed", "blocked"}
 
 
+@contextmanager
 def _connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(DB_PATH, timeout=15)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
-    return db
-
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
 
 def _now():
     return datetime.now(timezone.utc).isoformat()
