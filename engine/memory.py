@@ -118,3 +118,38 @@ def delete_memory(memory_id: int) -> bool:
     with connect() as connection:
         cursor = connection.execute("DELETE FROM memories WHERE id = ?", (memory_id,))
     return cursor.rowcount > 0
+
+
+
+def relevant_memories(query: str, project_id: str | None = None, limit: int = 8) -> list[dict]:
+    import re
+
+    terms = {
+        term.casefold()
+        for term in re.findall(r"[\\wÀ-ÿ-]{3,}", query)
+        if term.casefold() not in {"avec", "dans", "pour", "plus", "mais", "comment", "faire", "cette", "cela", "est-ce"}
+    }
+    if not terms:
+        return []
+    limit = max(1, min(int(limit), 12))
+    with connect() as connection:
+        if project_id:
+            rows = connection.execute(
+                """SELECT * FROM memories
+                   WHERE project_id = ? OR project_id IS NULL
+                   ORDER BY updated_at DESC LIMIT 200""",
+                (project_id,)
+            ).fetchall()
+        else:
+            rows = connection.execute(
+                "SELECT * FROM memories WHERE project_id IS NULL ORDER BY updated_at DESC LIMIT 200"
+            ).fetchall()
+    ranked = []
+    for row in rows:
+        item = dict(row)
+        haystack = " ".join((item["category"], item["memory_key"], item["value"])).casefold()
+        score = sum(1 for term in terms if term in haystack)
+        if score:
+            ranked.append((score, item))
+    ranked.sort(key=lambda pair: (pair[0], pair[1]["updated_at"]), reverse=True)
+    return [item for _, item in ranked[:limit]]
