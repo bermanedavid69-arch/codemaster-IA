@@ -84,7 +84,7 @@ TOOLS = [
                 "required": ["diagnostic"]
             }
         }
-    }    ,
+    },
     {
         "type": "function",
         "function": {
