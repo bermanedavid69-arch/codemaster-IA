@@ -1,0 +1,152 @@
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from audit import log_event
+from diagnostics import run_diagnostic
+from orchestration import (
+    create_plan, list_plans, get_plan, resume_plan, claim_next_step,
+    update_step, recover_interrupted_plans
+)
+from screen_perception import inspect_screen
+
+router = APIRouter()
+
+
+class ScreenRequest(BaseModel):
+    include_image: bool = True
+
+
+class PlanRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=160)
+    goal: str = Field(min_length=1, max_length=3000)
+    steps: list[str] = Field(min_length=1, max_length=50)
+
+
+class StepUpdateRequest(BaseModel):
+    status: str
+    result: str = Field(default="", max_length=4000)
+
+
+class ImprovementRequest(BaseModel):
+    goal: str = Field(min_length=1, max_length=2000)
+
+
+@router.on_event("startup")
+def _startup():
+    recover_interrupted_plans()
+
+
+@router.post("/screen/inspect")
+def screen_inspect(request: ScreenRequest):
+    try:
+        result = inspect_screen(request.include_image)
+        log_event("screen.inspect", {
+            "ocr_status": result["ocr_status"],
+            "image_included": request.include_image,
+            "stored_on_disk": False
+        })
+        return result
+    except (RuntimeError, OSError) as exc:
+        log_event("screen.inspect", {"reason": str(exc)}, "error")
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.get("/orchestration/plans")
+def orchestration_list():
+    return {"plans": list_plans()}
+
+
+@router.post("/orchestration/plans")
+def orchestration_create(request: PlanRequest):
+    try:
+        plan = create_plan(request.title, request.goal, request.steps)
+        log_event("orchestration.create", {"plan_id": plan["id"], "steps": len(plan["steps"])})
+        return plan
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/orchestration/plans/{plan_id}")
+def orchestration_detail(plan_id: str):
+    try:
+        return get_plan(plan_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/orchestration/plans/{plan_id}/resume")
+def orchestration_resume(plan_id: str):
+    try:
+        plan = resume_plan(plan_id)
+        log_event("orchestration.resume", {"plan_id": plan_id, "status": plan["status"]})
+        return plan
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/orchestration/plans/{plan_id}/next")
+def orchestration_next(plan_id: str):
+    try:
+        step = claim_next_step(plan_id)
+        log_event("orchestration.next", {"plan_id": plan_id, "step_order": step.get("step_order")})
+        return step
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.patch("/orchestration/plans/{plan_id}/steps/{step_order}")
+def orchestration_update(plan_id: str, step_order: int, request: StepUpdateRequest):
+    try:
+        plan = update_step(plan_id, step_order, request.status, request.result)
+        log_event("orchestration.step", {
+            "plan_id": plan_id, "step_order": step_order, "status": request.status
+        })
+        return plan
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/self-improvement/diagnose")
+def self_improvement_diagnose():
+    checks = [
+        run_diagnostic("python_version"),
+        run_diagnostic("ollama_models"),
+        run_diagnostic("git_status")
+    ]
+    result = {
+        "status": "completed",
+        "checks": checks,
+        "next_step": (
+            "Analyser les fichiers concernés, proposer un diff isolé, puis exécuter "
+            "les tests après confirmation. Aucun fichier n'a été modifié."
+        ),
+        "changes_applied": False
+    }
+    log_event("self_improvement.diagnose", {
+        "checks": len(checks),
+        "errors": sum(1 for item in checks if item["status"] != "ok")
+    })
+    return result
+
+
+@router.post("/self-improvement/start")
+def self_improvement_start(request: ImprovementRequest):
+    goal = request.goal.strip()
+    plan = create_plan(
+        "Auto-amélioration CodeMaster AI",
+        goal,
+        [
+            "Effectuer le diagnostic local et relever les erreurs observables.",
+            "Identifier les fichiers concernés et lire leur contenu sans les modifier.",
+            "Formuler une amélioration mesurable et préparer un diff isolé.",
+            "Présenter les changements et attendre l'approbation avant application.",
+            "Exécuter les tests autorisés, analyser les résultats et proposer une restauration si nécessaire."
+        ]
+    )
+    log_event("self_improvement.start", {"plan_id": plan["id"], "goal": goal[:300]})
+    return {
+        "plan": plan,
+        "mode": "supervised",
+        "automatic_code_changes": False,
+        "message": "Le plan est enregistré. Reprends-le explicitement pour avancer ; chaque modification et exécution de test reste soumise à approbation."
+    }
