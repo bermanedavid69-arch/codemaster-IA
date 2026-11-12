@@ -15,7 +15,7 @@ from config import DB_PATH, OLLAMA_URL, ROOT_DIR
 
 CODER_MODEL = os.getenv("CODEMASTER_CODER_MODEL", "qwen2.5-coder:1.5b").strip()
 TOKEN_TTL_MINUTES = 15
-MAX_SOURCE_BYTES = 80_000
+MAX_SOURCE_BYTES = 24_000
 MAX_OUTPUT_BYTES = 120_000
 ALLOWED_PREFIXES = ("engine/", "interface/", "tests/", "docs/")
 ALLOWED_SUFFIXES = {".py", ".html", ".css", ".js", ".md", ".yml", ".yaml", ".toml"}
@@ -90,7 +90,7 @@ def _safe_target(relative_path):
     if target.is_symlink() or not target.is_file():
         raise ImprovementError("Le fichier doit exister et être un fichier ordinaire.")
     if target.stat().st_size > MAX_SOURCE_BYTES:
-        raise ImprovementError("Le fichier dépasse 80 Ko ; demande une amélioration plus ciblée.")
+        raise ImprovementError("Le fichier dépasse 24 Ko ; demande une amélioration plus ciblée pour préserver la mémoire du PC.")
     return normalized, target
 
 
@@ -118,7 +118,8 @@ def _generate(goal, relative_path, source):
         ],
         "stream": False,
         "format": "json",
-        "options": {"num_ctx": 4096, "temperature": 0.1}
+        "options": {"num_ctx": 4096, "temperature": 0.1},
+        "keep_alive": 0
     }
     request_data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     from urllib.request import Request, urlopen
