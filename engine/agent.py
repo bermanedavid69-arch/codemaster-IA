@@ -8,7 +8,7 @@ from prompts import SYSTEM_PROMPT
 from provider import ModelUnavailable
 from workspace import list_workspace, read_workspace_file, search_workspace
 from tasks import list_tasks
-from windows_agent import prepare_action
+from windows_agent import prepare_action, inspect_active_window
 
 
 TOOLS = [
@@ -100,6 +100,14 @@ TOOLS = [
                 "required": ["action_type"]
             }
         }
+    }    ,
+    {
+        "type": "function",
+        "function": {
+            "name": "inspect_active_window",
+            "description": "Lire le titre de la fenêtre Windows active et la taille de l'écran. Lecture seule : ne clique pas et ne saisit rien.",
+            "parameters": {"type": "object", "properties": {}, "required": []}
+        }
     }
 ]
 
@@ -107,6 +115,8 @@ TOOLS = [
 def _dispatch(name: str, arguments: dict) -> dict:
     if not isinstance(arguments, dict):
         raise ValueError("Les arguments de l'outil doivent être un objet.")
+    if name == "inspect_active_window":
+        return inspect_active_window()
     if name == "propose_windows_action":
         action_type = str(arguments.get("action_type", ""))
         allowed_keys = {"app", "url", "path", "source", "destination", "package_id", "x", "y", "text", "hotkey"}
