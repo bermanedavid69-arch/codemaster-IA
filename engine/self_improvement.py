@@ -197,6 +197,40 @@ def prepare_improvement(goal, relative_path):
     }
 
 
+def list_pending_improvements(limit=20):
+    initialize_self_improvement()
+    limit = max(1, min(int(limit), 50))
+    now = datetime.now(timezone.utc).isoformat()
+    with _connect() as db:
+        rows = db.execute(
+            "SELECT * FROM self_improvement_proposals WHERE status='pending' AND expires_at>=? "
+            "ORDER BY created_at DESC LIMIT ?",
+            (now, limit)
+        ).fetchall()
+    pending = []
+    for row in rows:
+        try:
+            _, target = _safe_target(row["path"])
+            current = target.read_text(encoding="utf-8")
+            diff = "".join(difflib.unified_diff(
+                current.splitlines(keepends=True),
+                row["content"].splitlines(keepends=True),
+                fromfile=f"a/{row['path']}",
+                tofile=f"b/{row['path']}"
+            ))
+        except Exception:
+            diff = "Impossible de reconstruire le diff ; prépare une nouvelle proposition."
+        pending.append({
+            "proposal_id": row["id"],
+            "path": row["path"],
+            "goal": row["goal"],
+            "summary": row["summary"],
+            "diff": diff[:30000],
+            "expires_at": row["expires_at"]
+        })
+    return pending
+
+
 def _git(args, timeout=20):
     executable = "git"
     result = subprocess.run(
