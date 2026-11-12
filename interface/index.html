@@ -39,7 +39,10 @@ textarea{flex:1;resize:vertical;min-height:48px;max-height:180px;background:tran
     <button class="secondary toolCommand" data-command="ollama_models" type="button">Modèles Ollama</button>
     <button class="secondary toolCommand" data-command="git_status" type="button">État Git</button>
     <button class="secondary toolCommand" data-command="python_tests" type="button">Tests du projet</button>
+    <button class="secondary" id="captureScreen" type="button">Analyser mon écran</button>
+    <button class="secondary" id="selfDiagnose" type="button">Auto-diagnostic</button>
   </div>
+  <div id="screenPreview" class="hint" aria-live="polite"></div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
     <input id="packageName" placeholder="Paquet Python (ex. requests)" style="min-width:0;flex:1;background:#0b1020;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px">
     <button id="installPackage" type="button">Préparer installation</button>
@@ -55,6 +58,12 @@ textarea{flex:1;resize:vertical;min-height:48px;max-height:180px;background:tran
     <button id="createTask" type="button">Créer le plan de tâche</button>
   </div>
   <div id="taskList" class="hint"></div>
+</section>
+<section class="action" style="margin-bottom:12px">
+  <h3>Orchestration longue durée</h3>
+  <p>Les plans sont conservés dans SQLite. Après un redémarrage, ils sont suspendus et attendent une reprise explicite.</p>
+  <button class="secondary" id="refreshOrchestration" type="button">Actualiser les plans</button>
+  <div id="orchestrationPlans" class="hint"></div>
 </section>
 <main id="messages"><div class="welcome" id="welcome"><h2>Que veux-tu construire ?</h2><p>Décris ton besoin. CodeMaster peut explorer les fichiers autorisés, lancer des diagnostics limités et préparer des modifications à valider.</p></div></main>
 <form id="chatForm" class="composer"><textarea id="prompt" placeholder="Écris un message à CodeMaster…" required></textarea><button class="secondary" id="voiceInput" type="button" title="Dicter un message">🎙</button><button id="send" type="submit">Envoyer</button></form>
@@ -209,6 +218,69 @@ document.getElementById("installPackage").addEventListener("click",()=>{
   if(!name){document.getElementById("toolFeedback").textContent="Indique le nom exact du paquet.";return;}
   runCommand("install_python_package",name);
 });
+async function refreshOrchestration(){
+  const target=document.getElementById("orchestrationPlans");
+  try{
+    const r=await fetch("/orchestration/plans");const data=await r.json();if(!r.ok)throw new Error("Lecture impossible");
+    target.replaceChildren();
+    for(const plan of data.plans||[]){
+      const card=document.createElement("div");card.style.cssText="padding:9px;margin-top:8px;border:1px solid var(--line);border-radius:8px";
+      const title=document.createElement("strong");title.textContent=plan.title+" · "+plan.status;
+      const goal=document.createElement("div");goal.textContent=plan.goal;
+      const progress=document.createElement("div");progress.textContent=plan.steps.filter(s=>s.status==="completed").length+"/"+plan.steps.length+" étapes terminées";
+      card.append(title,goal,progress);
+      const resume=document.createElement("button");resume.type="button";resume.className="secondary";resume.textContent="Reprendre";
+      resume.addEventListener("click",async()=>{
+        resume.disabled=true;
+        try{const rr=await fetch("/orchestration/plans/"+encodeURIComponent(plan.id)+"/resume",{method:"POST"});const d=await rr.json();if(!rr.ok)throw new Error(d.detail||"Reprise refusée");refreshOrchestration();}
+        catch(e){resume.disabled=false;progress.textContent=e.message;}
+      });
+      const next=document.createElement("button");next.type="button";next.className="secondary";next.style.marginLeft="6px";next.textContent="Voir prochaine étape";
+      next.addEventListener("click",async()=>{
+        next.disabled=true;
+        try{const nr=await fetch("/orchestration/plans/"+encodeURIComponent(plan.id)+"/next",{method:"POST"});const d=await nr.json();if(!nr.ok)throw new Error(d.detail||"Étape indisponible");progress.textContent=d.description||d.message||d.status;refreshOrchestration();}
+        catch(e){progress.textContent=e.message;}
+        finally{next.disabled=false;}
+      });
+      if(plan.status!=="completed"&&plan.status!=="failed"&&plan.status!=="blocked")card.append(resume,next);
+      target.append(card);
+    }
+    if(!(data.plans||[]).length)target.textContent="Aucun plan d'orchestration. Demande à CodeMaster de lancer une auto-amélioration pour créer un plan.";
+  }catch(e){target.textContent=e.message;}
+}
+document.getElementById("refreshOrchestration").addEventListener("click",refreshOrchestration);
+async function inspectScreen(){
+  const target=document.getElementById("screenPreview");
+  target.textContent="Capture locale en cours…";
+  try{
+    const r=await fetch("/screen/inspect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({include_image:true})});
+    const data=await r.json();if(!r.ok)throw new Error(data.detail||"Capture impossible");
+    target.replaceChildren();
+    const heading=document.createElement("strong");heading.textContent="Écran capturé · OCR : "+data.ocr_status;
+    const note=document.createElement("div");note.textContent="Capture traitée localement ; non enregistrée et non envoyée à un service distant.";
+    target.append(heading,note);
+    if(data.image_base64){
+      const image=document.createElement("img");image.alt="Capture actuelle de l'écran";image.src="data:image/png;base64,"+data.image_base64;
+      image.style.cssText="display:block;max-width:100%;max-height:520px;margin-top:10px;border-radius:10px;border:1px solid var(--line)";
+      target.append(image);
+    }
+    if(data.ocr_text){
+      const pre=document.createElement("pre");pre.textContent=data.ocr_text;pre.style.cssText="white-space:pre-wrap;max-height:220px;overflow:auto";
+      target.append(pre);
+    }else{
+      const warning=document.createElement("div");warning.textContent="Aucun texte OCR disponible. Installe aussi le moteur Tesseract et les langues fra+eng pour activer la lecture du texte. Les contrôles Windows UI Automation restent une autre source de contexte.";
+      target.append(warning);
+    }
+  }catch(e){target.textContent="Capture : "+e.message;}
+}
+document.getElementById("captureScreen").addEventListener("click",inspectScreen);
+document.getElementById("selfDiagnose").addEventListener("click",async()=>{
+  const feedback=document.getElementById("toolFeedback");feedback.textContent="Diagnostic local…";
+  try{
+    const r=await fetch("/self-improvement/diagnose",{method:"POST"});const data=await r.json();if(!r.ok)throw new Error(data.detail||"Diagnostic impossible");
+    feedback.textContent=(data.checks||[]).map(x=>x.diagnostic+": "+x.status+"\\n"+x.output).join("\\n\\n");
+  }catch(e){feedback.textContent=e.message;}
+});
 async function refreshTasks(){
   const target=document.getElementById("taskList");
   try{
@@ -262,7 +334,7 @@ document.getElementById("voiceInput").addEventListener("click",()=>{
   speechRecognition.start();
 });
 
-refreshStatus();loadProjects();refreshTasks();restorePendingWindowsActions();setInterval(refreshStatus,15000);
+refreshStatus();loadProjects();refreshTasks();refreshOrchestration();restorePendingWindowsActions();setInterval(refreshStatus,15000);
 </script>
 </body>
 </html>

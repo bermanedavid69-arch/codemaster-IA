@@ -21,12 +21,14 @@ from command_runner import initialize_commands, preview_command, execute_approve
 from windows_agent import (
     initialize_windows_agent, list_pending_actions, approve_action, reject_action
 )
+from advanced_features import router as advanced_router
 
 app = FastAPI(
     title="CodeMaster AI Engine",
     description="Assistant local-first. Conversation, mémoire structurée et outils de lecture du workspace avec contrôle d'accès.",
-    version="0.5.0",
+    version="0.6.0",
 )
+app.include_router(advanced_router)
 
 
 class ChatRequest(BaseModel):
@@ -124,7 +126,7 @@ def health() -> dict:
     return {
         "status": "ok",
         "application": "CodeMaster AI",
-        "version": "0.5.0",
+        "version": "0.6.0",
         "model": model_status()
     }
 

@@ -8,7 +8,9 @@ from prompts import SYSTEM_PROMPT
 from provider import ModelUnavailable
 from workspace import list_workspace, read_workspace_file, search_workspace
 from tasks import list_tasks
-from windows_agent import prepare_action, inspect_active_window, inspect_active_window_controls
+from windows_agent import prepare_action, inspect_active_window, inspect_active_window_controls, inspect_open_windows
+from screen_perception import inspect_screen
+from orchestration import create_plan, list_plans, resume_plan, claim_next_step
 
 
 TOOLS = [
@@ -84,7 +86,7 @@ TOOLS = [
                 "properties": {
                     "action_type": {
                         "type": "string",
-                        "enum": ["launch_app", "open_url", "create_folder", "copy_file", "install_winget", "run_workspace_tests", "gui_click", "gui_type_text", "gui_hotkey", "gui_click_control", "gui_set_control_text"]
+                        "enum": ["launch_app", "open_url", "create_folder", "copy_file", "move_file", "rename_file", "open_file", "install_winget", "run_workspace_tests", "gui_click", "gui_type_text", "gui_hotkey", "gui_click_control", "gui_set_control_text"]
                     },
                     "app": {"type": "string", "enum": ["notepad", "calculator", "explorer", "settings"]},
                     "url": {"type": "string"},
@@ -118,6 +120,66 @@ TOOLS = [
             "description": "Lister les boutons, champs et contrôles accessibles de la fenêtre Windows active. Lecture seule, sans clic ni saisie. Nécessite pywinauto.",
             "parameters": {"type": "object", "properties": {}, "required": []}
         }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "inspect_open_windows",
+            "description": "Lister les fenêtres visibles et applications ouvertes sous Windows, en lecture seule.",
+            "parameters": {"type": "object", "properties": {}, "required": []}
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "inspect_screen",
+            "description": "Analyser l'écran Windows actuel en lecture seule. Utilise l'OCR local si installé et renvoie les textes reconnus ; n'enregistre pas la capture et ne l'envoie à aucun service distant.",
+            "parameters": {"type": "object", "properties": {}, "required": []}
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "start_self_improvement",
+            "description": "Créer un plan persistant d'auto-amélioration après une demande explicite de l'utilisateur. Ne modifie aucun fichier automatiquement ; les modifications seront proposées avec diff et confirmation.",
+            "parameters": {
+                "type": "object",
+                "properties": {"goal": {"type": "string"}},
+                "required": ["goal"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_orchestration_plans",
+            "description": "Lister les plans persistants et leur progression.",
+            "parameters": {"type": "object", "properties": {}, "required": []}
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "resume_orchestration_plan",
+            "description": "Reprendre explicitement un plan suspendu après confirmation de l'utilisateur. Ne déclenche pas automatiquement une action Windows.",
+            "parameters": {
+                "type": "object",
+                "properties": {"plan_id": {"type": "string"}},
+                "required": ["plan_id"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_next_orchestration_step",
+            "description": "Obtenir une seule étape du plan déjà repris. Toute action réelle reste séparément soumise à approbation.",
+            "parameters": {
+                "type": "object",
+                "properties": {"plan_id": {"type": "string"}},
+                "required": ["plan_id"]
+            }
+        }
     }
 ]
 
@@ -129,6 +191,31 @@ def _dispatch(name: str, arguments: dict) -> dict:
         return inspect_active_window()
     if name == "inspect_active_window_controls":
         return inspect_active_window_controls()
+    if name == "inspect_open_windows":
+        return inspect_open_windows()
+    if name == "inspect_screen":
+        result = inspect_screen(include_image=False)
+        return {key: value for key, value in result.items() if key != "image_base64"}
+    if name == "start_self_improvement":
+        goal = str(arguments.get("goal", "")).strip()
+        plan = create_plan(
+            "Auto-amélioration CodeMaster AI",
+            goal,
+            [
+                "Effectuer le diagnostic local et relever les erreurs observables.",
+                "Identifier les fichiers concernés et lire leur contenu sans les modifier.",
+                "Formuler une amélioration mesurable et préparer un diff isolé.",
+                "Présenter les changements et attendre l'approbation avant application.",
+                "Exécuter les tests autorisés et analyser les résultats."
+            ]
+        )
+        return {"plan": plan, "automatic_code_changes": False, "approval_required": True}
+    if name == "list_orchestration_plans":
+        return {"plans": list_plans()}
+    if name == "resume_orchestration_plan":
+        return resume_plan(str(arguments.get("plan_id", "")))
+    if name == "get_next_orchestration_step":
+        return claim_next_step(str(arguments.get("plan_id", "")))
     if name == "propose_windows_action":
         action_type = str(arguments.get("action_type", ""))
         allowed_keys = {"app", "url", "path", "source", "destination", "package_id", "x", "y", "text", "hotkey", "control_name", "control_type"}

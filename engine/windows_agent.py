@@ -62,6 +62,37 @@ def inspect_active_window():
     return {"title": context["title"], "screen_width": context["width"], "screen_height": context["height"]}
 
 
+def inspect_open_windows():
+    if sys.platform != "win32":
+        raise ValueError("L'inspection des fenêtres est disponible uniquement sous Windows.")
+    user32 = ctypes.windll.user32
+    windows = []
+    callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def collect(hwnd, _):
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        length = user32.GetWindowTextLengthW(hwnd)
+        if length <= 0:
+            return True
+        buffer = ctypes.create_unicode_buffer(min(length + 1, 1024))
+        user32.GetWindowTextW(hwnd, buffer, len(buffer))
+        title = buffer.value.strip()
+        if title:
+            process_id = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(process_id))
+            windows.append({
+                "hwnd": int(hwnd),
+                "title": title[:300],
+                "process_id": int(process_id.value)
+            })
+        return len(windows) < 60
+
+    callback = callback_type(collect)
+    user32.EnumWindows(callback, 0)
+    return {"windows": windows[:60], "count": len(windows[:60])}
+
+
 def inspect_active_window_controls():
     context = _window_context()
     window = _uia_window(context)
@@ -183,6 +214,32 @@ def _validate(action_type, arguments):
             raise ValueError("La destination existe déjà ou son dossier parent est absent.")
         return {"source": source, "destination": destination}, f"Copier {source} vers {destination}. Aucun fichier existant ne sera écrasé.", "reversible"
 
+    if action_type in {"move_file", "rename_file"}:
+        source = arguments.get("source", "")
+        destination = arguments.get("destination", "")
+        if not isinstance(source, str) or not isinstance(destination, str) or not source or not destination:
+            raise ValueError("Les chemins source et destination sont obligatoires.")
+        src = resolve_workspace_path(source)
+        dst = resolve_workspace_path(destination)
+        if not src.is_file() or src.is_symlink():
+            raise ValueError("La source doit être un fichier ordinaire du workspace.")
+        if dst.exists() or not dst.parent.is_dir():
+            raise ValueError("La destination existe déjà ou son dossier parent est absent.")
+        if action_type == "rename_file" and src.parent != dst.parent:
+            raise ValueError("Le renommage doit rester dans le même dossier. Utilise déplacer pour changer de dossier.")
+        label = "Renommer" if action_type == "rename_file" else "Déplacer"
+        return {"source": source, "destination": destination}, f"{label} le fichier « {source} » vers « {destination} » dans le workspace.", "sensitive"
+
+    if action_type == "open_file":
+        relative = arguments.get("path", "")
+        if not isinstance(relative, str) or not relative:
+            raise ValueError("Le chemin du fichier est obligatoire.")
+        target = resolve_workspace_path(relative)
+        allowed_extensions = {".txt", ".md", ".json", ".csv", ".pdf", ".docx", ".xlsx", ".pptx", ".png", ".jpg", ".jpeg"}
+        if not target.is_file() or target.is_symlink() or target.suffix.lower() not in allowed_extensions:
+            raise ValueError("Seuls les documents et images ordinaires du workspace peuvent être ouverts.")
+        return {"path": relative}, f"Ouvrir le fichier « {relative} » avec son application Windows par défaut.", "sensitive"
+
     if action_type == "gui_click_control":
         context = _window_context()
         name = arguments.get("control_name", "")
@@ -299,6 +356,24 @@ def list_pending_actions(limit=30):
 
 
 def _execute(action_type, arguments):
+    if action_type in {"move_file", "rename_file"}:
+        source = resolve_workspace_path(arguments["source"])
+        destination = resolve_workspace_path(arguments["destination"])
+        if not source.is_file() or source.is_symlink() or destination.exists() or not destination.parent.is_dir():
+            raise ValueError("La source ou la destination a changé depuis l'approbation.")
+        if action_type == "rename_file" and source.parent != destination.parent:
+            raise ValueError("Le renommage doit rester dans le même dossier.")
+        source.rename(destination)
+        return {"status": "success", "source": arguments["source"], "destination": arguments["destination"], "message": "Opération effectuée."}
+
+    if action_type == "open_file":
+        target = resolve_workspace_path(arguments["path"])
+        allowed_extensions = {".txt", ".md", ".json", ".csv", ".pdf", ".docx", ".xlsx", ".pptx", ".png", ".jpg", ".jpeg"}
+        if not target.is_file() or target.is_symlink() or target.suffix.lower() not in allowed_extensions:
+            raise ValueError("Le fichier n'est plus autorisé ou a changé.")
+        os.startfile(str(target))
+        return {"status": "success", "path": arguments["path"], "message": "Fichier ouvert avec l'application associée."}
+
     if action_type == "launch_app":
         app = arguments["app"]
         if app == "notepad":
