@@ -9,6 +9,7 @@ from orchestration import (
 )
 from screen_perception import inspect_screen
 from process_manager import list_processes
+from app_manager import list_installed_apps
 from self_improvement import prepare_improvement, approve_improvement, list_pending_improvements, ImprovementError
 
 router = APIRouter()
@@ -59,6 +60,17 @@ def screen_inspect(request: ScreenRequest):
         return result
     except (RuntimeError, OSError) as exc:
         log_event("screen.inspect", {"reason": str(exc)}, "error")
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.get("/system/apps")
+def system_apps():
+    try:
+        result = list_installed_apps()
+        log_event("system.apps.inspect", {"count": len(result["applications"])})
+        return result
+    except (RuntimeError, OSError) as exc:
+        log_event("system.apps.inspect", {"reason": str(exc)}, "error")
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
