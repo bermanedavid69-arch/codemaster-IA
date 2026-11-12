@@ -25,6 +25,8 @@ CodeMaster peut analyser une demande, proposer une action puis attendre une déc
 | Installer un logiciel | Identifiant exact winget, confirmation obligatoire |
 | Lancer les tests | Tests unittest du workspace, confirmation obligatoire |
 
+L'inspection du titre de la fenêtre active et de la taille de l'écran est disponible en lecture seule. Cette version ne capture pas encore l'écran : l'agent ne voit donc pas automatiquement les boutons et champs d'une application. Les coordonnées doivent provenir d'une information fiable, pas d'une supposition.
+
 Les modifications de fichiers restent soumises au mécanisme séparé de diff, sauvegarde et approbation.
 
 ## Limites et précautions
@@ -32,7 +34,8 @@ Les modifications de fichiers restent soumises au mécanisme séparé de diff, s
 - Aucune commande shell libre n'est exposée au modèle.
 - Aucun programme arbitraire ne peut être lancé par l'agent.
 - Les installations winget et les tests peuvent exécuter du code tiers ou du code du projet : vérifier la source avant d'approuver.
-- Les actions de cette version ne permettent pas encore le contrôle général de la souris/clavier, l'automatisation de toutes les fenêtres, la suppression de fichiers ou la gestion des privilèges administrateur.
+- Les interactions souris/clavier sont élémentaires ; elles ne constituent pas encore une automatisation visuelle générale. Il n'y a pas encore de capture d'écran ni de reconnaissance des contrôles UI.
+- La suppression de fichiers et la gestion des privilèges administrateur ne sont pas implémentées.
 - Les plans ne doivent jamais être considérés comme une autorisation permanente.
 - Le serveur doit rester lié à `127.0.0.1` et ne pas être exposé sur le réseau.
 
