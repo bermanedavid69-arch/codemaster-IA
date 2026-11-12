@@ -71,6 +71,8 @@ def preview_write(path: str, content: str) -> dict:
     if len(content.encode("utf-8")) > MAX_WRITE_BYTES:
         raise ActionError(f"Contenu trop volumineux. Limite : {MAX_WRITE_BYTES} octets.")
     target = _target(path)
+    if target.exists() and target.stat().st_size > MAX_READ_BYTES:
+        raise ActionError("Le fichier existant dépasse la taille maximale autorisée.")
     old_bytes = target.read_bytes() if target.exists() else b""
     if len(old_bytes) > MAX_READ_BYTES:
         raise ActionError("Le fichier existant dépasse la taille maximale autorisée.")
@@ -133,6 +135,8 @@ def apply_write(token: str) -> dict:
             raise ActionError("La confirmation a expiré. Prépare une nouvelle prévisualisation.")
 
         target = _target(row["path"])
+        if target.exists() and target.stat().st_size > MAX_READ_BYTES:
+            raise ActionError("Le fichier a dépassé la taille maximale autorisée depuis la prévisualisation.")
         current = target.read_bytes() if target.exists() else None
         current_hash = _digest(current) if current is not None else None
         if current_hash != row["base_hash"]:
