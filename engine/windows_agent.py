@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import re
 import secrets
 import shutil
@@ -166,7 +167,7 @@ def _execute(action_type, arguments):
         elif app == "explorer":
             subprocess.Popen(["explorer.exe", str(WORKSPACE_DIR)], shell=False)
         else:
-            subprocess.Popen(["cmd.exe", "/c", "start", "", "ms-settings:"], shell=False)
+            subprocess.Popen(["explorer.exe", "ms-settings:"], shell=False)
         return {"status": "success", "message": "Application ouverte."}
 
     if action_type == "open_url":
