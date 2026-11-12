@@ -1,72 +1,67 @@
 # Feuille de route
 
-Les étapes ci-dessous sont des objectifs. Une étape ne sera considérée comme terminée qu'après vérification.
+Les étapes cochées indiquent que la conception ou le code correspondant existe. Les fonctions ne sont déclarées stables qu'après validation sur la machine Windows cible.
 
 ## Phase 0 — Fondations et conception
 
 - [x] Créer le dépôt GitHub privé.
-- [x] Définir la vision générale du projet.
-- [x] Documenter l'architecture cible.
-- [x] Établir une première feuille de route.
-- [x] Choisir une architecture hybride : moteur local par défaut, accès Internet facultatif.
-- [x] Définir les plateformes cibles : ordinateur et téléphone Android.
-- [x] Choisir la plateforme initiale et les technologies : moteur Python, API FastAPI, mémoire SQLite.
-- [x] Spécifier le cerveau conversationnel et la couche de fournisseurs.
-- [x] Définir la politique conversationnelle.
-- [x] Spécifier les permissions et la sécurité Windows.
-- [x] Spécifier la mémoire et le contexte.
-- [x] Spécifier le moteur de tâches et les outils.
-- [x] Définir la boucle d'auto-amélioration contrôlée.
-- [x] Établir un plan d'implémentation détaillé.
-- [ ] Implémenter et tester les exigences minimales de sécurité.
+- [x] Définir la vision et l'architecture cible.
+- [x] Documenter les modules et les exigences de sécurité.
+- [x] Établir le plan d'implémentation.
+- [x] Choisir le mode local par défaut avec Internet facultatif.
+- [x] Définir Python, FastAPI et SQLite comme base initiale.
 
-## Phase 1 — Stabiliser l'assistant conversationnel minimal
+## Phase 1 — Cerveau conversationnel et fondations v0.2
 
-- [ ] Vérifier la connexion réelle au modèle local depuis l'API et l'interface.
-- [ ] Gérer les états connecté, indisponible, délai dépassé et réponse invalide.
-- [ ] Mettre en place une interface de conversation stable.
-- [ ] Connecter un modèle via une interface interchangeable.
-- [ ] Gérer les erreurs, limites et secrets de configuration.
+- [x] Ajouter un fournisseur Ollama configurable.
+- [x] Définir Qwen 2.5 1.5B comme modèle local par défaut.
+- [x] Ajouter les instructions système conversationnelles.
+- [x] Ajouter le contrôle de disponibilité du modèle.
+- [x] Conserver l'historique des conversations dans SQLite.
+- [x] Ajouter une mémoire structurée pour projets et éléments mémorisés.
+- [x] Ajouter l'API de lecture et de recherche du workspace.
+- [x] Ajouter la validation des chemins et les protections de fichiers sensibles.
+- [x] Ajouter un journal local et des tests unitaires de sécurité.
+- [ ] Exécuter et valider la CI GitHub.
+- [ ] Tester le démarrage et le dialogue depuis le PC Windows.
 
-## Phase 2 — Compréhension des projets et mémoire
+## Phase 2 — Compréhension des projets
 
-- [ ] Importer ou sélectionner un dossier de projet.
-- [ ] Explorer les fichiers autorisés en lecture seule.
-- [ ] Construire un résumé de l'architecture.
-- [ ] Créer la mémoire SQLite avec séparation par projet.
-- [ ] Ajouter consultation, correction, export et suppression des mémoires.
+- [ ] Ajouter la sélection de projet dans l'interface.
+- [ ] Injecter automatiquement les mémoires pertinentes dans le contexte.
+- [ ] Générer et actualiser un résumé d'architecture du projet.
+- [ ] Ajouter l'import contrôlé de fichiers de référence.
 
-## Phase 3 — Assistance au code et modifications supervisées
+## Phase 3 — Modifications supervisées
 
-- [ ] Expliquer et rechercher les erreurs.
-- [ ] Proposer des modifications sous forme de diff.
-- [ ] Créer et modifier des fichiers après autorisation.
-- [ ] Intégrer Git et les sauvegardes.
-- [ ] Journaliser les actions et leurs résultats.
+- [ ] Générer des diffs de fichiers.
+- [ ] Ajouter un mécanisme de confirmation à usage unique.
+- [ ] Appliquer les modifications approuvées uniquement dans le workspace.
+- [ ] Créer des sauvegardes et un retour arrière.
+- [ ] Journaliser chaque modification.
 
-## Phase 4 — Exécution isolée et vérification
+## Phase 4 — Exécution contrôlée
 
-- [ ] Exécuter des commandes dans un environnement isolé.
-- [ ] Appliquer des limites de temps, de ressources et d'accès réseau.
-- [ ] Lancer les tests et compilations.
-- [ ] Lire et expliquer les résultats.
-- [ ] Vérifier les changements avant leur intégration.
+- [ ] Ajouter un environnement isolé.
+- [ ] Ajouter une liste d'outils et commandes autorisés.
+- [ ] Ajouter limites de temps, ressources et accès réseau.
+- [ ] Ajouter l'exécution de tests et compilations après approbation.
 
-## Phase 5 — Amélioration contrôlée
+## Phase 5 — Agent et auto-amélioration
 
-- [ ] Collecter les retours et les erreurs.
-- [ ] Proposer des améliorations mesurables.
-- [ ] Tester les améliorations sur une branche séparée.
-- [ ] Exiger une validation humaine avant intégration.
+- [ ] Ajouter la planification multi-étapes.
+- [ ] Ajouter les tâches persistantes et leur état.
+- [ ] Proposer des corrections sur une branche Git séparée.
+- [ ] Tester les changements automatiquement.
+- [ ] Exiger une approbation avant fusion ou déploiement.
 
-## Phase 6 — Interface avancée et voix
+## Phase 6 — Interface, voix et extensions
 
-- [ ] Améliorer l'interface et l'historique.
-- [ ] Ajouter la reconnaissance vocale.
-- [ ] Ajouter la synthèse vocale.
-- [ ] Évaluer les performances sur la machine cible.
-- [ ] Étudier l'extension Android sans fragiliser le moteur Windows.
+- [ ] Relier l'interface graphique existante à l'API et au modèle.
+- [ ] Ajouter la reconnaissance vocale et la synthèse vocale.
+- [ ] Ajouter le contrôle graphique avec permissions.
+- [ ] Étudier l'extension Android.
 
-## Priorité produit
+## Priorité
 
-Construire d'abord un assistant fiable qui comprend les projets et aide réellement à coder. Ajouter l'automatisation avancée seulement lorsque les bases de sécurité et de test sont solides.
+Stabiliser d'abord la conversation et les outils de lecture sur l'ordinateur limité en mémoire. Ne pas activer les modifications automatiques avant que les permissions, les sauvegardes et les tests soient fiables.
