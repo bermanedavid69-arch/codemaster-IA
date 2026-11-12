@@ -6,7 +6,7 @@ from diagnostics import run_diagnostic
 from provider import ModelUnavailable
 from orchestration import (
     create_plan, list_plans, get_plan, resume_plan, claim_next_step,
-    update_step, recover_interrupted_plans, complete_linked_action
+    update_step, recover_interrupted_plans, complete_linked_action, get_action_link
 )
 from screen_perception import inspect_screen
 from process_manager import list_processes
@@ -159,7 +159,14 @@ def orchestration_update(plan_id: str, step_order: int, request: StepUpdateReque
 
 @router.get("/self-improvement/pending")
 def self_improvement_pending():
-    return {"proposals": list_pending_improvements()}
+    proposals = []
+    for item in list_pending_improvements():
+        link = get_action_link(item["proposal_id"])
+        if link:
+            item["orchestration_plan_id"] = link["plan_id"]
+            item["orchestration_step_order"] = link["step_order"]
+        proposals.append(item)
+    return {"proposals": proposals}
 
 
 @router.post("/self-improvement/propose")
