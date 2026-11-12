@@ -22,7 +22,13 @@ Cette version ajoute les premières actions supervisées et une sélection autom
 - Sauvegarde avant écriture, application atomique et restauration contrôlée.
 - Journalisation des prévisualisations, applications et restaurations.
 - Recherche lexicale de mémoires pertinentes injectées dans le contexte du chat, avec filtre de projet.
-- Script de démarrage Windows, dépendances et tests de sécurité automatisés.
+- API de recherche, modification et suppression des mémoires structurées.
+- Plans de tâches persistants avec étapes, statuts, résultats et suivi de progression ; le modèle peut créer un plan.
+- Registre de commandes prédéfinies : version Python, modèles Ollama, état Git, tests unittest et installation d'un paquet Python.
+- Confirmation distincte à usage unique et expiration de cinq minutes avant exécution d'une commande.
+- Proposition d'auto-amélioration via un diff ; application et retour arrière réutilisent le moteur de modifications supervisées.
+- Dictée vocale et lecture des réponses par les fonctions vocales natives du navigateur.
+- Script de démarrage Windows, dépendances et tests unitaires automatisés.
 
 ## Routes API ajoutées ou disponibles
 
@@ -36,10 +42,15 @@ Cette version ajoute les premières actions supervisées et une sélection autom
 - `POST /actions/preview`
 - `POST /actions/apply`
 - `POST /actions/{action_id}/rollback`
+- `GET /tasks`, `POST /tasks`, `GET /tasks/{task_id}`, `PATCH /tasks/{task_id}/steps/{step_order}`
+- `POST /commands/preview`, `POST /commands/execute`
+- `POST /improvements/preview`
 - `GET /projects`
 - `POST /projects`
 - `GET /memory`
 - `POST /memory`
+- `GET /memory/search`
+- `PUT /memory/{memory_id}`
 - `DELETE /memory/{memory_id}`
 - `GET /audit`
 - `POST /chat`
@@ -48,7 +59,7 @@ L'interface utilisateur est disponible sur `/`. La documentation interactive Fas
 
 ## Limites explicites
 
-Le modèle peut appeler automatiquement les outils de lecture et préparer des modifications de fichiers texte. L'application des changements reste séparée et exige le jeton de confirmation. Une interface web locale légère est maintenant fournie à `/`. Si l'utilisateur possède une autre interface de bureau séparée, son code source reste nécessaire pour la connecter sans la remplacer. L'exécution de commandes, l'installation de logiciels, le contrôle de la souris ou du clavier, la navigation Web, la voix et l'auto-amélioration restent à développer.
+Le modèle peut appeler automatiquement les outils de lecture et préparer des modifications de fichiers texte. L'application des changements reste séparée et exige le jeton de confirmation. Une interface web locale légère est maintenant fournie à `/`. Si l'utilisateur possède une autre interface de bureau séparée, son code source reste nécessaire pour la connecter sans la remplacer. Les commandes système ne sont disponibles que via une liste fermée et une confirmation explicite ; aucune commande libre n'est autorisée. L'installation d'un paquet Python peut exécuter du code tiers et doit être réservée aux paquets fiables. Les plans de tâches sont enregistrés mais ne sont pas encore exécutés automatiquement. Les propositions d'amélioration nécessitent toujours une approbation humaine. La dictée et la synthèse vocale dépendent du navigateur. Le contrôle de la souris/clavier Windows, le sandbox renforcé, la navigation Web agentique et la connexion à une interface de bureau préexistante restent à développer.
 
 La mémoire est injectée par correspondance lexicale simple. Une mémoire sémantique plus robuste, les résumés automatiques et la gestion des préférences restent à développer. Les actions de création/modification sont limitées au workspace, aux extensions texte autorisées et à des dossiers parents déjà existants.
 
