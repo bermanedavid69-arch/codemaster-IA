@@ -58,7 +58,7 @@ textarea{flex:1;resize:vertical;min-height:48px;max-height:180px;background:tran
 </section>
 <main id="messages"><div class="welcome" id="welcome"><h2>Que veux-tu construire ?</h2><p>Décris ton besoin. CodeMaster peut explorer les fichiers autorisés, lancer des diagnostics limités et préparer des modifications à valider.</p></div></main>
 <form id="chatForm" class="composer"><textarea id="prompt" placeholder="Écris un message à CodeMaster…" required></textarea><button class="secondary" id="voiceInput" type="button" title="Dicter un message">🎙</button><button id="send" type="submit">Envoyer</button></form>
-<div class="hint">Les fichiers ne sont modifiés qu'après ta confirmation explicite. Les commandes système sont prédéfinies et approuvées une par une. La dictée utilise la reconnaissance vocale disponible dans ton navigateur.</div>
+<div class="hint">Les fichiers ne sont modifiés qu'après ta confirmation explicite. CodeMaster peut proposer des actions Windows, des clics UI Automation et des saisies ; une seule action attend ton approbation à la fois. La dictée utilise la reconnaissance vocale disponible dans ton navigateur.</div>
 </div>
 <script>
 const messages=document.getElementById("messages");
