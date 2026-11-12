@@ -161,6 +161,37 @@ def initialize_windows_agent():
         )""")
 
 
+def _send_to_recycle_bin(target):
+    if sys.platform != "win32":
+        raise ValueError("La Corbeille Windows est disponible uniquement sous Windows.")
+
+    class SHFILEOPSTRUCTW(ctypes.Structure):
+        _fields_ = [
+            ("hwnd", wintypes.HWND),
+            ("wFunc", wintypes.UINT),
+            ("pFrom", wintypes.LPCWSTR),
+            ("pTo", wintypes.LPCWSTR),
+            ("fFlags", wintypes.UINT),
+            ("fAnyOperationsAborted", wintypes.BOOL),
+            ("hNameMappings", wintypes.LPVOID),
+            ("lpszProgressTitle", wintypes.LPCWSTR),
+        ]
+
+    operation = SHFILEOPSTRUCTW()
+    operation.hwnd = None
+    operation.wFunc = 3
+    operation.pFrom = str(target) + "\\0\\0"
+    operation.pTo = None
+    operation.fFlags = 0x0040 | 0x0010 | 0x0004 | 0x0400
+    operation.fAnyOperationsAborted = False
+    operation.hNameMappings = None
+    operation.lpszProgressTitle = None
+    result = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(operation))
+    if result != 0 or operation.fAnyOperationsAborted:
+        raise OSError(f"Windows n'a pas déplacé l'élément dans la Corbeille (code {result}).")
+    return {"status": "success", "recycle_bin": True, "path": str(target)}
+
+
 def _hash(token):
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
@@ -274,6 +305,28 @@ def _validate(action_type, arguments):
             raise ValueError("Le renommage doit rester dans le même dossier. Utilise déplacer pour changer de dossier.")
         label = "Renommer" if action_type == "rename_file" else "Déplacer"
         return {"source": source, "destination": destination}, f"{label} le fichier « {source} » vers « {destination} » dans le workspace.", "sensitive"
+
+    if action_type == "delete_item":
+        relative = arguments.get("path", "")
+        if not isinstance(relative, str) or not relative.strip():
+            raise ValueError("Le chemin à supprimer est obligatoire.")
+        candidate = WORKSPACE_DIR / relative
+        if candidate.is_symlink():
+            raise ValueError("Les liens symboliques ne peuvent pas être supprimés par CodeMaster.")
+        target = resolve_workspace_path(relative)
+        if target == WORKSPACE_DIR or not target.exists() or not (target.is_file() or target.is_dir()):
+            raise ValueError("La cible doit être un fichier ou un dossier existant dans le workspace.")
+        kind = "dossier" if target.is_dir() else "fichier"
+        return {"path": relative, "kind": kind}, f"Déplacer le {kind} « {relative} » dans la Corbeille Windows. La restauration restera possible depuis la Corbeille.", "sensitive"
+
+    if action_type == "delete_item":
+        candidate = WORKSPACE_DIR / arguments["path"]
+        if candidate.is_symlink():
+            raise ValueError("La cible est devenue un lien symbolique.")
+        target = resolve_workspace_path(arguments["path"])
+        if target == WORKSPACE_DIR or not target.exists() or not (target.is_file() or target.is_dir()):
+            raise ValueError("La cible a changé depuis l'approbation.")
+        return _send_to_recycle_bin(target)
 
     if action_type == "open_file":
         relative = arguments.get("path", "")
