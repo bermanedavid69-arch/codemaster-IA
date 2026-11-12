@@ -1,4 +1,5 @@
 from uuid import uuid4
+from urllib.error import HTTPError, URLError
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
