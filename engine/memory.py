@@ -153,3 +153,43 @@ def relevant_memories(query: str, project_id: str | None = None, limit: int = 8)
             ranked.append((score, item))
     ranked.sort(key=lambda pair: (pair[0], pair[1]["updated_at"]), reverse=True)
     return [item for _, item in ranked[:limit]]
+
+
+
+def update_memory(memory_id: int, category: str, key: str, value: str) -> bool:
+    with connect() as connection:
+        cursor = connection.execute(
+            """UPDATE memories SET category=?, memory_key=?, value=?,
+               updated_at=CURRENT_TIMESTAMP WHERE id=?""",
+            (category, key, value, memory_id)
+        )
+    return cursor.rowcount > 0
+
+
+def search_memories(query: str, project_id: str | None = None, limit: int = 50) -> list[dict]:
+    import re
+    terms = list(dict.fromkeys(
+        term.casefold() for term in re.findall(r"[\\wÀ-ÿ-]{2,}", query)
+    ))
+    if not terms:
+        return []
+    limit = max(1, min(int(limit), 100))
+    with connect() as connection:
+        if project_id:
+            rows = connection.execute(
+                "SELECT * FROM memories WHERE project_id=? OR project_id IS NULL ORDER BY updated_at DESC LIMIT 500",
+                (project_id,)
+            ).fetchall()
+        else:
+            rows = connection.execute(
+                "SELECT * FROM memories WHERE project_id IS NULL ORDER BY updated_at DESC LIMIT 500"
+            ).fetchall()
+    ranked = []
+    for row in rows:
+        item = dict(row)
+        haystack = " ".join((item["category"], item["memory_key"], item["value"])).casefold()
+        score = sum(1 for term in terms if term in haystack)
+        if score:
+            ranked.append((score, item))
+    ranked.sort(key=lambda pair: (pair[0], pair[1]["updated_at"]), reverse=True)
+    return [item for _, item in ranked[:limit]]
