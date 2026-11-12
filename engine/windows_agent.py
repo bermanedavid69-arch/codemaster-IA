@@ -167,6 +167,25 @@ def _validate(action_type, arguments):
     if not isinstance(arguments, dict):
         raise ValueError("Les paramètres de l'action doivent être un objet.")
 
+    if action_type == "close_window":
+        hwnd = arguments["hwnd"]
+        current = next(
+            (item for item in inspect_open_windows()["windows"] if item["hwnd"] == hwnd),
+            None
+        )
+        if not current or current["title"] != arguments["title"] or current["process_id"] != arguments["process_id"]:
+            raise ValueError("La fenêtre a changé depuis l'approbation. Aucune fermeture envoyée.")
+        user32 = ctypes.windll.user32
+        sent = user32.PostMessageW(wintypes.HWND(hwnd), 0x0010, 0, 0)
+        if not sent:
+            raise OSError("Windows n'a pas accepté la demande de fermeture.")
+        return {
+            "status": "success",
+            "message": "Demande WM_CLOSE envoyée. L'application peut demander d'enregistrer les changements.",
+            "window": arguments["title"],
+            "process_id": arguments["process_id"]
+        }
+
     if action_type == "launch_app":
         app = arguments.get("app")
         if not isinstance(app, str) or app not in APP_IDS:
@@ -239,6 +258,29 @@ def _validate(action_type, arguments):
         if not target.is_file() or target.is_symlink() or target.suffix.lower() not in allowed_extensions:
             raise ValueError("Seuls les documents et images ordinaires du workspace peuvent être ouverts.")
         return {"path": relative}, f"Ouvrir le fichier « {relative} » avec son application Windows par défaut.", "sensitive"
+
+    if action_type == "close_window":
+        hwnd = arguments.get("hwnd")
+        title = arguments.get("title")
+        process_id = arguments.get("process_id")
+        if isinstance(hwnd, bool) or not isinstance(hwnd, int) or hwnd <= 0:
+            raise ValueError("Identifiant de fenêtre invalide.")
+        if isinstance(process_id, bool) or not isinstance(process_id, int) or process_id <= 0:
+            raise ValueError("Identifiant de processus invalide.")
+        if not isinstance(title, str) or not title.strip() or len(title) > 300:
+            raise ValueError("Titre de fenêtre invalide.")
+        current = next(
+            (item for item in inspect_open_windows()["windows"] if item["hwnd"] == hwnd),
+            None
+        )
+        if not current or current["title"] != title or current["process_id"] != process_id:
+            raise ValueError("La fenêtre n'existe plus ou ses informations ont changé.")
+        protected = {"system", "wininit.exe", "csrss.exe", "smss.exe", "services.exe", "lsass.exe", "svchost.exe"}
+        process_name = current["title"].casefold()
+        if process_name in protected:
+            raise ValueError("Cette fenêtre système ne peut pas être fermée par CodeMaster.")
+        safe = {"hwnd": hwnd, "title": title, "process_id": process_id}
+        return safe, f"Demander la fermeture de la fenêtre « {title} » (PID {process_id}). L'application peut afficher une demande d'enregistrement.", "sensitive"
 
     if action_type == "gui_click_control":
         context = _window_context()
