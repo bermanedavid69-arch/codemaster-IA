@@ -22,6 +22,15 @@
 - L'interface continue d'afficher la capture ; aucune image n'est envoyée à un service distant ni sauvegardée.
 - Le modèle 1.5B reste un modèle textuel : il ne comprend pas directement les pixels. Les zones graphiques sans texte ou contrôles UIA ne sont pas comprises.
 
+### Orchestration qui prépare et suit les vraies actions
+- Le modèle peut créer un plan persistant de plusieurs étapes à partir d'une mission.
+- Le bouton « Exécuter l'étape suivante » appelle réellement l'agent local pour analyser et préparer cette étape.
+- Les actions proposées sont liées à l'étape dans SQLite ; l'approbation ou le refus met à jour la progression.
+- Les propositions en attente sont récupérées dans l'interface après actualisation.
+- Au redémarrage, les propositions encore en attente sont expirées pour empêcher leur double exécution ; une action interrompue pendant son exécution bloque le plan et exige une vérification manuelle.
+- Les étapes en lecture seule peuvent être enregistrées comme terminées sans action Windows.
+- Chaque action réelle reste approuvée individuellement : l'orchestration n'accorde pas une autorisation globale.
+
 ### Auto-amélioration réelle sur demande
 - Le modèle code local `qwen2.5-coder:1.5b` peut proposer une nouvelle version complète d'un fichier ciblé.
 - Une proposition affiche un diff et ne modifie rien.
