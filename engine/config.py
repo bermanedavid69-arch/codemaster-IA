@@ -12,4 +12,4 @@ WORKSPACE_DIR = Path(os.getenv("CODEMASTER_WORKSPACE", str(ROOT_DIR / "workspace
 WORKSPACE_DIR.mkdir(parents=True, exist_ok=True)
 
 OLLAMA_URL = os.getenv("CODEMASTER_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
-OLLAMA_MODEL = os.getenv("CODEMASTER_OLLAMA_MODEL", "qwen2.5:1.5b").strip()
+OLLAMA_MODEL = os.getenv("CODEMASTER_OLLAMA_MODEL", "qwen2.5:1.5b").strip() or "qwen2.5:1.5b"
