@@ -17,6 +17,7 @@ CodeMaster AI est un assistant local-first conçu pour comprendre les demandes, 
 - [Auto-amélioration contrôlée](docs/AUTO_AMELIORATION_CONTROLEE.md)
 - [Perception écran et orchestration v0.6](docs/V06_PERCEPTION_ORCHESTRATION.md)
 - [Exécution locale v0.7](docs/V07_EXECUTION_LOCALE.md)
+- [Cybersécurité défensive v0.8](docs/V08_CYBERSECURITE.md)
 - [État de l'implémentation v0.2](docs/ETAT_IMPLEMENTATION_V0_2.md)
 
 ## Première implémentation
@@ -34,6 +35,7 @@ La branche `feature/implementation-foundations` ajoute :
 - commandes prédéfinies (Python, Ollama, Git, tests) avec jeton à usage unique et confirmation explicite ;
 - agent Windows supervisé : ouverture d'applications, d'URL et de raccourcis du menu Démarrer, fermeture douce de fenêtres, création de dossiers, copie/déplacement/renommage et mise à la Corbeille de fichiers, installation winget, tests, inspection UI Automation, clics ciblés et saisie dans des champs ; chaque action réelle nécessite une approbation distincte ;
 - inventaire local des applications du menu Démarrer et des processus Windows ;
+- spécialisation cybersécurité défensive : audit local Windows en lecture seule (pare-feu, Defender, ports locaux en écoute) et empreinte SHA-256 des fichiers du workspace ; aucun scan distant ni test d'exploitation ;
 - installation d'un paquet Python uniquement après confirmation explicite ; le paquet peut exécuter du code pendant l'installation ;
 - proposition d'auto-amélioration via un diff, puis sauvegarde, application et restauration par le moteur supervisé ;
 - recherche, modification et suppression des mémoires structurées ;
