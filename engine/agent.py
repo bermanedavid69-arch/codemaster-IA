@@ -9,6 +9,7 @@ from prompts import SYSTEM_PROMPT
 from provider import ModelUnavailable
 from workspace import list_workspace, read_workspace_file, search_workspace
 from tasks import create_task, list_tasks
+from windows_agent import prepare_action
 
 
 TOOLS = [
@@ -108,6 +109,29 @@ TOOLS = [
             "description": "Lister les plans de tâches enregistrés et leur progression.",
             "parameters": {"type": "object", "properties": {}, "required": []}
         }
+    }    ,
+    {
+        "type": "function",
+        "function": {
+            "name": "propose_windows_action",
+            "description": "Préparer une action Windows sans l'exécuter. L'utilisateur doit ensuite approuver explicitement cette action dans l'interface. Ne jamais prétendre qu'elle est faite avant le résultat d'approbation.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "action_type": {
+                        "type": "string",
+                        "enum": ["launch_app", "open_url", "create_folder", "copy_file", "install_winget", "run_workspace_tests"]
+                    },
+                    "app": {"type": "string", "enum": ["notepad", "calculator", "explorer", "settings"]},
+                    "url": {"type": "string"},
+                    "path": {"type": "string"},
+                    "source": {"type": "string"},
+                    "destination": {"type": "string"},
+                    "package_id": {"type": "string"}
+                },
+                "required": ["action_type"]
+            }
+        }
     }
 ]
 
@@ -115,6 +139,11 @@ TOOLS = [
 def _dispatch(name: str, arguments: dict) -> dict:
     if not isinstance(arguments, dict):
         raise ValueError("Les arguments de l'outil doivent être un objet.")
+    if name == "propose_windows_action":
+        action_type = str(arguments.get("action_type", ""))
+        allowed_keys = {"app", "url", "path", "source", "destination", "package_id"}
+        action_args = {key: value for key, value in arguments.items() if key in allowed_keys}
+        return prepare_action(action_type, action_args)
     if name == "list_workspace":
         result = list_workspace(str(arguments.get("path", "")))
         result["entries"] = result["entries"][:80]
@@ -194,7 +223,18 @@ def run_agent(messages: list[dict[str, str]]) -> tuple[str, list[dict]]:
             arguments = function.get("arguments") or {}
             try:
                 output = _dispatch(name, arguments)
-                if name == "preview_file_write":
+                if name == "propose_windows_action":
+                    pending_actions.append({
+                        "plan_id": output["plan_id"],
+                        "action_type": output["action_type"],
+                        "description": output["description"],
+                        "risk": output["risk"],
+                        "confirmation_token": output["confirmation_token"],
+                        "expires_at": output["expires_at"],
+                        "requires_confirmation": True
+                    })
+                    safe_output = {key: value for key, value in output.items() if key != "confirmation_token"}
+                elif name == "preview_file_write":
                     pending_actions.append({
                         "action_id": output["action_id"],
                         "path": output["path"],
