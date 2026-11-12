@@ -281,7 +281,12 @@ def prepare_action(action_type, arguments):
 def list_pending_actions(limit=30):
     initialize_windows_agent()
     limit = max(1, min(int(limit), 100))
+    now = datetime.now(timezone.utc).isoformat()
     with _connect() as db:
+        db.execute(
+            "UPDATE windows_action_plans SET status='expired' WHERE status='pending' AND expires_at<?",
+            (now,)
+        )
         rows = db.execute(
             """SELECT id,action_type,description,risk,status,expires_at,created_at
             FROM windows_action_plans WHERE status='pending'
