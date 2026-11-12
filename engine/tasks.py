@@ -1,4 +1,3 @@
-import json
 import sqlite3
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -30,8 +29,12 @@ def initialize_tasks():
 
 
 def create_task(title: str, goal: str, steps: list[str]) -> dict:
+    if not isinstance(title, str) or not isinstance(goal, str) or not isinstance(steps, list):
+        raise ValueError("Le titre, l'objectif et les étapes doivent être des textes et une liste.")
     title, goal = title.strip(), goal.strip()
-    cleaned = [str(step).strip() for step in steps if str(step).strip()]
+    if any(not isinstance(step, str) for step in steps):
+        raise ValueError("Chaque étape doit être un texte.")
+    cleaned = [step.strip() for step in steps if step.strip()]
     if not title or not goal or not cleaned or len(cleaned) > 30:
         raise ValueError("Une tâche exige un titre, un objectif et de 1 à 30 étapes.")
     if len(title) > 160 or len(goal) > 3000 or any(len(step) > 500 for step in cleaned):
