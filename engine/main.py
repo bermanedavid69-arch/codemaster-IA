@@ -18,11 +18,14 @@ from audit import log_event, recent_events
 from actions import ActionError, initialize_actions, preview_write, apply_write, rollback_write
 from tasks import initialize_tasks, create_task, list_tasks, get_task, update_step
 from command_runner import initialize_commands, preview_command, execute_approved
+from windows_agent import (
+    initialize_windows_agent, list_pending_actions, approve_action, reject_action
+)
 
 app = FastAPI(
     title="CodeMaster AI Engine",
     description="Assistant local-first. Conversation, mémoire structurée et outils de lecture du workspace avec contrôle d'accès.",
-    version="0.3.0",
+    version="0.5.0",
 )
 
 
@@ -79,6 +82,14 @@ class CommandApplyRequest(BaseModel):
     confirmation_token: str = Field(min_length=20, max_length=200)
 
 
+class WindowsApprovalRequest(BaseModel):
+    confirmation_token: str = Field(min_length=20, max_length=200)
+
+
+class WindowsRejectRequest(BaseModel):
+    plan_id: str = Field(min_length=1, max_length=100)
+
+
 class ImprovementRequest(BaseModel):
     path: str = Field(min_length=1, max_length=500)
     rationale: str = Field(min_length=1, max_length=2000)
@@ -99,6 +110,7 @@ def startup() -> None:
     initialize_actions()
     initialize_tasks()
     initialize_commands()
+    initialize_windows_agent()
 
 
 @app.get("/", include_in_schema=False)
@@ -112,7 +124,7 @@ def health() -> dict:
     return {
         "status": "ok",
         "application": "CodeMaster AI",
-        "version": "0.3.0",
+        "version": "0.5.0",
         "model": model_status()
     }
 
@@ -274,6 +286,37 @@ def improvement_preview(request: ImprovementRequest) -> dict:
         })
         return result
     except (ActionError, WorkspaceAccessError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+
+@app.get("/windows/actions/pending")
+def windows_pending() -> dict:
+    return {"actions": list_pending_actions()}
+
+
+@app.post("/windows/actions/approve")
+def windows_approve(request: WindowsApprovalRequest) -> dict:
+    try:
+        result = approve_action(request.confirmation_token)
+        log_event("windows.action", {
+            "plan_id": result["plan_id"],
+            "action_type": result["action_type"],
+            "status": result["status"]
+        })
+        return result
+    except (ValueError, OSError) as exc:
+        log_event("windows.action.approval", {"reason": str(exc)}, "denied")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/windows/actions/reject")
+def windows_reject(request: WindowsRejectRequest) -> dict:
+    try:
+        result = reject_action(request.plan_id)
+        log_event("windows.action.reject", result)
+        return result
+    except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
