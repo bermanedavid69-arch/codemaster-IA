@@ -42,27 +42,30 @@ Les étapes cochées indiquent que la conception ou le code correspondant existe
 
 ## Phase 4 — Exécution contrôlée
 
-- [ ] Ajouter un environnement isolé.
+- [ ] Ajouter un environnement isolé (sandbox).
 - [x] Ajouter un registre fermé d'outils et diagnostics autorisés, sans commande libre.
-- [ ] Ajouter limites de temps, ressources et accès réseau.
-- [ ] Ajouter l'exécution de tests et compilations après approbation.
+- [x] Ajouter des commandes prédéfinies avec approbation à usage unique.
+- [x] Ajouter l'exécution des tests unittest du workspace après approbation.
+- [ ] Ajouter compilation ciblée et limites CPU/RAM/réseau renforcées.
 
 ## Phase 5 — Agent et auto-amélioration
 
-- [ ] Ajouter la planification multi-étapes.
-- [ ] Ajouter les tâches persistantes et leur état.
-- [ ] Proposer des corrections sur une branche Git séparée.
-- [ ] Tester les changements automatiquement.
+- [x] Ajouter la planification multi-étapes sous forme de plans persistants.
+- [x] Ajouter les tâches persistantes, leurs étapes et leur état.
+- [x] Proposer des améliorations via diff supervisé, sauvegarde et restauration.
+- [ ] Créer automatiquement une branche Git dédiée aux propositions.
+- [ ] Tester automatiquement chaque proposition avant de la présenter.
 - [ ] Exiger une approbation avant fusion ou déploiement.
+- [ ] Ajouter l'exécution autonome multi-étapes avec points de contrôle.
 
 ## Phase 6 — Interface, voix et extensions
 
 - [x] Créer une interface web locale légère reliée à l'API et au modèle.
 - [ ] Relier l'éventuelle interface de bureau existante (son code source doit être intégré au dépôt ou fourni).
-- [ ] Ajouter la reconnaissance vocale et la synthèse vocale.
-- [ ] Ajouter le contrôle graphique avec permissions.
+- [x] Ajouter la dictée et la lecture vocale via les API du navigateur.
+- [ ] Ajouter le contrôle graphique Windows avec permissions et confirmation.
 - [ ] Étudier l'extension Android.
 
 ## Priorité
 
-La première tranche de l'agent et des actions supervisées est codée et la CI passe. Prochaine priorité : tests sur le PC Windows, exécution de tests de projets après approbation et renforcement de l'isolation. Ne pas ajouter d'exécution shell arbitraire ni d'auto-modification sans confirmation, sauvegarde et tests.
+Les plans de tâches, commandes allowlistées avec approbation, outils de mémoire et voix navigateur sont codés sur la branche. À vérifier : CI du dernier commit, dialogue tool-calling avec Qwen 2.5 1.5B sur le PC Windows, tests du workspace et fonctionnement vocal réel. Les tâches autonomes, le sandbox et le contrôle GUI restent des chantiers séparés.
