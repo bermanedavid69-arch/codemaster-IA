@@ -79,7 +79,10 @@ def _safe_target(relative_path):
         raise ImprovementError("Ce dossier est exclu de l'auto-amélioration.")
     if Path(normalized).suffix.lower() not in ALLOWED_SUFFIXES:
         raise ImprovementError("Extension de fichier non autorisée.")
-    target = (ROOT_DIR / normalized).resolve()
+    candidate = ROOT_DIR / normalized
+    if candidate.is_symlink():
+        raise ImprovementError("Les liens symboliques sont interdits dans l'auto-amélioration.")
+    target = candidate.resolve()
     try:
         target.relative_to(ROOT_DIR.resolve())
     except ValueError as exc:
@@ -235,7 +238,7 @@ def approve_improvement(token):
     if status:
         raise ImprovementError("Le dépôt contient des modifications non validées. Sauvegarde-les ou nettoie le dépôt avant l'auto-amélioration.")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    branch = f"codemaster/auto-improve-{stamp}"
+    branch = f"codemaster/auto-improve-{stamp}-{secrets.token_hex(2)}"
     _git(["switch", "-c", branch])
     backup = original
     temp_name = None
