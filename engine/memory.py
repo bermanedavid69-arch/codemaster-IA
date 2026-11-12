@@ -169,7 +169,7 @@ def update_memory(memory_id: int, category: str, key: str, value: str) -> bool:
 def search_memories(query: str, project_id: str | None = None, limit: int = 50) -> list[dict]:
     import re
     terms = list(dict.fromkeys(
-        term.casefold() for term in re.findall(r"[\\wÀ-ÿ-]{2,}", query)
+        term.casefold() for term in re.findall(r"[\wÀ-ÿ-]{2,}", query)
     ))
     if not terms:
         return []
