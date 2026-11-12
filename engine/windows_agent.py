@@ -1,3 +1,4 @@
+import ctypes
 import hashlib
 import json
 import os
@@ -20,6 +21,34 @@ TOKEN_TTL_MINUTES = 5
 APP_IDS = {"notepad", "calculator", "explorer", "settings"}
 PACKAGE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{1,119}$")
 MAX_COPY_BYTES = 20 * 1024 * 1024
+HOTKEYS = {
+    "ctrl+l": (0x11, 0x4C), "ctrl+s": (0x11, 0x53),
+    "ctrl+c": (0x11, 0x43), "ctrl+v": (0x11, 0x56),
+    "ctrl+a": (0x11, 0x41), "ctrl+f": (0x11, 0x46),
+    "alt+tab": (0x12, 0x09), "esc": (0x1B,),
+    "enter": (0x0D,), "tab": (0x09,)
+}
+
+
+def _window_context():
+    if sys.platform != "win32":
+        raise ValueError("Le contrôle graphique est disponible uniquement sous Windows.")
+    user32 = ctypes.windll.user32
+    hwnd = user32.GetForegroundWindow()
+    if not hwnd:
+        raise ValueError("Aucune fenêtre active détectée.")
+    length = user32.GetWindowTextLengthW(hwnd)
+    buffer = ctypes.create_unicode_buffer(min(max(length + 1, 2), 1024))
+    user32.GetWindowTextW(hwnd, buffer, len(buffer))
+    width, height = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+    return {"hwnd": int(hwnd), "title": buffer.value[:500], "width": width, "height": height}
+
+
+def _ensure_same_window(expected):
+    current = _window_context()
+    if current["hwnd"] != expected["hwnd"] or current["title"] != expected["title"]:
+        raise ValueError("La fenêtre active a changé depuis la prévisualisation. Prépare une nouvelle action.")
+    return current
 
 
 def _connect():
@@ -100,6 +129,34 @@ def _validate(action_type, arguments):
         if dst.exists() or not dst.parent.is_dir():
             raise ValueError("La destination existe déjà ou son dossier parent est absent.")
         return {"source": source, "destination": destination}, f"Copier {source} vers {destination}. Aucun fichier existant ne sera écrasé.", "reversible"
+
+    if action_type == "gui_click":
+        context = _window_context()
+        x, y = arguments.get("x"), arguments.get("y")
+        if isinstance(x, bool) or isinstance(y, bool) or not isinstance(x, int) or not isinstance(y, int):
+            raise ValueError("Les coordonnées du clic doivent être des entiers.")
+        if x < 0 or y < 0 or x >= context["width"] or y >= context["height"]:
+            raise ValueError("Les coordonnées sont hors de l'écran.")
+        safe = {"x": x, "y": y, "window": context}
+        return safe, f"Cliquer à l'écran en x={x}, y={y} dans la fenêtre « {context['title']} ».", "sensitive"
+
+    if action_type == "gui_type_text":
+        context = _window_context()
+        value = arguments.get("text", "")
+        if not isinstance(value, str) or not value or len(value) > 500:
+            raise ValueError("Le texte doit contenir entre 1 et 500 caractères.")
+        if any(ord(char) < 32 and char not in "\\n\\t" for char in value):
+            raise ValueError("Le texte contient des caractères de contrôle interdits.")
+        safe = {"text": value, "window": context}
+        return safe, f"Saisir ce texte dans la fenêtre « {context['title']} » :\\n{value}", "sensitive"
+
+    if action_type == "gui_hotkey":
+        context = _window_context()
+        hotkey = arguments.get("hotkey", "")
+        if not isinstance(hotkey, str) or hotkey.lower() not in HOTKEYS:
+            raise ValueError("Raccourci non autorisé.")
+        safe = {"hotkey": hotkey.lower(), "window": context}
+        return safe, f"Envoyer le raccourci {hotkey.lower()} à la fenêtre « {context['title']} ».", "sensitive"
 
     if action_type == "install_winget":
         package_id = arguments.get("package_id", "")
@@ -190,6 +247,34 @@ def _execute(action_type, arguments):
             raise ValueError("Le fichier dépasse la limite autorisée.")
         shutil.copy2(source, destination)
         return {"status": "success", "path": arguments["destination"], "message": "Copie effectuée."}
+
+    if action_type == "gui_click":
+        context = _ensure_same_window(arguments["window"])
+        user32 = ctypes.windll.user32
+        user32.SetCursorPos(arguments["x"], arguments["y"])
+        user32.mouse_event(0x0002, 0, 0, 0, 0)
+        user32.mouse_event(0x0004, 0, 0, 0, 0)
+        return {"status": "success", "message": "Clic envoyé à la fenêtre approuvée.", "window": context["title"]}
+
+    if action_type == "gui_type_text":
+        context = _ensure_same_window(arguments["window"])
+        user32 = ctypes.windll.user32
+        encoded = arguments["text"].encode("utf-16-le")
+        for index in range(0, len(encoded), 2):
+            unit = int.from_bytes(encoded[index:index + 2], "little")
+            user32.keybd_event(0, unit, 0x0004, 0)
+            user32.keybd_event(0, unit, 0x0004 | 0x0002, 0)
+        return {"status": "success", "message": "Texte saisi dans la fenêtre approuvée.", "window": context["title"]}
+
+    if action_type == "gui_hotkey":
+        context = _ensure_same_window(arguments["window"])
+        user32 = ctypes.windll.user32
+        keys = HOTKEYS[arguments["hotkey"]]
+        for key in keys:
+            user32.keybd_event(key, 0, 0, 0)
+        for key in reversed(keys):
+            user32.keybd_event(key, 0, 0x0002, 0)
+        return {"status": "success", "message": "Raccourci envoyé à la fenêtre approuvée.", "window": context["title"]}
 
     if action_type == "install_winget":
         executable = shutil.which("winget")
