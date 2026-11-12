@@ -17,7 +17,7 @@ from actions import ActionError, initialize_actions, preview_write, apply_write,
 app = FastAPI(
     title="CodeMaster AI Engine",
     description="Assistant local-first. Conversation, mémoire structurée et outils de lecture du workspace avec contrôle d'accès.",
-    version="0.2.0",
+    version="0.3.0",
 )
 
 
@@ -72,7 +72,7 @@ def health() -> dict:
     return {
         "status": "ok",
         "application": "CodeMaster AI",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "model": model_status()
     }
 
@@ -225,13 +225,13 @@ def chat(request: ChatRequest) -> ChatResponse:
     history = get_history(conversation_id)
     memories = relevant_memories(request.message, request.project_id)
     if memories:
-        memory_text = "\\n".join(
+        memory_text = "\n".join(
             f"- [{item['category']}] {item['memory_key']}: {item['value']}"
             for item in memories
         )
         history.append({
             "role": "system",
-            "content": "Contexte mémorisé pertinent. Utilise-le seulement s'il aide la demande actuelle ; ne l'invente pas et ne le révèle pas inutilement :\\n" + memory_text
+            "content": "Contexte mémorisé pertinent. Utilise-le seulement s'il aide la demande actuelle ; ne l'invente pas et ne le révèle pas inutilement :\n" + memory_text
         })
     save_message(conversation_id, "user", request.message)
     history.append({"role": "user", "content": request.message})
