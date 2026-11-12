@@ -28,12 +28,16 @@ La branche `feature/implementation-foundations` ajoute :
 - mémoire SQLite des conversations, projets et mémoires structurées ;
 - lecture, liste et recherche de fichiers dans un workspace limité ;
 - prévisualisation des modifications avec diff, confirmation à usage unique, sauvegarde et restauration ;
-- outils que le modèle peut appeler pour explorer le workspace et préparer un changement, sans pouvoir l'appliquer lui-même ;
-- sélection de mémoires pertinentes et injection dans le contexte du chat ;
+- plans de tâches persistants que le modèle peut créer et que l'utilisateur peut suivre étape par étape ;
+- commandes prédéfinies (Python, Ollama, Git, tests) avec jeton à usage unique et confirmation explicite ;
+- installation d'un paquet Python uniquement après confirmation explicite ; le paquet peut exécuter du code pendant l'installation ;
+- proposition d'auto-amélioration via un diff, puis sauvegarde, application et restauration par le moteur supervisé ;
+- recherche, modification et suppression des mémoires structurées ;
+- dictée vocale et lecture des réponses via les fonctions vocales du navigateur lorsqu'elles sont prises en charge ;
 - protection des chemins et journal local ;
-- API FastAPI et tests de sécurité.
+- API FastAPI et tests unitaires.
 
-**Important :** les modifications de fichiers sont maintenant disponibles uniquement via le flux supervisé de l'API : prévisualisation, confirmation explicite, sauvegarde et restauration. L'exécution de commandes, l'installation de logiciels, le contrôle graphique, la voix et l'auto-amélioration ne sont pas encore activés.
+**Limites :** aucune commande shell arbitraire n'est accessible au modèle. Les plans de tâches sont persistants mais leur exécution reste supervisée, étape par étape. Les propositions d'auto-amélioration ne s'appliquent jamais seules. La dictée vocale dépend du navigateur et peut nécessiter une connexion Internet selon son moteur. Le contrôle souris/clavier Windows, l'environnement sandbox, les tâches autonomes en arrière-plan et la connexion à l'ancienne interface de bureau restent à développer.
 
 ## Installation Windows
 
