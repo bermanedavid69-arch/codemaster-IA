@@ -118,6 +118,21 @@ class WindowsApprovalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "documents et images"):
             windows_agent.prepare_action("open_file", {"path": "danger.exe"})
 
+    def test_delete_item_requires_approval_and_uses_recycle_bin(self):
+        target = self.root / "old.txt"
+        target.write_text("recoverable", encoding="utf-8")
+        with patch.object(windows_agent, "_send_to_recycle_bin", return_value={"status": "success", "recycle_bin": True}) as recycle:
+            plan = windows_agent.prepare_action("delete_item", {"path": "old.txt"})
+            recycle.assert_not_called()
+            result = windows_agent.approve_action(plan["confirmation_token"])
+        recycle.assert_called_once_with(target)
+        self.assertEqual(result["status"], "completed")
+        self.assertTrue(target.exists())
+
+    def test_delete_item_cannot_target_workspace_root(self):
+        with self.assertRaises(ValueError):
+            windows_agent.prepare_action("delete_item", {"path": "."})
+
     def test_close_window_requires_exact_inspected_window_and_approval(self):
         window = {"hwnd": 1234, "title": "Document sans titre - Bloc-notes", "process_id": 4321}
         with patch.object(windows_agent, "inspect_open_windows", return_value={"windows": [window]}):
