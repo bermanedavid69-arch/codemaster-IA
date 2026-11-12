@@ -210,3 +210,36 @@ def rollback_write(action_id: str) -> dict:
         with _connect() as connection:
             connection.execute("UPDATE action_plans SET status='rolled_back' WHERE id=?", (action_id,))
         return {"action_id": action_id, "path": row["path"], "status": "rolled_back"}
+
+
+def list_pending_writes(limit: int = 30) -> list[dict]:
+    initialize_actions()
+    limit = max(1, min(int(limit), 100))
+    now = datetime.now(timezone.utc).isoformat()
+    with _connect() as connection:
+        rows = connection.execute(
+            "SELECT * FROM action_plans WHERE status='pending' AND expires_at>=? ORDER BY created_at DESC LIMIT ?",
+            (now, limit)
+        ).fetchall()
+    results = []
+    for row in rows:
+        try:
+            target = _target(row["path"])
+            current = target.read_bytes() if target.exists() else b""
+            old_text = current.decode("utf-8", errors="replace")
+            diff = "".join(difflib.unified_diff(
+                old_text.splitlines(keepends=True),
+                row["content"].splitlines(keepends=True),
+                fromfile=f"a/{row['path']}",
+                tofile=f"b/{row['path']}"
+            ))
+            results.append({
+                "action_id": row["id"],
+                "path": row["path"],
+                "operation": "update" if target.exists() else "create",
+                "diff": diff[:30000],
+                "expires_at": row["expires_at"]
+            })
+        except (ActionError, OSError):
+            continue
+    return results
