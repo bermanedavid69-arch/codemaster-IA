@@ -126,7 +126,7 @@ def health() -> dict:
     return {
         "status": "ok",
         "application": "CodeMaster AI",
-        "version": "0.5.0",
+        "version": "0.6.0",
         "model": model_status()
     }
 
