@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from config import HOST, PORT
 from memory import (
     initialize, save_message, get_history, create_project, list_projects,
-    add_memory, list_memories, delete_memory, relevant_memories
+    add_memory, list_memories, delete_memory, relevant_memories, update_memory, search_memories
 )
 from provider import model_status, ModelUnavailable
 from agent import run_agent
@@ -314,6 +314,19 @@ def memory_create(request: MemoryRequest) -> dict:
         return item
     except sqlite3.IntegrityError as exc:
         raise HTTPException(status_code=404, detail="Projet mémoire introuvable.") from exc
+
+
+@app.put("/memory/{memory_id}")
+def memory_update(memory_id: int, request: MemoryRequest) -> dict:
+    if not update_memory(memory_id, request.category, request.key, request.value):
+        raise HTTPException(status_code=404, detail="Mémoire introuvable.")
+    log_event("memory.update", {"memory_id": memory_id, "category": request.category})
+    return {"updated": True, "memory_id": memory_id}
+
+
+@app.get("/memory/search")
+def memory_search(q: str, project_id: str | None = None, limit: int = 50) -> dict:
+    return {"memories": search_memories(q, project_id, limit)}
 
 
 @app.delete("/memory/{memory_id}")
