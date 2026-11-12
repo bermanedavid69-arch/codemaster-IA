@@ -43,6 +43,40 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(current["steps"][0]["status"], "pending")
         self.assertIn("redémarrage", current["recovery_note"])
 
+    def test_recovery_expires_pending_linked_action_before_restarting_step(self):
+        plan = orchestration.create_plan("Mission", "Action en attente", ["Ouvrir une application"])
+        orchestration.resume_plan(plan["id"])
+        orchestration.claim_next_step(plan["id"])
+        with orchestration._connect() as db:
+            db.execute("""CREATE TABLE windows_action_plans (
+                id TEXT PRIMARY KEY, status TEXT NOT NULL
+            )""")
+            db.execute("INSERT INTO windows_action_plans(id,status) VALUES('action-pending','pending')")
+        orchestration.link_action_to_step("action-pending", plan["id"], 1)
+        orchestration.recover_interrupted_plans()
+        current = orchestration.get_plan(plan["id"])
+        self.assertEqual(current["status"], "paused")
+        self.assertEqual(current["steps"][0]["status"], "pending")
+        with orchestration._connect() as db:
+            status = db.execute("SELECT status FROM windows_action_plans WHERE id='action-pending'").fetchone()["status"]
+        self.assertEqual(status, "expired")
+
+    def test_recovery_blocks_step_if_action_was_running_during_shutdown(self):
+        plan = orchestration.create_plan("Mission", "Action interrompue", ["Installer un paquet"])
+        orchestration.resume_plan(plan["id"])
+        orchestration.claim_next_step(plan["id"])
+        with orchestration._connect() as db:
+            db.execute("""CREATE TABLE windows_action_plans (
+                id TEXT PRIMARY KEY, status TEXT NOT NULL
+            )""")
+            db.execute("INSERT INTO windows_action_plans(id,status) VALUES('action-running','running')")
+        orchestration.link_action_to_step("action-running", plan["id"], 1)
+        orchestration.recover_interrupted_plans()
+        current = orchestration.get_plan(plan["id"])
+        self.assertEqual(current["status"], "blocked")
+        self.assertEqual(current["steps"][0]["status"], "blocked")
+        self.assertIn("vérifie manuellement", current["steps"][0]["result"])
+
     def test_completed_step_cannot_be_rewritten(self):
         plan = orchestration.create_plan("Test", "Empêcher une réécriture", ["Étape"])
         orchestration.resume_plan(plan["id"])
