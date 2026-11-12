@@ -8,7 +8,7 @@ from prompts import SYSTEM_PROMPT
 from provider import ModelUnavailable
 from workspace import list_workspace, read_workspace_file, search_workspace
 from tasks import list_tasks
-from windows_agent import prepare_action, inspect_active_window
+from windows_agent import prepare_action, inspect_active_window, inspect_active_window_controls
 
 
 TOOLS = [
@@ -84,7 +84,7 @@ TOOLS = [
                 "properties": {
                     "action_type": {
                         "type": "string",
-                        "enum": ["launch_app", "open_url", "create_folder", "copy_file", "install_winget", "run_workspace_tests", "gui_click", "gui_type_text", "gui_hotkey"]
+                        "enum": ["launch_app", "open_url", "create_folder", "copy_file", "install_winget", "run_workspace_tests", "gui_click", "gui_type_text", "gui_hotkey", "gui_click_control", "gui_set_control_text"]
                     },
                     "app": {"type": "string", "enum": ["notepad", "calculator", "explorer", "settings"]},
                     "url": {"type": "string"},
@@ -95,7 +95,9 @@ TOOLS = [
                     "x": {"type": "integer"},
                     "y": {"type": "integer"},
                     "text": {"type": "string"},
-                    "hotkey": {"type": "string", "enum": ["ctrl+l", "ctrl+s", "ctrl+c", "ctrl+v", "ctrl+a", "ctrl+f", "alt+tab", "esc", "enter", "tab"]}
+                    "hotkey": {"type": "string", "enum": ["ctrl+l", "ctrl+s", "ctrl+c", "ctrl+v", "ctrl+a", "ctrl+f", "alt+tab", "esc", "enter", "tab"]},
+                    "control_name": {"type": "string"},
+                    "control_type": {"type": "string", "enum": ["Button", "MenuItem", "TabItem", "CheckBox", "RadioButton", "Edit"]}
                 },
                 "required": ["action_type"]
             }
@@ -108,6 +110,14 @@ TOOLS = [
             "description": "Lire le titre de la fenêtre Windows active et la taille de l'écran. Lecture seule : ne clique pas et ne saisit rien.",
             "parameters": {"type": "object", "properties": {}, "required": []}
         }
+    }    ,
+    {
+        "type": "function",
+        "function": {
+            "name": "inspect_active_window_controls",
+            "description": "Lister les boutons, champs et contrôles accessibles de la fenêtre Windows active. Lecture seule, sans clic ni saisie. Nécessite pywinauto.",
+            "parameters": {"type": "object", "properties": {}, "required": []}
+        }
     }
 ]
 
@@ -117,9 +127,11 @@ def _dispatch(name: str, arguments: dict) -> dict:
         raise ValueError("Les arguments de l'outil doivent être un objet.")
     if name == "inspect_active_window":
         return inspect_active_window()
+    if name == "inspect_active_window_controls":
+        return inspect_active_window_controls()
     if name == "propose_windows_action":
         action_type = str(arguments.get("action_type", ""))
-        allowed_keys = {"app", "url", "path", "source", "destination", "package_id", "x", "y", "text", "hotkey"}
+        allowed_keys = {"app", "url", "path", "source", "destination", "package_id", "x", "y", "text", "hotkey", "control_name", "control_type"}
         action_args = {key: value for key, value in arguments.items() if key in allowed_keys}
         return prepare_action(action_type, action_args)
     if name == "list_workspace":
