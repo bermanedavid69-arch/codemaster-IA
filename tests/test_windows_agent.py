@@ -106,6 +106,7 @@ class WindowsApprovalTests(unittest.TestCase):
     def test_rename_file_stays_in_same_directory(self):
         source = self.root / "before.txt"
         source.write_text("content", encoding="utf-8")
+        (self.root / "nested").mkdir()
         with self.assertRaisesRegex(ValueError, "même dossier"):
             windows_agent.prepare_action(
                 "rename_file", {"source": "before.txt", "destination": "nested/after.txt"}
