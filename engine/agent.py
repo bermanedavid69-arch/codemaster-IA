@@ -12,6 +12,7 @@ from windows_agent import prepare_action, inspect_active_window, inspect_active_
 from screen_perception import inspect_screen
 from orchestration import create_plan, list_plans, resume_plan, claim_next_step
 from process_manager import list_processes
+from app_manager import list_installed_apps
 from self_improvement import prepare_improvement
 
 
@@ -88,9 +89,10 @@ TOOLS = [
                 "properties": {
                     "action_type": {
                         "type": "string",
-                        "enum": ["launch_app", "open_url", "create_folder", "copy_file", "move_file", "rename_file", "open_file", "close_window", "install_winget", "run_workspace_tests", "gui_click", "gui_type_text", "gui_hotkey", "gui_click_control", "gui_set_control_text"]
+                        "enum": ["launch_app", "open_url", "create_folder", "copy_file", "move_file", "rename_file", "open_file", "close_window", "launch_installed_app", "install_winget", "run_workspace_tests", "gui_click", "gui_type_text", "gui_hotkey", "gui_click_control", "gui_set_control_text"]
                     },
                     "app": {"type": "string", "enum": ["notepad", "calculator", "explorer", "settings"]},
+                    "app_id": {"type": "string"},
                     "url": {"type": "string"},
                     "path": {"type": "string"},
                     "source": {"type": "string"},
@@ -123,6 +125,14 @@ TOOLS = [
         "function": {
             "name": "inspect_active_window_controls",
             "description": "Lister les boutons, champs et contrôles accessibles de la fenêtre Windows active. Lecture seule, sans clic ni saisie. Nécessite pywinauto.",
+            "parameters": {"type": "object", "properties": {}, "required": []}
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_installed_apps",
+            "description": "Lister les applications dont un raccourci est présent dans le menu Démarrer Windows. Lecture seule.",
             "parameters": {"type": "object", "properties": {}, "required": []}
         }
     },
@@ -207,6 +217,8 @@ def _dispatch(name: str, arguments: dict) -> dict:
         return inspect_active_window()
     if name == "inspect_active_window_controls":
         return inspect_active_window_controls()
+    if name == "list_installed_apps":
+        return list_installed_apps()
     if name == "list_windows_processes":
         return list_processes()
     if name == "inspect_open_windows":
@@ -227,7 +239,7 @@ def _dispatch(name: str, arguments: dict) -> dict:
         return claim_next_step(str(arguments.get("plan_id", "")))
     if name == "propose_windows_action":
         action_type = str(arguments.get("action_type", ""))
-        allowed_keys = {"app", "url", "path", "source", "destination", "package_id", "x", "y", "text", "hotkey", "control_name", "control_type", "hwnd", "process_id", "title"}
+        allowed_keys = {"app", "url", "path", "source", "destination", "package_id", "x", "y", "text", "hotkey", "control_name", "control_type", "hwnd", "process_id", "title", "app_id"}
         action_args = {key: value for key, value in arguments.items() if key in allowed_keys}
         return prepare_action(action_type, action_args)
     if name == "list_workspace":
