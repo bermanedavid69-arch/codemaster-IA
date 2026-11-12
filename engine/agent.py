@@ -8,7 +8,7 @@ from prompts import SYSTEM_PROMPT
 from provider import ModelUnavailable
 from workspace import list_workspace, read_workspace_file, search_workspace
 from tasks import list_tasks
-from windows_agent import prepare_action, inspect_active_window, inspect_active_window_controls
+from windows_agent import prepare_action, inspect_active_window, inspect_active_window_controls, inspect_open_windows
 from screen_perception import inspect_screen
 from orchestration import create_plan, list_plans, resume_plan, claim_next_step
 
@@ -124,6 +124,14 @@ TOOLS = [
     {
         "type": "function",
         "function": {
+            "name": "inspect_open_windows",
+            "description": "Lister les fenêtres visibles et applications ouvertes sous Windows, en lecture seule.",
+            "parameters": {"type": "object", "properties": {}, "required": []}
+        }
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "inspect_screen",
             "description": "Analyser l'écran Windows actuel en lecture seule. Utilise l'OCR local si installé et renvoie les textes reconnus ; n'enregistre pas la capture et ne l'envoie à aucun service distant.",
             "parameters": {"type": "object", "properties": {}, "required": []}
@@ -183,6 +191,8 @@ def _dispatch(name: str, arguments: dict) -> dict:
         return inspect_active_window()
     if name == "inspect_active_window_controls":
         return inspect_active_window_controls()
+    if name == "inspect_open_windows":
+        return inspect_open_windows()
     if name == "inspect_screen":
         result = inspect_screen(include_image=False)
         return {key: value for key, value in result.items() if key != "image_base64"}
