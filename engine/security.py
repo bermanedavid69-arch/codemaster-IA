@@ -30,7 +30,7 @@ def resolve_workspace_path(relative_path: str = "") -> Path:
 
     if parts.intersection(BLOCKED_PARTS):
         raise WorkspaceAccessError("Ce dossier est protégé et n'est pas accessible.")
-    if name in BLOCKED_NAMES or name.endswith(tuple(BLOCKED_SUFFIXES)):
+    if name in BLOCKED_NAMES or name.startswith(".env") or name.endswith(tuple(BLOCKED_SUFFIXES)):
         raise WorkspaceAccessError("Ce fichier peut contenir des secrets et est protégé.")
 
     return candidate
