@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import sqlite3
+from contextlib import contextmanager
 import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
@@ -23,12 +24,16 @@ class ActionError(ValueError):
     pass
 
 
+@contextmanager
 def _connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DB_PATH, timeout=10)
     connection.row_factory = sqlite3.Row
-    return connection
-
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
 
 def initialize_actions():
     with _connect() as connection:
