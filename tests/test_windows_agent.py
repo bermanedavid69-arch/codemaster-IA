@@ -58,6 +58,21 @@ class WindowsApprovalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             windows_agent.prepare_action("create_folder", {"path": "../outside"})
 
+    def test_gui_action_is_only_prepared_and_tied_to_active_window(self):
+        context = {"hwnd": 123, "title": "Bloc-notes", "width": 1366, "height": 768}
+        with patch.object(windows_agent, "_window_context", return_value=context):
+            with patch.object(windows_agent, "_execute") as execute:
+                plan = windows_agent.prepare_action("gui_click", {"x": 300, "y": 200})
+                execute.assert_not_called()
+                self.assertIn("Bloc-notes", plan["description"])
+                self.assertEqual(plan["risk"], "sensitive")
+
+    def test_gui_action_rejects_out_of_screen_coordinates(self):
+        context = {"hwnd": 123, "title": "Bloc-notes", "width": 1366, "height": 768}
+        with patch.object(windows_agent, "_window_context", return_value=context):
+            with self.assertRaises(ValueError):
+                windows_agent.prepare_action("gui_click", {"x": 2000, "y": 100})
+
     def test_only_http_urls_are_allowed(self):
         with self.assertRaises(ValueError):
             windows_agent.prepare_action("open_url", {"url": "file:///C:/Windows/win.ini"})
