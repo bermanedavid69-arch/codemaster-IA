@@ -12,6 +12,7 @@ from windows_agent import prepare_action, inspect_active_window, inspect_active_
 from screen_perception import inspect_screen
 from orchestration import create_plan, list_plans, resume_plan, claim_next_step
 from process_manager import list_processes
+from self_improvement import prepare_improvement
 
 
 TOOLS = [
@@ -152,12 +153,15 @@ TOOLS = [
     {
         "type": "function",
         "function": {
-            "name": "start_self_improvement",
-            "description": "Créer un plan persistant d'auto-amélioration après une demande explicite de l'utilisateur. Ne modifie aucun fichier automatiquement ; les modifications seront proposées avec diff et confirmation.",
+            "name": "prepare_self_improvement",
+            "description": "Sur demande explicite d'auto-amélioration, demander au modèle local Qwen Coder une amélioration ciblée d'un fichier autorisé, puis préparer un diff. Ne modifie aucun fichier ; l'application sur une branche Git isolée et les tests attendent une approbation séparée.",
             "parameters": {
                 "type": "object",
-                "properties": {"goal": {"type": "string"}},
-                "required": ["goal"]
+                "properties": {
+                    "goal": {"type": "string"},
+                    "path": {"type": "string", "description": "Chemin relatif exact du fichier autorisé, par exemple engine/agent.py ou engine/prompts.py."}
+                },
+                "required": ["goal", "path"]
             }
         }
     },
@@ -210,20 +214,11 @@ def _dispatch(name: str, arguments: dict) -> dict:
     if name == "inspect_screen":
         result = inspect_screen(include_image=False)
         return {key: value for key, value in result.items() if key != "image_base64"}
-    if name == "start_self_improvement":
-        goal = str(arguments.get("goal", "")).strip()
-        plan = create_plan(
-            "Auto-amélioration CodeMaster AI",
-            goal,
-            [
-                "Effectuer le diagnostic local et relever les erreurs observables.",
-                "Identifier les fichiers concernés et lire leur contenu sans les modifier.",
-                "Formuler une amélioration mesurable et préparer un diff isolé.",
-                "Présenter les changements et attendre l'approbation avant application.",
-                "Exécuter les tests autorisés et analyser les résultats."
-            ]
+    if name == "prepare_self_improvement":
+        return prepare_improvement(
+            str(arguments.get("goal", "")),
+            str(arguments.get("path", ""))
         )
-        return {"plan": plan, "automatic_code_changes": False, "approval_required": True}
     if name == "list_orchestration_plans":
         return {"plans": list_plans()}
     if name == "resume_orchestration_plan":
@@ -317,6 +312,21 @@ def run_agent(messages: list[dict[str, str]]) -> tuple[str, list[dict]]:
                         "requires_confirmation": True
                     })
                     safe_output = {key: value for key, value in output.items() if key != "confirmation_token"}
+                elif name == "prepare_self_improvement":
+                    pending_actions.append({
+                        "action_type": "self_improvement",
+                        "proposal_id": output["proposal_id"],
+                        "path": output["path"],
+                        "summary": output["summary"],
+                        "diff": output["diff"],
+                        "confirmation_token": output["confirmation_token"],
+                        "expires_at": output["expires_at"],
+                        "requires_confirmation": True
+                    })
+                    safe_output = {
+                        key: value for key, value in output.items()
+                        if key != "confirmation_token"
+                    }
                 elif name == "preview_file_write":
                     pending_actions.append({
                         "action_id": output["action_id"],
@@ -340,7 +350,7 @@ def run_agent(messages: list[dict[str, str]]) -> tuple[str, list[dict]]:
                 "tool_name": name,
                 "content": json.dumps(safe_output, ensure_ascii=False, default=str)[:16000]
             })
-            if name in {"propose_windows_action", "preview_file_write"} and pending_actions:
+            if name in {"propose_windows_action", "preview_file_write", "prepare_self_improvement"} and pending_actions:
                 return (
                     "J'ai préparé une seule action. Elle attend ton approbation explicite avant que je poursuive le plan.",
                     pending_actions
