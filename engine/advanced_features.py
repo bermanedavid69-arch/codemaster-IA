@@ -9,7 +9,7 @@ from orchestration import (
 )
 from screen_perception import inspect_screen
 from process_manager import list_processes
-from self_improvement import prepare_improvement, approve_improvement, ImprovementError
+from self_improvement import prepare_improvement, approve_improvement, list_pending_improvements, ImprovementError
 
 router = APIRouter()
 
@@ -126,6 +126,11 @@ def orchestration_update(plan_id: str, step_order: int, request: StepUpdateReque
         return plan
     except (KeyError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/self-improvement/pending")
+def self_improvement_pending():
+    return {"proposals": list_pending_improvements()}
 
 
 @router.post("/self-improvement/propose")
