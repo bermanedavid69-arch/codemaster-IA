@@ -133,6 +133,11 @@ function addWindowsAction(action){
       forgetPendingWindowsAction(action.plan_id);
       feedback.className=d.status==="completed"?"success":"error";
       feedback.textContent=d.status==="completed"?"Action exécutée : "+JSON.stringify(d.result):"Échec : "+JSON.stringify(d.result);
+      if(d.status==="completed"){
+        const next=document.createElement("button");next.type="button";next.className="secondary";next.textContent="Continuer le plan";
+        next.addEventListener("click",()=>{promptBox.value="Poursuis le plan demandé précédemment à partir du résultat de la dernière action approuvée. Analyse ce résultat, puis propose uniquement la prochaine action nécessaire. N'exécute rien sans une nouvelle approbation.";form.requestSubmit();next.disabled=true;});
+        card.append(next);
+      }
     }catch(e){feedback.className="error";feedback.textContent=e.message;approve.disabled=false;reject.disabled=false;}
   });
   reject.addEventListener("click",async()=>{
