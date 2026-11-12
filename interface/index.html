@@ -41,6 +41,7 @@ textarea{flex:1;resize:vertical;min-height:48px;max-height:180px;background:tran
     <button class="secondary toolCommand" data-command="python_tests" type="button">Tests du projet</button>
     <button class="secondary" id="captureScreen" type="button">Analyser mon écran</button>
     <button class="secondary" id="selfDiagnose" type="button">Auto-diagnostic</button>
+    <button class="secondary" id="inspectProcesses" type="button">Processus Windows</button>
   </div>
   <div id="screenPreview" class="hint" aria-live="polite"></div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
@@ -274,6 +275,14 @@ async function inspectScreen(){
   }catch(e){target.textContent="Capture : "+e.message;}
 }
 document.getElementById("captureScreen").addEventListener("click",inspectScreen);
+document.getElementById("inspectProcesses").addEventListener("click",async()=>{
+  const feedback=document.getElementById("toolFeedback");feedback.textContent="Lecture des processus Windows…";
+  try{
+    const r=await fetch("/system/processes");const data=await r.json();if(!r.ok)throw new Error(data.detail||"Inventaire indisponible");
+    const rows=(data.processes||[]).map(p=>p.name+" · PID "+p.pid+" · "+p.memory);
+    feedback.textContent="Processus recensés : "+data.count_returned+(data.truncated?" (liste partielle)":"")+"\\n"+rows.join("\\n");
+  }catch(e){feedback.textContent=e.message;}
+});
 document.getElementById("selfDiagnose").addEventListener("click",async()=>{
   const feedback=document.getElementById("toolFeedback");feedback.textContent="Diagnostic local…";
   try{
