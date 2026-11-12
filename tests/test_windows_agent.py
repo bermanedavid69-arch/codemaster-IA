@@ -118,6 +118,23 @@ class WindowsApprovalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "documents et images"):
             windows_agent.prepare_action("open_file", {"path": "danger.exe"})
 
+    def test_close_window_requires_exact_inspected_window_and_approval(self):
+        window = {"hwnd": 1234, "title": "Document sans titre - Bloc-notes", "process_id": 4321}
+        with patch.object(windows_agent, "inspect_open_windows", return_value={"windows": [window]}):
+            with patch.object(windows_agent, "list_processes", return_value={"processes": [{"pid": 4321, "name": "notepad.exe"}]}):
+                with patch.object(windows_agent, "_execute") as execute:
+                    plan = windows_agent.prepare_action("close_window", window)
+                    execute.assert_not_called()
+                    self.assertTrue(plan["requires_confirmation"])
+                    self.assertEqual(plan["risk"], "sensitive")
+
+    def test_close_window_refuses_critical_process(self):
+        window = {"hwnd": 1234, "title": "Windows", "process_id": 4}
+        with patch.object(windows_agent, "inspect_open_windows", return_value={"windows": [window]}):
+            with patch.object(windows_agent, "list_processes", return_value={"processes": [{"pid": 4, "name": "System"}]}):
+                with self.assertRaisesRegex(ValueError, "essentiel"):
+                    windows_agent.prepare_action("close_window", window)
+
 
 if __name__ == "__main__":
     unittest.main()
