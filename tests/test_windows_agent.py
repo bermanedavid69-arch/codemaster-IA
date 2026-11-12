@@ -125,7 +125,7 @@ class WindowsApprovalTests(unittest.TestCase):
             plan = windows_agent.prepare_action("delete_item", {"path": "old.txt"})
             recycle.assert_not_called()
             result = windows_agent.approve_action(plan["confirmation_token"])
-        recycle.assert_called_once_with(target)
+        recycle.assert_called_once_with(target.resolve())
         self.assertEqual(result["status"], "completed")
         self.assertTrue(target.exists())
 
