@@ -108,20 +108,29 @@ function addAction(action){
   card.append(title,desc,diff,confirm,feedback);messages.append(card);card.scrollIntoView({behavior:"smooth",block:"end"});
 }
 
+function savePendingWindowsAction(action){
+  try{const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingWindows")||"{}");saved[action.plan_id]=action.confirmation_token;sessionStorage.setItem("codemaster.pendingWindows",JSON.stringify(saved));}catch(e){}
+}
+function forgetPendingWindowsAction(planId){
+  try{const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingWindows")||"{}");delete saved[planId];sessionStorage.setItem("codemaster.pendingWindows",JSON.stringify(saved));}catch(e){}
+}
 function addWindowsAction(action){
+  if(action.confirmation_token)savePendingWindowsAction(action);
   const card=document.createElement("section");card.className="action";
   const title=document.createElement("h3");title.textContent="Action Windows à approuver";
   const desc=document.createElement("p");desc.textContent=action.description;
   const risk=document.createElement("p");risk.className="hint";risk.textContent="Risque : "+action.risk+" · Expire à "+new Date(action.expires_at).toLocaleTimeString();
   const approve=document.createElement("button");approve.type="button";approve.textContent="Approuver et exécuter";
   const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="Refuser";
-  const feedback=document.createElement("div");feedback.className="hint";feedback.textContent="Aucune action n'a encore été exécutée.";
+  const feedback=document.createElement("div");feedback.className="hint";feedback.textContent=action.confirmation_token?"Aucune action n'a encore été exécutée.":"Jeton absent de cette session : demande à CodeMaster de préparer à nouveau cette action.";
+  if(!action.confirmation_token)approve.disabled=true;
   approve.addEventListener("click",async()=>{
     if(!window.confirm("Confirmer cette action sur Windows ?\n\n"+action.description))return;
     approve.disabled=true;reject.disabled=true;feedback.textContent="Exécution après approbation…";
     try{
       const r=await fetch("/windows/actions/approve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation_token:action.confirmation_token})});
       const d=await r.json();if(!r.ok)throw new Error(d.detail||"Action refusée");
+      forgetPendingWindowsAction(action.plan_id);
       feedback.className=d.status==="completed"?"success":"error";
       feedback.textContent=d.status==="completed"?"Action exécutée : "+JSON.stringify(d.result):"Échec : "+JSON.stringify(d.result);
     }catch(e){feedback.className="error";feedback.textContent=e.message;approve.disabled=false;reject.disabled=false;}
@@ -131,10 +140,20 @@ function addWindowsAction(action){
     try{
       const r=await fetch("/windows/actions/reject",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan_id:action.plan_id})});
       const d=await r.json();if(!r.ok)throw new Error(d.detail||"Refus impossible");
+      forgetPendingWindowsAction(action.plan_id);
       feedback.textContent="Action refusée. Elle ne sera pas exécutée.";
     }catch(e){feedback.className="error";feedback.textContent=e.message;reject.disabled=false;approve.disabled=false;}
   });
   card.append(title,desc,risk,approve,reject,feedback);messages.append(card);card.scrollIntoView({behavior:"smooth",block:"end"});
+}
+async function restorePendingWindowsActions(){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingWindows")||"{}");
+    const r=await fetch("/windows/actions/pending");const data=await r.json();
+    for(const item of data.actions||[]){
+      addWindowsAction({...item,plan_id:item.id,confirmation_token:saved[item.id]||""});
+    }
+  }catch(e){}
 }
 async function refreshStatus(){
   try{
@@ -238,7 +257,7 @@ document.getElementById("voiceInput").addEventListener("click",()=>{
   speechRecognition.start();
 });
 
-refreshStatus();loadProjects();refreshTasks();setInterval(refreshStatus,15000);
+refreshStatus();loadProjects();refreshTasks();restorePendingWindowsActions();setInterval(refreshStatus,15000);
 </script>
 </body>
 </html>
