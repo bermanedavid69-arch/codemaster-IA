@@ -9,6 +9,7 @@ from security import resolve_workspace_path
 DIAGNOSTICS = {
     "python_version": (sys.executable, ["--version"]),
     "ollama_models": ("ollama", ["list"]),
+    "git_status": ("git", ["status", "--short"]),
 }
 
 
