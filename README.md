@@ -24,10 +24,12 @@ La branche `feature/implementation-foundations` ajoute :
 - instructions conversationnelles et vérification du modèle ;
 - mémoire SQLite des conversations, projets et mémoires structurées ;
 - lecture, liste et recherche de fichiers dans un workspace limité ;
+- prévisualisation des modifications avec diff, confirmation à usage unique, sauvegarde et restauration ;
+- sélection de mémoires pertinentes et injection dans le contexte du chat ;
 - protection des chemins et journal local ;
 - API FastAPI et tests de sécurité.
 
-**Important :** cette première tranche n'active pas encore l'écriture de fichiers, l'exécution de commandes, l'installation de logiciels, le contrôle graphique, la voix ou l'auto-modification. Ces fonctions nécessitent des mécanismes d'autorisation et de tests supplémentaires.
+**Important :** les modifications de fichiers sont maintenant disponibles uniquement via le flux supervisé de l'API : prévisualisation, confirmation explicite, sauvegarde et restauration. L'exécution de commandes, l'installation de logiciels, le contrôle graphique, la voix et l'auto-amélioration ne sont pas encore activés.
 
 ## Installation Windows
 
