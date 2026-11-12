@@ -1,6 +1,6 @@
-# État de l'implémentation — version 0.2
+# État de l'implémentation — version 0.3
 
-Cette version est une première tranche fonctionnelle. Elle ne prétend pas implémenter toutes les capacités prévues dans l'architecture.
+Cette version ajoute les premières actions supervisées et une sélection automatique de mémoires. Elle ne prétend pas implémenter toutes les capacités prévues dans l'architecture.
 
 ## Fonctionnalités ajoutées dans cette branche
 
@@ -15,6 +15,11 @@ Cette version est une première tranche fonctionnelle. Elle ne prétend pas impl
 - Protection contre les chemins hors périmètre, les traversées de dossiers, certains fichiers secrets et les liens symboliques sortant du workspace.
 - Journal local des opérations de lecture et de gestion mémoire.
 - Classification initiale des niveaux de risque.
+- Prévisualisation des créations et modifications de fichiers texte avec diff.
+- Confirmation à usage unique, expiration après 10 minutes et détection des changements concurrents.
+- Sauvegarde avant écriture, application atomique et restauration contrôlée.
+- Journalisation des prévisualisations, applications et restaurations.
+- Recherche lexicale de mémoires pertinentes injectées dans le contexte du chat, avec filtre de projet.
 - Script de démarrage Windows, dépendances et tests de sécurité automatisés.
 
 ## Routes API ajoutées ou disponibles
@@ -25,6 +30,9 @@ Cette version est une première tranche fonctionnelle. Elle ne prétend pas impl
 - `GET /workspace?path=`
 - `GET /workspace/read?path=nom-du-fichier`
 - `POST /workspace/search`
+- `POST /actions/preview`
+- `POST /actions/apply`
+- `POST /actions/{action_id}/rollback`
 - `GET /projects`
 - `POST /projects`
 - `GET /memory`
@@ -37,9 +45,9 @@ La documentation interactive FastAPI est disponible sur `/docs` lorsque le serve
 
 ## Limites explicites
 
-Cette version ne donne pas encore à l'IA la capacité de modifier des fichiers, lancer des commandes, installer des logiciels, contrôler la souris ou le clavier, naviguer sur Internet, parler à voix haute ou s'auto-modifier. Le module de permissions classe les risques, mais le flux complet de confirmation et d'exécution supervisée reste à développer.
+Le moteur peut préparer et appliquer des modifications de fichiers texte via l'API, mais le modèle ne déclenche pas encore lui-même ces outils. L'interface graphique existante n'a pas encore été reliée à ces routes. L'exécution de commandes, l'installation de logiciels, le contrôle de la souris ou du clavier, la navigation Web, la voix et l'auto-amélioration restent à développer.
 
-Les mémoires structurées sont stockées et consultables, mais leur sélection automatique dans le contexte de chaque conversation reste à implémenter.
+La mémoire est injectée par correspondance lexicale simple. Une mémoire sémantique plus robuste, les résumés automatiques et la gestion des préférences restent à développer. Les actions de création/modification sont limitées au workspace, aux extensions texte autorisées et à des dossiers parents déjà existants.
 
 ## Mise en route Windows
 
