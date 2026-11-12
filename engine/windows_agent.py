@@ -171,7 +171,7 @@ def _send_to_recycle_bin(target):
             ("wFunc", wintypes.UINT),
             ("pFrom", wintypes.LPCWSTR),
             ("pTo", wintypes.LPCWSTR),
-            ("fFlags", wintypes.UINT),
+            ("fFlags", wintypes.WORD),
             ("fAnyOperationsAborted", wintypes.BOOL),
             ("hNameMappings", wintypes.LPVOID),
             ("lpszProgressTitle", wintypes.LPCWSTR),
@@ -180,7 +180,8 @@ def _send_to_recycle_bin(target):
     operation = SHFILEOPSTRUCTW()
     operation.hwnd = None
     operation.wFunc = 3
-    operation.pFrom = str(target) + "\\0\\0"
+    source_buffer = ctypes.create_unicode_buffer(str(target) + "\\0\\0")
+    operation.pFrom = ctypes.cast(source_buffer, wintypes.LPCWSTR)
     operation.pTo = None
     operation.fFlags = 0x0040 | 0x0010 | 0x0004 | 0x0400
     operation.fAnyOperationsAborted = False
