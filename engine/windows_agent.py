@@ -49,9 +49,52 @@ def _window_context():
     return {"hwnd": int(hwnd), "title": buffer.value[:500], "width": width, "height": height}
 
 
+def _uia_window(context):
+    try:
+        from pywinauto import Desktop
+    except ImportError as exc:
+        raise ValueError("Le module d'automatisation UI n'est pas installé. Utilise requirements-windows.txt après approbation.") from exc
+    return Desktop(backend="uia").window(handle=context["hwnd"])
+
+
 def inspect_active_window():
     context = _window_context()
     return {"title": context["title"], "screen_width": context["width"], "screen_height": context["height"]}
+
+
+def inspect_active_window_controls():
+    context = _window_context()
+    window = _uia_window(context)
+    controls = []
+    for item in window.descendants()[:100]:
+        info = item.element_info
+        rect = info.rectangle
+        name = (info.name or "").strip()
+        if not name and not info.automation_id:
+            continue
+        controls.append({
+            "name": name[:160],
+            "control_type": info.control_type,
+            "automation_id": (info.automation_id or "")[:100],
+            "rectangle": {"left": rect.left, "top": rect.top, "right": rect.right, "bottom": rect.bottom},
+            "enabled": bool(info.enabled),
+            "visible": bool(info.visible)
+        })
+    return {"window": context["title"], "controls": controls, "count": len(controls)}
+
+
+def _find_unique_control(context, name, control_type):
+    window = _uia_window(context)
+    matches = [
+        item for item in window.descendants()
+        if (item.element_info.name or "").strip() == name
+        and item.element_info.control_type == control_type
+        and item.element_info.enabled
+        and item.element_info.visible
+    ]
+    if len(matches) != 1:
+        raise ValueError("Le contrôle demandé est absent ou ambigu dans la fenêtre active.")
+    return matches[0]
 
 
 def _ensure_same_window(expected):
@@ -139,6 +182,29 @@ def _validate(action_type, arguments):
         if dst.exists() or not dst.parent.is_dir():
             raise ValueError("La destination existe déjà ou son dossier parent est absent.")
         return {"source": source, "destination": destination}, f"Copier {source} vers {destination}. Aucun fichier existant ne sera écrasé.", "reversible"
+
+    if action_type == "gui_click_control":
+        context = _window_context()
+        name = arguments.get("control_name", "")
+        control_type = arguments.get("control_type", "Button")
+        allowed_types = {"Button", "MenuItem", "TabItem", "CheckBox", "RadioButton"}
+        if not isinstance(name, str) or not name.strip() or len(name) > 160 or control_type not in allowed_types:
+            raise ValueError("Nom ou type de contrôle invalide.")
+        _find_unique_control(context, name, control_type)
+        safe = {"control_name": name.strip(), "control_type": control_type, "window": context}
+        return safe, f"Cliquer sur « {name} » ({control_type}) dans « {context['title']} ».", "sensitive"
+
+    if action_type == "gui_set_control_text":
+        context = _window_context()
+        name = arguments.get("control_name", "")
+        value = arguments.get("text", "")
+        if not isinstance(name, str) or not name.strip() or len(name) > 160:
+            raise ValueError("Nom de champ invalide.")
+        if not isinstance(value, str) or not value or len(value) > 500:
+            raise ValueError("Le texte doit contenir entre 1 et 500 caractères.")
+        _find_unique_control(context, name.strip(), "Edit")
+        safe = {"control_name": name.strip(), "text": value, "window": context}
+        return safe, f"Saisir le texte dans le champ « {name} » de « {context['title']} » :\\n{value}", "sensitive"
 
     if action_type == "gui_click":
         context = _window_context()
@@ -257,6 +323,18 @@ def _execute(action_type, arguments):
             raise ValueError("Le fichier dépasse la limite autorisée.")
         shutil.copy2(source, destination)
         return {"status": "success", "path": arguments["destination"], "message": "Copie effectuée."}
+
+    if action_type == "gui_click_control":
+        context = _ensure_same_window(arguments["window"])
+        control = _find_unique_control(context, arguments["control_name"], arguments["control_type"])
+        control.click_input()
+        return {"status": "success", "message": "Contrôle activé.", "control": arguments["control_name"], "window": context["title"]}
+
+    if action_type == "gui_set_control_text":
+        context = _ensure_same_window(arguments["window"])
+        control = _find_unique_control(context, arguments["control_name"], "Edit")
+        control.set_edit_text(arguments["text"])
+        return {"status": "success", "message": "Champ renseigné.", "control": arguments["control_name"], "window": context["title"]}
 
     if action_type == "gui_click":
         context = _ensure_same_window(arguments["window"])
