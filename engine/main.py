@@ -26,7 +26,7 @@ from advanced_features import router as advanced_router
 app = FastAPI(
     title="CodeMaster AI Engine",
     description="Assistant local-first. Conversation, mémoire structurée et outils de lecture du workspace avec contrôle d'accès.",
-    version="0.6.0",
+    version="0.7.0",
 )
 app.include_router(advanced_router)
 
@@ -126,7 +126,7 @@ def health() -> dict:
     return {
         "status": "ok",
         "application": "CodeMaster AI",
-        "version": "0.6.0",
+        "version": "0.7.0",
         "model": model_status()
     }
 
