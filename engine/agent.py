@@ -7,7 +7,7 @@ from config import OLLAMA_MODEL, OLLAMA_URL
 from prompts import SYSTEM_PROMPT
 from provider import ModelUnavailable
 from workspace import list_workspace, read_workspace_file, search_workspace
-from tasks import create_task, list_tasks
+from tasks import list_tasks
 from windows_agent import prepare_action
 
 
@@ -69,22 +69,6 @@ TOOLS = [
     {
         "type": "function",
         "function": {
-            "name": "create_task_plan",
-            "description": "Créer un plan de travail persistant avec des étapes que l'utilisateur pourra suivre. Ne lance aucune action système.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "title": {"type": "string"},
-                    "goal": {"type": "string"},
-                    "steps": {"type": "array", "items": {"type": "string"}}
-                },
-                "required": ["title", "goal", "steps"]
-            }
-        }
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "list_task_plans",
             "description": "Lister les plans de tâches enregistrés et leur progression.",
             "parameters": {"type": "object", "properties": {}, "required": []}
@@ -141,12 +125,6 @@ def _dispatch(name: str, arguments: dict) -> dict:
         )
         result["matches"] = result["matches"][:30]
         return result
-    if name == "create_task_plan":
-        return create_task(
-            str(arguments.get("title", "")),
-            str(arguments.get("goal", "")),
-            arguments.get("steps", [])
-        )
     if name == "list_task_plans":
         return {"tasks": list_tasks()}
     if name == "preview_file_write":
