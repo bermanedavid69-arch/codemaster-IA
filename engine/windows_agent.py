@@ -49,6 +49,11 @@ def _window_context():
     return {"hwnd": int(hwnd), "title": buffer.value[:500], "width": width, "height": height}
 
 
+def inspect_active_window():
+    context = _window_context()
+    return {"title": context["title"], "screen_width": context["width"], "screen_height": context["height"]}
+
+
 def _ensure_same_window(expected):
     current = _window_context()
     if current["hwnd"] != expected["hwnd"] or current["title"] != expected["title"]:
