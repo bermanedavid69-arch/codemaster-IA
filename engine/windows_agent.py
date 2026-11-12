@@ -1,4 +1,5 @@
 import ctypes
+from ctypes import wintypes
 import hashlib
 import json
 import os
@@ -34,6 +35,10 @@ def _window_context():
     if sys.platform != "win32":
         raise ValueError("Le contrôle graphique est disponible uniquement sous Windows.")
     user32 = ctypes.windll.user32
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.restype = ctypes.c_int
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
     hwnd = user32.GetForegroundWindow()
     if not hwnd:
         raise ValueError("Aucune fenêtre active détectée.")
