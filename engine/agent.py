@@ -65,7 +65,7 @@ TOOLS = [
                 "required": ["path", "content"]
             }
         }
-    }
+    },
     {
         "type": "function",
         "function": {
