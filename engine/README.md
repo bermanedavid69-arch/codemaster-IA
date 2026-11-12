@@ -1,37 +1,46 @@
-# CodeMaster AI Engine — V0.1
+# CodeMaster AI Engine — hybride local/cloud
 
-Premier socle exécutable du moteur local-first.
+Le moteur expose une véritable API de conversation. Chaque message est transmis à un modèle configuré : Ollama en local ou une API distante compatible avec le format Chat Completions. Aucun texte de réponse fictif n'est généré par le serveur.
 
-## Prérequis
-- Windows 10/11 64 bits
-- Python 3.10 ou supérieur accessible avec `py`
-- Git
+## Installation Windows
 
-## Mise à jour du code
-Depuis le dossier du dépôt :
+Depuis CMD :
 
 ```cmd
-git pull origin main
-```
-
-## Démarrage sous Windows
-Dans CMD :
-
-```cmd
-cd /d "%USERPROFILE%\Documents\codemaster-IA\engine"
+cd /d "%USERPROFILE%\\Documents\\codemaster-IA\\engine"
 start.cmd
 ```
 
-Le script crée un environnement Python, installe les dépendances et démarre l'API sur `http://127.0.0.1:8000`.
+Le script prépare l'environnement et démarre FastAPI sur `http://127.0.0.1:8000`.
 
-Documentation interactive : `http://127.0.0.1:8000/docs`
-Vérification : `http://127.0.0.1:8000/health`
+Pour Ollama, télécharge au préalable le modèle configuré, par défaut :
 
-## État actuel
-- API FastAPI avec routes `/health` et `/chat`.
-- Historique des conversations enregistré dans SQLite.
-- Adaptateur Ollama facultatif pour un modèle local.
-- Aucun accès aux fichiers de projets ni exécution de commandes activés à ce stade.
-- Aucun fournisseur cloud configuré à ce stade.
+```cmd
+ollama pull qwen2.5:1.5b
+```
 
-Sans modèle Ollama configuré, l'API répond explicitement que le modèle reste à connecter : le moteur est amorcé, mais ce n'est pas encore un assistant IA complet.
+## Configuration
+
+Copie `.env.example` vers un fichier de configuration local et définis les variables d'environnement avant de lancer le serveur. Pour le cloud, renseigne l'URL de base compatible, la clé API et le nom exact du modèle. Ne publie jamais la clé dans GitHub.
+
+## API
+
+- `GET /health` : état du moteur et présence de la configuration des fournisseurs.
+- `POST /chat` : conversation réelle avec le modèle.
+
+Exemple :
+
+```json
+{
+  "message": "Bonjour CodeMaster, présente-toi.",
+  "mode": "local"
+}
+```
+
+Modes acceptés : `local`, `cloud`, `auto`. Le mode auto tente Ollama en premier puis le cloud si celui-ci est configuré. La réponse fournit `conversation_id`, `reply`, `mode` et `model`. Réutilise `conversation_id` au message suivant pour conserver le contexte SQLite.
+
+Documentation API : `http://127.0.0.1:8000/docs`.
+
+## Limites honnêtes de cette étape
+
+Cette version connecte réellement le backend au modèle et conserve le contexte des échanges. Elle ne prouve pas encore que l'interface graphique existante appelle correctement `POST /chat` : l'intégration UI et un test de bout en bout sur le PC restent nécessaires. Les outils qui modifient le système ne sont pas activés par cette étape.
