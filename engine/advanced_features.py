@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field
 
 from audit import log_event
 from diagnostics import run_diagnostic
+from provider import ModelUnavailable
 from orchestration import (
     create_plan, list_plans, get_plan, resume_plan, claim_next_step,
     update_step, recover_interrupted_plans
@@ -11,6 +12,7 @@ from screen_perception import inspect_screen
 from process_manager import list_processes
 from app_manager import list_installed_apps
 from self_improvement import prepare_improvement, approve_improvement, list_pending_improvements, ImprovementError
+from mission_runner import prepare_next_step
 
 router = APIRouter()
 
@@ -115,6 +117,21 @@ def orchestration_resume(plan_id: str):
         log_event("orchestration.resume", {"plan_id": plan_id, "status": plan["status"]})
         return plan
     except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/orchestration/plans/{plan_id}/prepare")
+def orchestration_prepare_step(plan_id: str):
+    try:
+        result = prepare_next_step(plan_id)
+        log_event("orchestration.prepare_step", {
+            "plan_id": plan_id,
+            "step_order": result.get("step_order"),
+            "status": result.get("status")
+        })
+        return result
+    except (KeyError, ValueError, ModelUnavailable) as exc:
+        log_event("orchestration.prepare_step", {"plan_id": plan_id, "reason": str(exc)}, "error")
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
