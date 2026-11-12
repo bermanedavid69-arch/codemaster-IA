@@ -6,7 +6,7 @@ from diagnostics import run_diagnostic
 from provider import ModelUnavailable
 from orchestration import (
     create_plan, list_plans, get_plan, resume_plan, claim_next_step,
-    update_step, recover_interrupted_plans
+    update_step, recover_interrupted_plans, complete_linked_action
 )
 from screen_perception import inspect_screen
 from process_manager import list_processes
@@ -181,6 +181,7 @@ def self_improvement_propose(request: ImprovementProposalRequest):
 def self_improvement_approve(request: ImprovementApprovalRequest):
     try:
         result = approve_improvement(request.confirmation_token)
+        complete_linked_action(result["proposal_id"], "success", result.get("message", "Auto-amélioration appliquée et testée."))
         log_event("self_improvement.approve", {
             "proposal_id": result["proposal_id"],
             "branch": result["branch"],
