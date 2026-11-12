@@ -12,6 +12,7 @@ from workspace import list_workspace, read_workspace_file, search_workspace
 from security import WorkspaceAccessError, resolve_workspace_path
 from permissions import describe_policy
 from audit import log_event, recent_events
+from actions import ActionError, initialize_actions, preview_write, apply_write, rollback_write
 
 app = FastAPI(
     title="CodeMaster AI Engine",
@@ -42,6 +43,15 @@ class ProjectRequest(BaseModel):
     root_path: str = Field(default="", max_length=500)
 
 
+class ActionPreviewRequest(BaseModel):
+    path: str = Field(min_length=1, max_length=500)
+    content: str = Field(max_length=200000)
+
+
+class ActionApplyRequest(BaseModel):
+    confirmation_token: str = Field(min_length=20, max_length=200)
+
+
 class MemoryRequest(BaseModel):
     project_id: str | None = None
     category: str = Field(min_length=1, max_length=50)
@@ -53,6 +63,7 @@ class MemoryRequest(BaseModel):
 @app.on_event("startup")
 def startup() -> None:
     initialize()
+    initialize_actions()
 
 
 @app.get("/health")
@@ -109,6 +120,48 @@ def workspace_search(request: SearchRequest) -> dict:
         return result
     except (WorkspaceAccessError, FileNotFoundError, ValueError) as exc:
         log_event("workspace.search", {"path": request.path, "reason": str(exc)}, "denied")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+
+@app.post("/actions/preview")
+def action_preview(request: ActionPreviewRequest) -> dict:
+    try:
+        result = preview_write(request.path, request.content)
+        log_event("action.preview", {
+            "action_id": result["action_id"],
+            "path": request.path,
+            "operation": result["operation"]
+        })
+        return result
+    except (ActionError, WorkspaceAccessError, FileNotFoundError) as exc:
+        log_event("action.preview", {"path": request.path, "reason": str(exc)}, "denied")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/actions/apply")
+def action_apply(request: ActionApplyRequest) -> dict:
+    try:
+        result = apply_write(request.confirmation_token)
+        log_event("action.apply", {
+            "action_id": result["action_id"],
+            "path": result["path"],
+            "backup_created": result["backup_created"]
+        })
+        return result
+    except (ActionError, WorkspaceAccessError, FileNotFoundError, OSError) as exc:
+        log_event("action.apply", {"reason": str(exc)}, "denied")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/actions/{action_id}/rollback")
+def action_rollback(action_id: str) -> dict:
+    try:
+        result = rollback_write(action_id)
+        log_event("action.rollback", result)
+        return result
+    except (ActionError, WorkspaceAccessError, FileNotFoundError, OSError) as exc:
+        log_event("action.rollback", {"action_id": action_id, "reason": str(exc)}, "denied")
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
