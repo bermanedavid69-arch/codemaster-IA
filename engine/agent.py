@@ -239,6 +239,11 @@ def run_agent(messages: list[dict[str, str]]) -> tuple[str, list[dict]]:
                 "tool_name": name,
                 "content": json.dumps(safe_output, ensure_ascii=False, default=str)[:16000]
             })
+            if name in {"propose_windows_action", "preview_file_write"} and pending_actions:
+                return (
+                    "J'ai préparé une seule action. Elle attend ton approbation explicite avant que je poursuive le plan.",
+                    pending_actions
+                )
 
     return (
         "J'ai atteint la limite d'étapes automatiques pour cette demande. "
