@@ -22,6 +22,7 @@ from windows_agent import (
     initialize_windows_agent, list_pending_actions, approve_action, reject_action
 )
 from advanced_features import router as advanced_router
+from orchestration import get_action_link, complete_linked_action
 
 app = FastAPI(
     title="CodeMaster AI Engine",
@@ -198,6 +199,7 @@ def action_preview(request: ActionPreviewRequest) -> dict:
 def action_apply(request: ActionApplyRequest) -> dict:
     try:
         result = apply_write(request.confirmation_token)
+        complete_linked_action(result["action_id"], "success", result.get("message", "Modification appliquée."))
         log_event("action.apply", {
             "action_id": result["action_id"],
             "path": result["path"],
@@ -294,13 +296,25 @@ def improvement_preview(request: ImprovementRequest) -> dict:
 
 @app.get("/windows/actions/pending")
 def windows_pending() -> dict:
-    return {"actions": list_pending_actions()}
+    actions = []
+    for item in list_pending_actions():
+        link = get_action_link(item["id"])
+        if link:
+            item["orchestration_plan_id"] = link["plan_id"]
+            item["orchestration_step_order"] = link["step_order"]
+        actions.append(item)
+    return {"actions": actions}
 
 
 @app.post("/windows/actions/approve")
 def windows_approve(request: WindowsApprovalRequest) -> dict:
     try:
         result = approve_action(request.confirmation_token)
+        complete_linked_action(
+            result["plan_id"],
+            "success" if result["status"] == "completed" else "failed",
+            str(result.get("result", {}))
+        )
         log_event("windows.action", {
             "plan_id": result["plan_id"],
             "action_type": result["action_type"],
@@ -316,6 +330,7 @@ def windows_approve(request: WindowsApprovalRequest) -> dict:
 def windows_reject(request: WindowsRejectRequest) -> dict:
     try:
         result = reject_action(request.plan_id)
+        complete_linked_action(request.plan_id, "failed", "Action refusée par l'utilisateur.")
         log_event("windows.action.reject", result)
         return result
     except ValueError as exc:
