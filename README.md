@@ -24,30 +24,28 @@ Il est pensé comme un partenaire technique généraliste, capable d'accompagner
 4. **Traçabilité :** sauvegardes, historique des changements et possibilité de retour arrière.
 5. **Modularité :** séparer l'interface, l'orchestration, la mémoire, les modèles et les outils.
 6. **Indépendance :** CodeMaster AI est un projet autonome qui peut utiliser différents fournisseurs de modèles via une couche d'intégration.
+7. **Local d'abord :** le modèle local est privilégié ; Internet reste facultatif.
 
-## Architecture envisagée
+## Documentation technique
 
-- Interface conversationnelle
-- Orchestrateur / cœur de l'assistant
-- Connecteurs vers les modèles d'IA
-- Mémoire et gestion du contexte des projets
-- Outils de travail sur les fichiers et dépôts Git
-- Environnement d'exécution isolé
-- Tests, journalisation et contrôle qualité
-- Boucle d'amélioration contrôlée
-
-Les choix technologiques seront confirmés progressivement avant l'implémentation.
-
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md)
+### Vision et conception générale
+- [Architecture générale](docs/ARCHITECTURE.md)
 - [Feuille de route](docs/ROADMAP.md)
+- [Plan d'implémentation détaillé](docs/PLAN_IMPLEMENTATION.md)
+
+### Modules fonctionnels
+- [Cerveau conversationnel et fournisseurs de modèles](docs/CERVEAU_CONVERSATIONNEL.md)
+- [Politique conversationnelle et liberté intellectuelle](docs/POLITIQUE_CONVERSATIONNELLE.md)
+- [Permissions et sécurité Windows](docs/PERMISSIONS_ET_SECURITE.md)
+- [Mémoire et contexte](docs/MEMOIRE_ET_CONTEXTE.md)
+- [Moteur de tâches et outils](docs/MOTEUR_TACHES_ET_OUTILS.md)
+- [Auto-amélioration contrôlée](docs/AUTO_AMELIORATION_CONTROLEE.md)
 
 ## État du projet
 
-**Phase actuelle :** fondations et conception initiale.
+**Phase actuelle :** fondations, conception et stabilisation du moteur conversationnel.
 
-Aucune fonctionnalité n'est déclarée opérationnelle tant qu'elle n'a pas été développée et testée.
+Les documents décrivent la cible et les exigences ; ils ne signifient pas que toutes les fonctions sont déjà développées. Une fonctionnalité sera considérée opérationnelle uniquement après implémentation et tests.
 
 ## Sécurité
 
