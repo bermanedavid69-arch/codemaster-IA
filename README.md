@@ -22,6 +22,7 @@ CodeMaster AI est un assistant local-first conçu pour comprendre les demandes, 
 La branche `feature/implementation-foundations` ajoute :
 - intégration Ollama avec Qwen 2.5 1.5B par défaut ;
 - orchestrateur de tool calling Ollama avec registre fermé d'outils autorisés ;
+- diagnostics système prédéfinis (version Python, modèles Ollama, état Git) sans commande shell libre ;
 - instructions conversationnelles et vérification du modèle ;
 - mémoire SQLite des conversations, projets et mémoires structurées ;
 - lecture, liste et recherche de fichiers dans un workspace limité ;
