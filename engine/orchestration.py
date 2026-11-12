@@ -33,6 +33,13 @@ def initialize_orchestration():
             updated_at TEXT NOT NULL,
             recovery_note TEXT NOT NULL DEFAULT ''
         )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS orchestration_action_links (
+            action_id TEXT PRIMARY KEY,
+            plan_id TEXT NOT NULL,
+            step_order INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(plan_id) REFERENCES orchestration_plans(id) ON DELETE CASCADE
+        )""")
         db.execute("""CREATE TABLE IF NOT EXISTS orchestration_steps (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             plan_id TEXT NOT NULL,
@@ -102,6 +109,39 @@ def list_plans(limit=50):
             "SELECT id FROM orchestration_plans ORDER BY updated_at DESC LIMIT ?", (limit,)
         ).fetchall()
         return [_get_plan(db, row["id"]) for row in ids]
+
+
+def link_action_to_step(action_id, plan_id, step_order):
+    if not action_id or len(str(action_id)) > 100:
+        raise ValueError("Identifiant d'action invalide.")
+    initialize_orchestration()
+    with _connect() as db:
+        plan = _get_plan(db, plan_id)
+        step = next((item for item in plan["steps"] if item["step_order"] == step_order), None)
+        if step is None or step["status"] != "running":
+            raise ValueError("L'étape doit être en cours pour lier une action.")
+        db.execute(
+            "INSERT OR REPLACE INTO orchestration_action_links(action_id,plan_id,step_order,created_at) VALUES(?,?,?,?)",
+            (str(action_id), plan_id, step_order, _now())
+        )
+
+
+def get_action_link(action_id):
+    initialize_orchestration()
+    with _connect() as db:
+        row = db.execute(
+            "SELECT plan_id,step_order FROM orchestration_action_links WHERE action_id=?",
+            (str(action_id),)
+        ).fetchone()
+        return dict(row) if row else None
+
+
+def complete_linked_action(action_id, status, result=""):
+    link = get_action_link(action_id)
+    if not link:
+        return None
+    final_status = "completed" if status == "success" else "blocked"
+    return update_step(link["plan_id"], link["step_order"], final_status, result)
 
 
 def recover_interrupted_plans():
