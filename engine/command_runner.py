@@ -1,5 +1,4 @@
 import hashlib
-import json
 import re
 import secrets
 import sqlite3
@@ -9,7 +8,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from config import DB_PATH, WORKSPACE_DIR
-from security import resolve_workspace_path
 
 TOKEN_TTL_MINUTES = 5
 PACKAGE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
@@ -92,19 +90,21 @@ def execute_approved(token: str) -> dict:
         "install_python_package": [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", package]
     }
     args = commands[name]
-    if name == "ollama_models":
-        import shutil
-        executable = shutil.which("ollama")
-        if not executable:
-            raise RuntimeError("Ollama est absent du PATH.")
-        args[0] = executable
-    if name == "git_status":
-        import shutil
-        executable = shutil.which("git")
-        if not executable:
-            raise RuntimeError("Git est absent du PATH.")
-        args[0] = executable
     try:
+        if name in {"ollama_models", "git_status"}:
+            import shutil
+            executable = shutil.which(args[0])
+            if not executable:
+                return {
+                    "command": name, "status": "unavailable",
+                    "output": f"{args[0]} est absent du PATH."
+                }
+            args[0] = executable
+        if name == "python_tests" and not (WORKSPACE_DIR / "tests").is_dir():
+            return {
+                "command": name, "status": "unavailable",
+                "output": "Aucun dossier tests/ dans le workspace."
+            }
         result = subprocess.run(
             args, cwd=str(WORKSPACE_DIR), capture_output=True, text=True,
             encoding="utf-8", errors="replace", timeout=180,
@@ -115,6 +115,8 @@ def execute_approved(token: str) -> dict:
         return {"command": name, "status": status, "return_code": result.returncode, "output": output}
     except subprocess.TimeoutExpired:
         return {"command": name, "status": "timeout", "output": "Durée maximale de 180 secondes dépassée."}
+    except OSError as exc:
+        return {"command": name, "status": "error", "output": str(exc)}
     finally:
         with _connect() as db:
             db.execute("UPDATE command_plans SET status='used' WHERE id=?", (row["id"],))
