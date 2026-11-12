@@ -1,6 +1,8 @@
 from uuid import uuid4
 import sqlite3
+from pathlib import Path
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from config import HOST, PORT
 from memory import (
@@ -67,6 +69,12 @@ class MemoryRequest(BaseModel):
 def startup() -> None:
     initialize()
     initialize_actions()
+
+
+@app.get("/", include_in_schema=False)
+def home() -> FileResponse:
+    interface_file = Path(__file__).resolve().parent.parent / "interface" / "index.html"
+    return FileResponse(interface_file)
 
 
 @app.get("/health")
