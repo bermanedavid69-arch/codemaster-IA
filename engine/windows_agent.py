@@ -62,6 +62,37 @@ def inspect_active_window():
     return {"title": context["title"], "screen_width": context["width"], "screen_height": context["height"]}
 
 
+def inspect_open_windows():
+    if sys.platform != "win32":
+        raise ValueError("L'inspection des fenêtres est disponible uniquement sous Windows.")
+    user32 = ctypes.windll.user32
+    windows = []
+    callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def collect(hwnd, _):
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        length = user32.GetWindowTextLengthW(hwnd)
+        if length <= 0:
+            return True
+        buffer = ctypes.create_unicode_buffer(min(length + 1, 1024))
+        user32.GetWindowTextW(hwnd, buffer, len(buffer))
+        title = buffer.value.strip()
+        if title:
+            process_id = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(process_id))
+            windows.append({
+                "hwnd": int(hwnd),
+                "title": title[:300],
+                "process_id": int(process_id.value)
+            })
+        return len(windows) < 60
+
+    callback = callback_type(collect)
+    user32.EnumWindows(callback, 0)
+    return {"windows": windows[:60], "count": len(windows[:60])}
+
+
 def inspect_active_window_controls():
     context = _window_context()
     window = _uia_window(context)
