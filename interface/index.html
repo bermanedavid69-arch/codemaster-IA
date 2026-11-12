@@ -107,6 +107,35 @@ function addAction(action){
   });
   card.append(title,desc,diff,confirm,feedback);messages.append(card);card.scrollIntoView({behavior:"smooth",block:"end"});
 }
+
+function addWindowsAction(action){
+  const card=document.createElement("section");card.className="action";
+  const title=document.createElement("h3");title.textContent="Action Windows à approuver";
+  const desc=document.createElement("p");desc.textContent=action.description;
+  const risk=document.createElement("p");risk.className="hint";risk.textContent="Risque : "+action.risk+" · Expire à "+new Date(action.expires_at).toLocaleTimeString();
+  const approve=document.createElement("button");approve.type="button";approve.textContent="Approuver et exécuter";
+  const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="Refuser";
+  const feedback=document.createElement("div");feedback.className="hint";feedback.textContent="Aucune action n'a encore été exécutée.";
+  approve.addEventListener("click",async()=>{
+    if(!window.confirm("Confirmer cette action sur Windows ?\n\n"+action.description))return;
+    approve.disabled=true;reject.disabled=true;feedback.textContent="Exécution après approbation…";
+    try{
+      const r=await fetch("/windows/actions/approve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation_token:action.confirmation_token})});
+      const d=await r.json();if(!r.ok)throw new Error(d.detail||"Action refusée");
+      feedback.className=d.status==="completed"?"success":"error";
+      feedback.textContent=d.status==="completed"?"Action exécutée : "+JSON.stringify(d.result):"Échec : "+JSON.stringify(d.result);
+    }catch(e){feedback.className="error";feedback.textContent=e.message;approve.disabled=false;reject.disabled=false;}
+  });
+  reject.addEventListener("click",async()=>{
+    reject.disabled=true;approve.disabled=true;
+    try{
+      const r=await fetch("/windows/actions/reject",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan_id:action.plan_id})});
+      const d=await r.json();if(!r.ok)throw new Error(d.detail||"Refus impossible");
+      feedback.textContent="Action refusée. Elle ne sera pas exécutée.";
+    }catch(e){feedback.className="error";feedback.textContent=e.message;reject.disabled=false;approve.disabled=false;}
+  });
+  card.append(title,desc,risk,approve,reject,feedback);messages.append(card);card.scrollIntoView({behavior:"smooth",block:"end"});
+}
 async function refreshStatus(){
   try{
     const r=await fetch("/model/status");const d=await r.json();
@@ -127,7 +156,7 @@ form.addEventListener("submit",async(event)=>{
     const r=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||"Erreur du moteur");
     conversationId=d.conversation_id;addMessage("assistant",d.reply||"");
-    for(const action of d.pending_actions||[])addAction(action);
+    for(const action of d.pending_actions||[]){if(action.action_type)addWindowsAction(action);else addAction(action);}
   }catch(e){addMessage("assistant","Erreur : "+e.message);}
   finally{sendButton.disabled=false;sendButton.textContent="Envoyer";promptBox.focus();}
 });
