@@ -9,6 +9,7 @@ from orchestration import (
 )
 from screen_perception import inspect_screen
 from process_manager import list_processes
+from self_improvement import prepare_improvement, approve_improvement, ImprovementError
 
 router = APIRouter()
 
@@ -30,6 +31,15 @@ class StepUpdateRequest(BaseModel):
 
 class ImprovementRequest(BaseModel):
     goal: str = Field(min_length=1, max_length=2000)
+
+
+class ImprovementProposalRequest(BaseModel):
+    goal: str = Field(min_length=1, max_length=2000)
+    path: str = Field(min_length=1, max_length=500)
+
+
+class ImprovementApprovalRequest(BaseModel):
+    confirmation_token: str = Field(min_length=20, max_length=200)
 
 
 @router.on_event("startup")
@@ -115,6 +125,36 @@ def orchestration_update(plan_id: str, step_order: int, request: StepUpdateReque
         })
         return plan
     except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/self-improvement/propose")
+def self_improvement_propose(request: ImprovementProposalRequest):
+    try:
+        result = prepare_improvement(request.goal, request.path)
+        log_event("self_improvement.propose", {
+            "proposal_id": result["proposal_id"],
+            "path": result["path"],
+            "model": result["model"]
+        })
+        return result
+    except ImprovementError as exc:
+        log_event("self_improvement.propose", {"path": request.path, "reason": str(exc)}, "denied")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/self-improvement/approve")
+def self_improvement_approve(request: ImprovementApprovalRequest):
+    try:
+        result = approve_improvement(request.confirmation_token)
+        log_event("self_improvement.approve", {
+            "proposal_id": result["proposal_id"],
+            "branch": result["branch"],
+            "tests": result["tests"]
+        })
+        return result
+    except ImprovementError as exc:
+        log_event("self_improvement.approve", {"reason": str(exc)}, "denied")
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
