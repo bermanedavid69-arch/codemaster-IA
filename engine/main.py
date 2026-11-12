@@ -15,7 +15,7 @@ from workspace import list_workspace, read_workspace_file, search_workspace
 from security import WorkspaceAccessError, resolve_workspace_path
 from permissions import describe_policy
 from audit import log_event, recent_events
-from actions import ActionError, initialize_actions, preview_write, apply_write, rollback_write
+from actions import ActionError, initialize_actions, preview_write, apply_write, rollback_write, list_pending_writes
 from tasks import initialize_tasks, create_task, list_tasks, get_task, update_step
 from command_runner import initialize_commands, preview_command, execute_approved
 from windows_agent import (
@@ -193,6 +193,18 @@ def action_preview(request: ActionPreviewRequest) -> dict:
     except (ActionError, WorkspaceAccessError, FileNotFoundError) as exc:
         log_event("action.preview", {"path": request.path, "reason": str(exc)}, "denied")
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/actions/pending")
+def actions_pending() -> dict:
+    items = []
+    for item in list_pending_writes():
+        link = get_action_link(item["action_id"])
+        if link:
+            item["orchestration_plan_id"] = link["plan_id"]
+            item["orchestration_step_order"] = link["step_order"]
+        items.append(item)
+    return {"actions": items}
 
 
 @app.post("/actions/apply")
