@@ -22,28 +22,28 @@ Les étapes cochées indiquent que la conception ou le code correspondant existe
 - [x] Ajouter l'API de lecture et de recherche du workspace.
 - [x] Ajouter la validation des chemins et les protections de fichiers sensibles.
 - [x] Ajouter un journal local et des tests unitaires de sécurité.
-- [ ] Exécuter et valider la CI GitHub.
+- [x] Exécuter la CI GitHub : compilation Python et tests unitaires réussis sur la branche.
 - [ ] Tester le démarrage et le dialogue depuis le PC Windows.
 
 ## Phase 2 — Compréhension des projets
 
-- [ ] Ajouter la sélection de projet dans l'interface.
-- [ ] Injecter automatiquement les mémoires pertinentes dans le contexte.
+- [x] Ajouter la sélection de projet dans l'interface web locale.
+- [x] Injecter automatiquement les mémoires pertinentes dans le contexte (recherche lexicale initiale).
 - [ ] Générer et actualiser un résumé d'architecture du projet.
 - [ ] Ajouter l'import contrôlé de fichiers de référence.
 
 ## Phase 3 — Modifications supervisées
 
-- [ ] Générer des diffs de fichiers.
-- [ ] Ajouter un mécanisme de confirmation à usage unique.
-- [ ] Appliquer les modifications approuvées uniquement dans le workspace.
-- [ ] Créer des sauvegardes et un retour arrière.
-- [ ] Journaliser chaque modification.
+- [x] Générer des diffs de fichiers.
+- [x] Ajouter un mécanisme de confirmation à usage unique et expiration.
+- [x] Appliquer les modifications approuvées uniquement dans le workspace.
+- [x] Créer des sauvegardes et un retour arrière contrôlé.
+- [x] Journaliser chaque modification.
 
 ## Phase 4 — Exécution contrôlée
 
 - [ ] Ajouter un environnement isolé.
-- [ ] Ajouter une liste d'outils et commandes autorisés.
+- [x] Ajouter un registre fermé d'outils et diagnostics autorisés, sans commande libre.
 - [ ] Ajouter limites de temps, ressources et accès réseau.
 - [ ] Ajouter l'exécution de tests et compilations après approbation.
 
@@ -57,11 +57,12 @@ Les étapes cochées indiquent que la conception ou le code correspondant existe
 
 ## Phase 6 — Interface, voix et extensions
 
-- [ ] Relier l'interface graphique existante à l'API et au modèle.
+- [x] Créer une interface web locale légère reliée à l'API et au modèle.
+- [ ] Relier l'éventuelle interface de bureau existante (son code source doit être intégré au dépôt ou fourni).
 - [ ] Ajouter la reconnaissance vocale et la synthèse vocale.
 - [ ] Ajouter le contrôle graphique avec permissions.
 - [ ] Étudier l'extension Android.
 
 ## Priorité
 
-Stabiliser d'abord la conversation et les outils de lecture sur l'ordinateur limité en mémoire. Ne pas activer les modifications automatiques avant que les permissions, les sauvegardes et les tests soient fiables.
+La première tranche de l'agent et des actions supervisées est codée et la CI passe. Prochaine priorité : tests sur le PC Windows, exécution de tests de projets après approbation et renforcement de l'isolation. Ne pas ajouter d'exécution shell arbitraire ni d'auto-modification sans confirmation, sauvegarde et tests.
