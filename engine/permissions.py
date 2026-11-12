@@ -24,5 +24,8 @@ def describe_policy() -> dict:
         "sensitive": "Confirmation explicite requise avant exécution.",
         "destructive": "Confirmation renforcée requise ; refus si la cible est ambiguë.",
         "forbidden": "Exécution interdite.",
-        "model_has_direct_system_access": False
+        "model_has_direct_system_access": False,
+        "model_can_execute_system_actions_without_approval": False,
+        "windows_agent_actions_require_individual_approval": True,
+        "approval_tokens_are_single_use": True
     }
