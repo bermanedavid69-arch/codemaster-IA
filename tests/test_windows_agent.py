@@ -67,6 +67,18 @@ class WindowsApprovalTests(unittest.TestCase):
                 self.assertIn("Bloc-notes", plan["description"])
                 self.assertEqual(plan["risk"], "sensitive")
 
+    def test_uia_control_action_is_prepared_for_exact_named_control(self):
+        context = {"hwnd": 123, "title": "Paramètres", "width": 1366, "height": 768}
+        with patch.object(windows_agent, "_window_context", return_value=context):
+            with patch.object(windows_agent, "_find_unique_control") as find_control:
+                plan = windows_agent.prepare_action(
+                    "gui_click_control",
+                    {"control_name": "Enregistrer", "control_type": "Button"}
+                )
+                find_control.assert_called_once_with(context, "Enregistrer", "Button")
+                self.assertTrue(plan["requires_confirmation"])
+                self.assertEqual(plan["risk"], "sensitive")
+
     def test_gui_action_rejects_out_of_screen_coordinates(self):
         context = {"hwnd": 123, "title": "Bloc-notes", "width": 1366, "height": 768}
         with patch.object(windows_agent, "_window_context", return_value=context):
