@@ -18,6 +18,7 @@ from uuid import uuid4
 from config import DB_PATH, ROOT_DIR, WORKSPACE_DIR
 from security import resolve_workspace_path
 from process_manager import list_processes
+from app_manager import resolve_installed_app
 
 TOKEN_TTL_MINUTES = 5
 APP_IDS = {"notepad", "calculator", "explorer", "settings"}
@@ -186,6 +187,18 @@ def _validate(action_type, arguments):
             "window": arguments["title"],
             "process_id": arguments["process_id"]
         }
+
+    if action_type == "launch_installed_app":
+        app_id = arguments.get("app_id", "")
+        if not isinstance(app_id, str) or len(app_id) != 24:
+            raise ValueError("Identifiant d'application invalide.")
+        shortcut, name = resolve_installed_app(app_id)
+        return {"app_id": app_id, "app_name": name}, f"Ouvrir l'application « {name} » depuis le menu Démarrer Windows.", "sensitive"
+
+    if action_type == "launch_installed_app":
+        shortcut, name = resolve_installed_app(arguments["app_id"])
+        os.startfile(str(shortcut))
+        return {"status": "success", "message": "Raccourci du menu Démarrer ouvert.", "application": name}
 
     if action_type == "launch_app":
         app = arguments.get("app")
