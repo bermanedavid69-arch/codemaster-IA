@@ -84,14 +84,18 @@ TOOLS = [
                 "properties": {
                     "action_type": {
                         "type": "string",
-                        "enum": ["launch_app", "open_url", "create_folder", "copy_file", "install_winget", "run_workspace_tests"]
+                        "enum": ["launch_app", "open_url", "create_folder", "copy_file", "install_winget", "run_workspace_tests", "gui_click", "gui_type_text", "gui_hotkey"]
                     },
                     "app": {"type": "string", "enum": ["notepad", "calculator", "explorer", "settings"]},
                     "url": {"type": "string"},
                     "path": {"type": "string"},
                     "source": {"type": "string"},
                     "destination": {"type": "string"},
-                    "package_id": {"type": "string"}
+                    "package_id": {"type": "string"},
+                    "x": {"type": "integer"},
+                    "y": {"type": "integer"},
+                    "text": {"type": "string"},
+                    "hotkey": {"type": "string", "enum": ["ctrl+l", "ctrl+s", "ctrl+c", "ctrl+v", "ctrl+a", "ctrl+f", "alt+tab", "esc", "enter", "tab"]}
                 },
                 "required": ["action_type"]
             }
@@ -105,7 +109,7 @@ def _dispatch(name: str, arguments: dict) -> dict:
         raise ValueError("Les arguments de l'outil doivent être un objet.")
     if name == "propose_windows_action":
         action_type = str(arguments.get("action_type", ""))
-        allowed_keys = {"app", "url", "path", "source", "destination", "package_id"}
+        allowed_keys = {"app", "url", "path", "source", "destination", "package_id", "x", "y", "text", "hotkey"}
         action_args = {key: value for key, value in arguments.items() if key in allowed_keys}
         return prepare_action(action_type, action_args)
     if name == "list_workspace":
