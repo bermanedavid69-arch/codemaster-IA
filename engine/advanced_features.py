@@ -8,6 +8,7 @@ from orchestration import (
     update_step, recover_interrupted_plans
 )
 from screen_perception import inspect_screen
+from process_manager import list_processes
 
 router = APIRouter()
 
@@ -48,6 +49,17 @@ def screen_inspect(request: ScreenRequest):
         return result
     except (RuntimeError, OSError) as exc:
         log_event("screen.inspect", {"reason": str(exc)}, "error")
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.get("/system/processes")
+def system_processes():
+    try:
+        result = list_processes()
+        log_event("system.processes.inspect", {"count": result["count_returned"]})
+        return result
+    except (RuntimeError, OSError) as exc:
+        log_event("system.processes.inspect", {"reason": str(exc)}, "error")
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
