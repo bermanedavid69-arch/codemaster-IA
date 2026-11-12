@@ -2,51 +2,57 @@
 
 **Assistant intelligent de développement informatique, conversationnel et évolutif.**
 
-CodeMaster AI a pour objectif d'aider à concevoir, comprendre, développer, tester, corriger et maintenir des projets logiciels.
+CodeMaster AI est un assistant local-first conçu pour comprendre les demandes, accompagner le développement logiciel et, progressivement, réaliser des tâches informatiques avec un contrôle explicite de l'utilisateur.
 
-Il est pensé comme un partenaire technique généraliste, capable d'accompagner notamment le développement Android, web, Python, les bases de données, les API et les projets d'intelligence artificielle.
+## Documentation
 
-## Objectifs
-
-- Dialoguer naturellement et comprendre les besoins exprimés.
-- Analyser un projet et son architecture avant de proposer des changements.
-- Lire, créer et modifier des fichiers de code avec une traçabilité claire.
-- Expliquer les erreurs et proposer des corrections vérifiables.
-- Exécuter des tests dans un environnement contrôlé lorsque les outils le permettent.
-- Conserver une mémoire structurée des projets, décisions et préférences utiles.
-- Proposer des améliorations à partir des retours et des résultats des tests.
-
-## Principes de conception
-
-1. **Sécurité d'abord :** protéger les clés, données et fichiers de l'utilisateur.
-2. **Validation :** tester les changements avant de les considérer comme fiables.
-3. **Contrôle humain :** aucune modification risquée ou auto-amélioration importante sans validation explicite.
-4. **Traçabilité :** sauvegardes, historique des changements et possibilité de retour arrière.
-5. **Modularité :** séparer l'interface, l'orchestration, la mémoire, les modèles et les outils.
-6. **Indépendance :** CodeMaster AI est un projet autonome qui peut utiliser différents fournisseurs de modèles via une couche d'intégration.
-7. **Local d'abord :** le modèle local est privilégié ; Internet reste facultatif.
-
-## Documentation technique
-
-### Vision et conception générale
 - [Architecture générale](docs/ARCHITECTURE.md)
 - [Feuille de route](docs/ROADMAP.md)
-- [Plan d'implémentation détaillé](docs/PLAN_IMPLEMENTATION.md)
-
-### Modules fonctionnels
-- [Cerveau conversationnel et fournisseurs de modèles](docs/CERVEAU_CONVERSATIONNEL.md)
-- [Politique conversationnelle et liberté intellectuelle](docs/POLITIQUE_CONVERSATIONNELLE.md)
-- [Permissions et sécurité Windows](docs/PERMISSIONS_ET_SECURITE.md)
+- [Plan d'implémentation](docs/PLAN_IMPLEMENTATION.md)
+- [Cerveau conversationnel](docs/CERVEAU_CONVERSATIONNEL.md)
+- [Politique conversationnelle](docs/POLITIQUE_CONVERSATIONNELLE.md)
+- [Permissions et sécurité](docs/PERMISSIONS_ET_SECURITE.md)
 - [Mémoire et contexte](docs/MEMOIRE_ET_CONTEXTE.md)
 - [Moteur de tâches et outils](docs/MOTEUR_TACHES_ET_OUTILS.md)
 - [Auto-amélioration contrôlée](docs/AUTO_AMELIORATION_CONTROLEE.md)
+- [État de l'implémentation v0.2](docs/ETAT_IMPLEMENTATION_V0_2.md)
 
-## État du projet
+## Première implémentation
 
-**Phase actuelle :** fondations, conception et stabilisation du moteur conversationnel.
+La branche `feature/implementation-foundations` ajoute :
+- intégration Ollama avec Qwen 2.5 1.5B par défaut ;
+- instructions conversationnelles et vérification du modèle ;
+- mémoire SQLite des conversations, projets et mémoires structurées ;
+- lecture, liste et recherche de fichiers dans un workspace limité ;
+- protection des chemins et journal local ;
+- API FastAPI et tests de sécurité.
 
-Les documents décrivent la cible et les exigences ; ils ne signifient pas que toutes les fonctions sont déjà développées. Une fonctionnalité sera considérée opérationnelle uniquement après implémentation et tests.
+**Important :** cette première tranche n'active pas encore l'écriture de fichiers, l'exécution de commandes, l'installation de logiciels, le contrôle graphique, la voix ou l'auto-modification. Ces fonctions nécessitent des mécanismes d'autorisation et de tests supplémentaires.
 
-## Sécurité
+## Installation Windows
 
-Ne jamais déposer de mots de passe, clés API, jetons d'accès, fichiers `.env`, clés privées ou données personnelles dans ce dépôt.
+Prérequis : Python 3.10+, Git et Ollama.
+
+```bat
+ollama pull qwen2.5:1.5b
+py -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+start.cmd
+```
+
+Puis ouvrir : http://127.0.0.1:8000/docs
+
+Le modèle peut être remplacé avec la variable d'environnement `CODEMASTER_OLLAMA_MODEL`. Le workspace par défaut est le dossier `workspace` à la racine du dépôt.
+
+## Principes
+
+1. Le modèle ne possède pas d'accès direct au système.
+2. Les conversations et les actions réelles sont séparées.
+3. Les fichiers consultables sont limités au workspace.
+4. Les secrets ne doivent jamais être déposés dans Git.
+5. Les modifications futures devront être prévisualisées, autorisées et journalisées.
+6. Une fonctionnalité n'est déclarée opérationnelle qu'après tests.
+
+## Dépôt
+
+Projet indépendant : assistant conversationnel et évolutif.
