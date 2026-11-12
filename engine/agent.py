@@ -178,6 +178,22 @@ TOOLS = [
     {
         "type": "function",
         "function": {
+            "name": "create_orchestration_plan",
+            "description": "Pour une mission qui demande plusieurs actions ou plusieurs étapes, créer un plan persistant de 1 à 50 étapes concrètes. Créer le plan ne lance aucune action.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "goal": {"type": "string"},
+                    "steps": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 50}
+                },
+                "required": ["title", "goal", "steps"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "list_orchestration_plans",
             "description": "Lister les plans persistants et leur progression.",
             "parameters": {"type": "object", "properties": {}, "required": []}
@@ -230,6 +246,12 @@ def _dispatch(name: str, arguments: dict) -> dict:
         return prepare_improvement(
             str(arguments.get("goal", "")),
             str(arguments.get("path", ""))
+        )
+    if name == "create_orchestration_plan":
+        return create_plan(
+            str(arguments.get("title", "")),
+            str(arguments.get("goal", "")),
+            arguments.get("steps", [])
         )
     if name == "list_orchestration_plans":
         return {"plans": list_plans()}
