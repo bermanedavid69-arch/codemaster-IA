@@ -94,7 +94,23 @@ function addMessage(role,text){
   }
   messages.append(el);el.scrollIntoView({behavior:"smooth",block:"end"});
 }
+function savePendingWriteAction(action){
+  try{const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingWrites")||"{}");saved[action.action_id]=action.confirmation_token;sessionStorage.setItem("codemaster.pendingWrites",JSON.stringify(saved));}catch(e){}
+}
+function forgetPendingWriteAction(actionId){
+  try{const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingWrites")||"{}");delete saved[actionId];sessionStorage.setItem("codemaster.pendingWrites",JSON.stringify(saved));}catch(e){}
+}
+async function restorePendingWriteActions(){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingWrites")||"{}");
+    const r=await fetch("/actions/pending");const data=await r.json();
+    for(const item of data.actions||[]){
+      addAction({...item,confirmation_token:saved[item.action_id]||""});
+    }
+  }catch(e){}
+}
 function addAction(action){
+  if(action.confirmation_token)savePendingWriteAction(action);
   const card=document.createElement("section");card.className="action";
   const title=document.createElement("h3");title.textContent=(action.operation==="create"?"Création proposée : ":"Modification proposée : ")+action.path;
   const desc=document.createElement("p");desc.textContent="Aucune modification n'a encore été appliquée. Vérifie le diff avant de confirmer.";
@@ -106,6 +122,7 @@ function addAction(action){
     try{
       const response=await fetch("/actions/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation_token:action.confirmation_token})});
       const data=await response.json();if(!response.ok)throw new Error(data.detail||"Action refusée");
+      forgetPendingWriteAction(action.action_id);
       feedback.className="success";feedback.textContent="Modification appliquée. Sauvegarde : "+(data.backup_created?"créée":"non nécessaire")+".";
       const rollback=document.createElement("button");rollback.type="button";rollback.className="secondary";rollback.textContent="Annuler et restaurer";
       rollback.addEventListener("click",async()=>{
@@ -395,7 +412,7 @@ document.getElementById("voiceInput").addEventListener("click",()=>{
   speechRecognition.start();
 });
 
-refreshStatus();loadProjects();refreshTasks();refreshOrchestration();restorePendingWindowsActions();restorePendingSelfImprovements();setInterval(refreshStatus,15000);
+refreshStatus();loadProjects();refreshTasks();refreshOrchestration();restorePendingWindowsActions();restorePendingSelfImprovements();restorePendingWriteActions();setInterval(refreshStatus,15000);
 </script>
 </body>
 </html>
