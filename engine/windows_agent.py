@@ -1,0 +1,270 @@
+import hashlib
+import json
+import re
+import secrets
+import shutil
+import sqlite3
+import subprocess
+import sys
+import webbrowser
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import urlparse
+from uuid import uuid4
+
+from config import DB_PATH, WORKSPACE_DIR
+from security import resolve_workspace_path
+
+TOKEN_TTL_MINUTES = 5
+APP_IDS = {"notepad", "calculator", "explorer", "settings"}
+PACKAGE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{1,119}$")
+MAX_COPY_BYTES = 20 * 1024 * 1024
+
+
+def _connect():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(DB_PATH, timeout=10)
+    db.row_factory = sqlite3.Row
+    return db
+
+
+def initialize_windows_agent():
+    with _connect() as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS windows_action_plans (
+            id TEXT PRIMARY KEY,
+            token_hash TEXT NOT NULL UNIQUE,
+            action_type TEXT NOT NULL,
+            arguments TEXT NOT NULL,
+            description TEXT NOT NULL,
+            risk TEXT NOT NULL,
+            status TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            completed_at TEXT,
+            result TEXT NOT NULL DEFAULT ''
+        )""")
+
+
+def _hash(token):
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _validate(action_type, arguments):
+    if not isinstance(arguments, dict):
+        raise ValueError("Les paramètres de l'action doivent être un objet.")
+
+    if action_type == "launch_app":
+        app = arguments.get("app")
+        if app not in APP_IDS:
+            raise ValueError("Application non autorisée. Applications disponibles : " + ", ".join(sorted(APP_IDS)))
+        descriptions = {
+            "notepad": "Ouvrir le Bloc-notes Windows.",
+            "calculator": "Ouvrir la Calculatrice Windows.",
+            "explorer": "Ouvrir l'Explorateur de fichiers dans le workspace CodeMaster.",
+            "settings": "Ouvrir les Paramètres Windows."
+        }
+        return {"app": app}, descriptions[app], "reversible"
+
+    if action_type == "open_url":
+        url = arguments.get("url", "")
+        if not isinstance(url, str) or len(url) > 2000:
+            raise ValueError("Adresse Web invalide.")
+        parsed = urlparse(url)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.username or parsed.password:
+            raise ValueError("Seules les adresses HTTP et HTTPS valides sont autorisées.")
+        return {"url": url}, "Ouvrir cette adresse dans le navigateur : " + url, "reversible"
+
+    if action_type == "create_folder":
+        relative = arguments.get("path", "")
+        if not isinstance(relative, str) or not relative.strip():
+            raise ValueError("Le chemin du nouveau dossier est obligatoire.")
+        target = resolve_workspace_path(relative)
+        if target.exists():
+            raise ValueError("Le dossier ou fichier existe déjà. Aucun écrasement n'est autorisé.")
+        if not target.parent.is_dir():
+            raise ValueError("Le dossier parent doit déjà exister.")
+        return {"path": relative}, "Créer le dossier dans le workspace : " + relative, "reversible"
+
+    if action_type == "copy_file":
+        source = arguments.get("source", "")
+        destination = arguments.get("destination", "")
+        if not isinstance(source, str) or not isinstance(destination, str) or not source or not destination:
+            raise ValueError("Les chemins source et destination sont obligatoires.")
+        src = resolve_workspace_path(source)
+        dst = resolve_workspace_path(destination)
+        if not src.is_file() or src.is_symlink():
+            raise ValueError("La source doit être un fichier ordinaire du workspace.")
+        if src.stat().st_size > MAX_COPY_BYTES:
+            raise ValueError("Le fichier dépasse la limite de copie de 20 Mo.")
+        if dst.exists() or not dst.parent.is_dir():
+            raise ValueError("La destination existe déjà ou son dossier parent est absent.")
+        return {"source": source, "destination": destination}, f"Copier {source} vers {destination}. Aucun fichier existant ne sera écrasé.", "reversible"
+
+    if action_type == "install_winget":
+        package_id = arguments.get("package_id", "")
+        if not isinstance(package_id, str) or not PACKAGE_ID.fullmatch(package_id):
+            raise ValueError("Identifiant de paquet winget invalide.")
+        if not shutil.which("winget"):
+            raise ValueError("winget est introuvable. Installe App Installer depuis Microsoft Store.")
+        return {"package_id": package_id}, f"Installer le paquet Windows « {package_id} » avec winget. L'installateur pourra modifier Windows.", "sensitive"
+
+    if action_type == "run_workspace_tests":
+        tests_dir = WORKSPACE_DIR / "tests"
+        if not tests_dir.is_dir():
+            raise ValueError("Aucun dossier tests/ dans le workspace.")
+        return {}, "Exécuter les tests Python du workspace avec l'interpréteur CodeMaster.", "sensitive"
+
+    raise ValueError("Type d'action Windows non autorisé.")
+
+
+def prepare_action(action_type, arguments):
+    initialize_windows_agent()
+    safe_args, description, risk = _validate(action_type, arguments)
+    token = secrets.token_urlsafe(36)
+    now = datetime.now(timezone.utc)
+    expires = now + timedelta(minutes=TOKEN_TTL_MINUTES)
+    plan_id = str(uuid4())
+    with _connect() as db:
+        db.execute(
+            """INSERT INTO windows_action_plans
+            (id,token_hash,action_type,arguments,description,risk,status,expires_at,created_at)
+            VALUES(?,?,?,?,?,?,'pending',?,?)""",
+            (plan_id, _hash(token), action_type, json.dumps(safe_args), description,
+             risk, expires.isoformat(), now.isoformat())
+        )
+    return {
+        "plan_id": plan_id,
+        "action_type": action_type,
+        "description": description,
+        "risk": risk,
+        "requires_confirmation": True,
+        "confirmation_token": token,
+        "expires_at": expires.isoformat(),
+        "status": "pending"
+    }
+
+
+def list_pending_actions(limit=30):
+    initialize_windows_agent()
+    limit = max(1, min(int(limit), 100))
+    with _connect() as db:
+        rows = db.execute(
+            """SELECT id,action_type,description,risk,status,expires_at,created_at
+            FROM windows_action_plans WHERE status='pending'
+            ORDER BY created_at DESC LIMIT ?""", (limit,)
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def _execute(action_type, arguments):
+    if action_type == "launch_app":
+        app = arguments["app"]
+        if app == "notepad":
+            subprocess.Popen(["notepad.exe"], shell=False)
+        elif app == "calculator":
+            subprocess.Popen(["calc.exe"], shell=False)
+        elif app == "explorer":
+            subprocess.Popen(["explorer.exe", str(WORKSPACE_DIR)], shell=False)
+        else:
+            subprocess.Popen(["cmd.exe", "/c", "start", "", "ms-settings:"], shell=False)
+        return {"status": "success", "message": "Application ouverte."}
+
+    if action_type == "open_url":
+        opened = webbrowser.open(arguments["url"], new=2)
+        return {"status": "success" if opened else "error", "message": "Demande transmise au navigateur." if opened else "Le navigateur n'a pas confirmé l'ouverture."}
+
+    if action_type == "create_folder":
+        target = resolve_workspace_path(arguments["path"])
+        if target.exists() or not target.parent.is_dir():
+            raise ValueError("La cible a changé depuis l'approbation. Prépare une nouvelle demande.")
+        target.mkdir()
+        return {"status": "success", "path": arguments["path"], "message": "Dossier créé."}
+
+    if action_type == "copy_file":
+        source = resolve_workspace_path(arguments["source"])
+        destination = resolve_workspace_path(arguments["destination"])
+        if not source.is_file() or source.is_symlink() or destination.exists() or not destination.parent.is_dir():
+            raise ValueError("Les fichiers ont changé depuis l'approbation. Prépare une nouvelle demande.")
+        if source.stat().st_size > MAX_COPY_BYTES:
+            raise ValueError("Le fichier dépasse la limite autorisée.")
+        shutil.copy2(source, destination)
+        return {"status": "success", "path": arguments["destination"], "message": "Copie effectuée."}
+
+    if action_type == "install_winget":
+        executable = shutil.which("winget")
+        if not executable:
+            raise ValueError("winget est devenu indisponible.")
+        args = [
+            executable, "install", "--id", arguments["package_id"], "--exact",
+            "--silent", "--accept-source-agreements", "--accept-package-agreements"
+        ]
+        result = subprocess.run(
+            args, cwd=str(WORKSPACE_DIR), capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=900, shell=False, check=False
+        )
+        output = (result.stdout + result.stderr).strip()[:12000]
+        return {"status": "success" if result.returncode == 0 else "error",
+                "return_code": result.returncode, "output": output}
+
+    if action_type == "run_workspace_tests":
+        result = subprocess.run(
+            [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
+            cwd=str(WORKSPACE_DIR), capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=180, shell=False, check=False
+        )
+        output = (result.stdout + result.stderr).strip()[:12000]
+        return {"status": "success" if result.returncode == 0 else "error",
+                "return_code": result.returncode, "output": output}
+
+    raise ValueError("Action non autorisée.")
+
+
+def approve_action(token):
+    initialize_windows_agent()
+    if not isinstance(token, str) or not token or len(token) > 200:
+        raise ValueError("Jeton de confirmation invalide.")
+    now = datetime.now(timezone.utc)
+    with _connect() as db:
+        row = db.execute(
+            "SELECT * FROM windows_action_plans WHERE token_hash=?",
+            (_hash(token),)
+        ).fetchone()
+        if row is None or row["status"] != "pending":
+            raise ValueError("Demande inconnue, expirée, annulée ou déjà exécutée.")
+        if datetime.fromisoformat(row["expires_at"]) < now:
+            db.execute("UPDATE windows_action_plans SET status='expired' WHERE id=?", (row["id"],))
+            raise ValueError("La demande a expiré. CodeMaster doit en préparer une nouvelle.")
+        changed = db.execute(
+            "UPDATE windows_action_plans SET status='running' WHERE id=? AND status='pending'",
+            (row["id"],)
+        ).rowcount
+        if changed != 1:
+            raise ValueError("Cette demande a déjà été traitée.")
+
+    try:
+        result = _execute(row["action_type"], json.loads(row["arguments"]))
+        status = "completed" if result.get("status") == "success" else "failed"
+    except Exception as exc:
+        result = {"status": "failed", "message": str(exc)}
+        status = "failed"
+
+    with _connect() as db:
+        db.execute(
+            "UPDATE windows_action_plans SET status=?,completed_at=?,result=? WHERE id=?",
+            (status, datetime.now(timezone.utc).isoformat(),
+             json.dumps(result, ensure_ascii=False), row["id"])
+        )
+    return {"plan_id": row["id"], "action_type": row["action_type"],
+            "status": status, "result": result}
+
+
+def reject_action(plan_id):
+    initialize_windows_agent()
+    with _connect() as db:
+        changed = db.execute(
+            "UPDATE windows_action_plans SET status='rejected' WHERE id=? AND status='pending'",
+            (plan_id,)
+        ).rowcount
+    if changed != 1:
+        raise ValueError("Demande introuvable ou déjà traitée.")
+    return {"plan_id": plan_id, "status": "rejected"}
