@@ -39,7 +39,10 @@ textarea{flex:1;resize:vertical;min-height:48px;max-height:180px;background:tran
     <button class="secondary toolCommand" data-command="ollama_models" type="button">Modèles Ollama</button>
     <button class="secondary toolCommand" data-command="git_status" type="button">État Git</button>
     <button class="secondary toolCommand" data-command="python_tests" type="button">Tests du projet</button>
+    <button class="secondary" id="captureScreen" type="button">Analyser mon écran</button>
+    <button class="secondary" id="selfDiagnose" type="button">Auto-diagnostic</button>
   </div>
+  <div id="screenPreview" class="hint" aria-live="polite"></div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
     <input id="packageName" placeholder="Paquet Python (ex. requests)" style="min-width:0;flex:1;background:#0b1020;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px">
     <button id="installPackage" type="button">Préparer installation</button>
@@ -208,6 +211,38 @@ document.getElementById("installPackage").addEventListener("click",()=>{
   const name=document.getElementById("packageName").value.trim();
   if(!name){document.getElementById("toolFeedback").textContent="Indique le nom exact du paquet.";return;}
   runCommand("install_python_package",name);
+});
+async function inspectScreen(){
+  const target=document.getElementById("screenPreview");
+  target.textContent="Capture locale en cours…";
+  try{
+    const r=await fetch("/screen/inspect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({include_image:true})});
+    const data=await r.json();if(!r.ok)throw new Error(data.detail||"Capture impossible");
+    target.replaceChildren();
+    const heading=document.createElement("strong");heading.textContent="Écran capturé · OCR : "+data.ocr_status;
+    const note=document.createElement("div");note.textContent="Capture traitée localement ; non enregistrée et non envoyée à un service distant.";
+    target.append(heading,note);
+    if(data.image_base64){
+      const image=document.createElement("img");image.alt="Capture actuelle de l'écran";image.src="data:image/png;base64,"+data.image_base64;
+      image.style.cssText="display:block;max-width:100%;max-height:520px;margin-top:10px;border-radius:10px;border:1px solid var(--line)";
+      target.append(image);
+    }
+    if(data.ocr_text){
+      const pre=document.createElement("pre");pre.textContent=data.ocr_text;pre.style.cssText="white-space:pre-wrap;max-height:220px;overflow:auto";
+      target.append(pre);
+    }else{
+      const warning=document.createElement("div");warning.textContent="Aucun texte OCR disponible. Installe aussi le moteur Tesseract et les langues fra+eng pour activer la lecture du texte. Les contrôles Windows UI Automation restent une autre source de contexte.";
+      target.append(warning);
+    }
+  }catch(e){target.textContent="Capture : "+e.message;}
+}
+document.getElementById("captureScreen").addEventListener("click",inspectScreen);
+document.getElementById("selfDiagnose").addEventListener("click",async()=>{
+  const feedback=document.getElementById("toolFeedback");feedback.textContent="Diagnostic local…";
+  try{
+    const r=await fetch("/self-improvement/diagnose",{method:"POST"});const data=await r.json();if(!r.ok)throw new Error(data.detail||"Diagnostic impossible");
+    feedback.textContent=(data.checks||[]).map(x=>x.diagnostic+": "+x.status+"\\n"+x.output).join("\\n\\n");
+  }catch(e){feedback.textContent=e.message;}
 });
 async function refreshTasks(){
   const target=document.getElementById("taskList");
