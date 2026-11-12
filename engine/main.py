@@ -1,17 +1,21 @@
 from uuid import uuid4
+import sqlite3
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-from config import HOST, PORT, WORKSPACE_DIR
-from memory import initialize, save_message, get_history
+from config import HOST, PORT
+from memory import (
+    initialize, save_message, get_history, create_project, list_projects,
+    add_memory, list_memories, delete_memory
+)
 from provider import generate_reply, model_status, ModelUnavailable
 from workspace import list_workspace, read_workspace_file, search_workspace
-from security import WorkspaceAccessError
+from security import WorkspaceAccessError, resolve_workspace_path
 from permissions import describe_policy
 from audit import log_event, recent_events
 
 app = FastAPI(
     title="CodeMaster AI Engine",
-    description="Assistant local-first. Conversation, mémoire et outils de lecture du workspace avec contrôle d'accès.",
+    description="Assistant local-first. Conversation, mémoire structurée et outils de lecture du workspace avec contrôle d'accès.",
     version="0.2.0",
 )
 
@@ -30,6 +34,20 @@ class ChatResponse(BaseModel):
 class SearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=300)
     path: str = Field(default="", max_length=500)
+
+
+class ProjectRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    description: str = Field(default="", max_length=1000)
+    root_path: str = Field(default="", max_length=500)
+
+
+class MemoryRequest(BaseModel):
+    project_id: str | None = None
+    category: str = Field(min_length=1, max_length=50)
+    key: str = Field(min_length=1, max_length=150)
+    value: str = Field(min_length=1, max_length=4000)
+    source: str = Field(default="user", max_length=50)
 
 
 @app.on_event("startup")
@@ -92,6 +110,54 @@ def workspace_search(request: SearchRequest) -> dict:
     except (WorkspaceAccessError, FileNotFoundError, ValueError) as exc:
         log_event("workspace.search", {"path": request.path, "reason": str(exc)}, "denied")
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/projects")
+def projects_list() -> dict:
+    return {"projects": list_projects()}
+
+
+@app.post("/projects")
+def projects_create(request: ProjectRequest) -> dict:
+    try:
+        target = resolve_workspace_path(request.root_path)
+        if not target.exists() or not target.is_dir():
+            raise WorkspaceAccessError("Le dossier du projet doit exister dans le workspace.")
+        project = create_project(request.name, request.description, request.root_path)
+        log_event("project.create", {"project_id": project["id"], "root_path": request.root_path})
+        return project
+    except WorkspaceAccessError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/memory")
+def memory_list(project_id: str | None = None, limit: int = 100) -> dict:
+    return {"memories": list_memories(project_id, limit)}
+
+
+@app.post("/memory")
+def memory_create(request: MemoryRequest) -> dict:
+    try:
+        item = add_memory(
+            request.project_id, request.category, request.key, request.value, request.source
+        )
+        log_event("memory.create", {
+            "memory_id": item["id"],
+            "project_id": request.project_id,
+            "category": request.category
+        })
+        return item
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(status_code=404, detail="Projet mémoire introuvable.") from exc
+
+
+@app.delete("/memory/{memory_id}")
+def memory_remove(memory_id: int) -> dict:
+    deleted = delete_memory(memory_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Mémoire introuvable.")
+    log_event("memory.delete", {"memory_id": memory_id})
+    return {"deleted": True, "memory_id": memory_id}
 
 
 @app.get("/audit")
