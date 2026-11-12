@@ -126,7 +126,7 @@ def relevant_memories(query: str, project_id: str | None = None, limit: int = 8)
 
     terms = {
         term.casefold()
-        for term in re.findall(r"[\\wÀ-ÿ-]{3,}", query)
+        for term in re.findall(r"[\wÀ-ÿ-]{3,}", query)
         if term.casefold() not in {"avec", "dans", "pour", "plus", "mais", "comment", "faire", "cette", "cela", "est-ce"}
     }
     if not terms:
