@@ -17,6 +17,7 @@ from uuid import uuid4
 
 from config import DB_PATH, ROOT_DIR, WORKSPACE_DIR
 from security import resolve_workspace_path
+from process_manager import list_processes
 
 TOKEN_TTL_MINUTES = 5
 APP_IDS = {"notepad", "calculator", "explorer", "settings"}
@@ -275,10 +276,20 @@ def _validate(action_type, arguments):
         )
         if not current or current["title"] != title or current["process_id"] != process_id:
             raise ValueError("La fenêtre n'existe plus ou ses informations ont changé.")
-        protected = {"system", "wininit.exe", "csrss.exe", "smss.exe", "services.exe", "lsass.exe", "svchost.exe"}
-        process_name = current["title"].casefold()
-        if process_name in protected:
-            raise ValueError("Cette fenêtre système ne peut pas être fermée par CodeMaster.")
+        if process_id == os.getpid():
+            raise ValueError("CodeMaster ne peut pas fermer son propre processus.")
+        process = next(
+            (item for item in list_processes()["processes"] if item["pid"] == process_id),
+            None
+        )
+        if process is None:
+            raise ValueError("Le processus associé à cette fenêtre n'est plus disponible.")
+        protected = {
+            "system", "system idle process", "registry", "smss.exe", "csrss.exe",
+            "wininit.exe", "services.exe", "lsass.exe", "svchost.exe", "winlogon.exe"
+        }
+        if process["name"].casefold() in protected:
+            raise ValueError("Ce processus Windows essentiel ne peut pas être fermé par CodeMaster.")
         safe = {"hwnd": hwnd, "title": title, "process_id": process_id}
         return safe, f"Demander la fermeture de la fenêtre « {title} » (PID {process_id}). L'application peut afficher une demande d'enregistrement.", "sensitive"
 
