@@ -3,8 +3,7 @@ from datetime import datetime, timezone
 from memory import connect
 
 
-def log_event(event_type: str, details: dict, status: str = "recorded") -> None:
-    safe_details = json.dumps(details, ensure_ascii=False, default=str)
+def ensure_table() -> None:
     with connect() as connection:
         connection.execute(
             """CREATE TABLE IF NOT EXISTS audit_events (
@@ -15,6 +14,12 @@ def log_event(event_type: str, details: dict, status: str = "recorded") -> None:
                 created_at TEXT NOT NULL
             )"""
         )
+
+
+def log_event(event_type: str, details: dict, status: str = "recorded") -> None:
+    ensure_table()
+    safe_details = json.dumps(details, ensure_ascii=False, default=str)
+    with connect() as connection:
         connection.execute(
             "INSERT INTO audit_events (event_type, details, status, created_at) VALUES (?, ?, ?, ?)",
             (event_type, safe_details, status, datetime.now(timezone.utc).isoformat())
@@ -22,6 +27,7 @@ def log_event(event_type: str, details: dict, status: str = "recorded") -> None:
 
 
 def recent_events(limit: int = 50) -> list[dict]:
+    ensure_table()
     limit = max(1, min(int(limit), 200))
     with connect() as connection:
         rows = connection.execute(
