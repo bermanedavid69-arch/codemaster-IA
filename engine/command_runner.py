@@ -7,7 +7,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from config import DB_PATH, WORKSPACE_DIR
+from config import DB_PATH, ROOT_DIR, WORKSPACE_DIR
 
 TOKEN_TTL_MINUTES = 5
 PACKAGE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
@@ -90,6 +90,7 @@ def execute_approved(token: str) -> dict:
         "install_python_package": [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", package]
     }
     args = commands[name]
+    working_directory = WORKSPACE_DIR
     try:
         if name in {"ollama_models", "git_status"}:
             import shutil
@@ -100,13 +101,18 @@ def execute_approved(token: str) -> dict:
                     "output": f"{args[0]} est absent du PATH."
                 }
             args[0] = executable
-        if name == "python_tests" and not (WORKSPACE_DIR / "tests").is_dir():
-            return {
-                "command": name, "status": "unavailable",
-                "output": "Aucun dossier tests/ dans le workspace."
-            }
+        if name == "python_tests":
+            if (WORKSPACE_DIR / "tests").is_dir():
+                working_directory = WORKSPACE_DIR
+            elif (ROOT_DIR / "tests").is_dir():
+                working_directory = ROOT_DIR
+            else:
+                return {
+                    "command": name, "status": "unavailable",
+                    "output": "Aucun dossier tests/ dans le workspace ou l'application."
+                }
         result = subprocess.run(
-            args, cwd=str(WORKSPACE_DIR), capture_output=True, text=True,
+            args, cwd=str(working_directory), capture_output=True, text=True,
             encoding="utf-8", errors="replace", timeout=180,
             shell=False, check=False
         )
