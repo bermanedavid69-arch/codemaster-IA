@@ -15,6 +15,7 @@ Cette version ajoute les premières actions supervisées et une sélection autom
 - Protection contre les chemins hors périmètre, les traversées de dossiers, certains fichiers secrets et les liens symboliques sortant du workspace.
 - Journal local des opérations de lecture et de gestion mémoire.
 - Classification initiale des niveaux de risque.
+- Orchestrateur Ollama avec liste fermée d'outils : lister, lire, rechercher et préparer un diff.
 - Prévisualisation des créations et modifications de fichiers texte avec diff.
 - Confirmation à usage unique, expiration après 10 minutes et détection des changements concurrents.
 - Sauvegarde avant écriture, application atomique et restauration contrôlée.
@@ -45,7 +46,7 @@ La documentation interactive FastAPI est disponible sur `/docs` lorsque le serve
 
 ## Limites explicites
 
-Le moteur peut préparer et appliquer des modifications de fichiers texte via l'API, mais le modèle ne déclenche pas encore lui-même ces outils. L'interface graphique existante n'a pas encore été reliée à ces routes. L'exécution de commandes, l'installation de logiciels, le contrôle de la souris ou du clavier, la navigation Web, la voix et l'auto-amélioration restent à développer.
+Le modèle peut appeler automatiquement les outils de lecture et préparer des modifications de fichiers texte. L'application des changements reste séparée et exige le jeton de confirmation. L'interface graphique existante n'a pas encore été reliée à ces routes. L'exécution de commandes, l'installation de logiciels, le contrôle de la souris ou du clavier, la navigation Web, la voix et l'auto-amélioration restent à développer.
 
 La mémoire est injectée par correspondance lexicale simple. Une mémoire sémantique plus robuste, les résumés automatiques et la gestion des préférences restent à développer. Les actions de création/modification sont limitées au workspace, aux extensions texte autorisées et à des dossiers parents déjà existants.
 
