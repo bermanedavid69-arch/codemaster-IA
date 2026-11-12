@@ -86,7 +86,7 @@ TOOLS = [
                 "properties": {
                     "action_type": {
                         "type": "string",
-                        "enum": ["launch_app", "open_url", "create_folder", "copy_file", "install_winget", "run_workspace_tests", "gui_click", "gui_type_text", "gui_hotkey", "gui_click_control", "gui_set_control_text"]
+                        "enum": ["launch_app", "open_url", "create_folder", "copy_file", "move_file", "rename_file", "open_file", "install_winget", "run_workspace_tests", "gui_click", "gui_type_text", "gui_hotkey", "gui_click_control", "gui_set_control_text"]
                     },
                     "app": {"type": "string", "enum": ["notepad", "calculator", "explorer", "settings"]},
                     "url": {"type": "string"},
