@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import sqlite3
+from contextlib import contextmanager
 import subprocess
 import sys
 import tempfile
@@ -35,12 +36,16 @@ class ImprovementError(ValueError):
     pass
 
 
+@contextmanager
 def _connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(DB_PATH, timeout=15)
     db.row_factory = sqlite3.Row
-    return db
-
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
 
 def _digest(value):
     return hashlib.sha256(value).hexdigest()
