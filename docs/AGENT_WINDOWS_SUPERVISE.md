@@ -55,4 +55,4 @@ Cette installation ajoute pywinauto et ses dépendances. Elle n'est pas nécessa
 - `POST /windows/actions/approve` : exécuter une proposition après approbation.
 - `POST /windows/actions/reject` : refuser une proposition.
 
-Les jetons en clair ne sont pas stockés dans la base de données.
+Les jetons en clair ne sont pas stockés dans la base de données. Le navigateur conserve temporairement les jetons de session afin de restaurer les cartes en attente après un simple rafraîchissement de la page. Une action n'est proposée qu'une à la fois ; l'utilisateur choisit explicitement de poursuivre après son résultat.
