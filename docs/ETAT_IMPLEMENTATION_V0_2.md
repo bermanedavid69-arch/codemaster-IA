@@ -15,7 +15,8 @@ Cette version ajoute les premières actions supervisées et une sélection autom
 - Protection contre les chemins hors périmètre, les traversées de dossiers, certains fichiers secrets et les liens symboliques sortant du workspace.
 - Journal local des opérations de lecture et de gestion mémoire.
 - Classification initiale des niveaux de risque.
-- Orchestrateur Ollama avec liste fermée d'outils : lister, lire, rechercher et préparer un diff.
+- Orchestrateur Ollama avec liste fermée d'outils : lister, lire, rechercher, diagnostiquer et préparer un diff.
+- Diagnostics locaux prédéfinis : version Python, modèles Ollama et état Git d'un dossier autorisé ; aucune commande libre n'est acceptée.
 - Prévisualisation des créations et modifications de fichiers texte avec diff.
 - Confirmation à usage unique, expiration après 10 minutes et détection des changements concurrents.
 - Sauvegarde avant écriture, application atomique et restauration contrôlée.
