@@ -177,6 +177,18 @@ def _validate(action_type, arguments):
         )
         if not current or current["title"] != arguments["title"] or current["process_id"] != arguments["process_id"]:
             raise ValueError("La fenêtre a changé depuis l'approbation. Aucune fermeture envoyée.")
+        if current["process_id"] == os.getpid():
+            raise ValueError("CodeMaster ne peut pas fermer son propre processus.")
+        process = next(
+            (item for item in list_processes()["processes"] if item["pid"] == current["process_id"]),
+            None
+        )
+        protected = {
+            "system", "system idle process", "registry", "smss.exe", "csrss.exe",
+            "wininit.exe", "services.exe", "lsass.exe", "svchost.exe", "winlogon.exe"
+        }
+        if process is None or process["name"].casefold() in protected:
+            raise ValueError("Le processus a changé ou est protégé. Aucune fermeture envoyée.")
         user32 = ctypes.windll.user32
         sent = user32.PostMessageW(wintypes.HWND(hwnd), 0x0010, 0, 0)
         if not sent:
