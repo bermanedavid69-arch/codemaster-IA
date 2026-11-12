@@ -205,6 +205,8 @@ def claim_next_step(plan_id):
             return {"status": "completed", "plan": _get_plan(db, plan_id)}
         if step["status"] in {"failed", "blocked"}:
             raise ValueError("L'étape est en échec ou bloquée. Corrige-la avant de poursuivre.")
+        if step["status"] == "running":
+            raise ValueError("Cette étape est déjà en cours ou attend une approbation. Vérifie son action avant de la relancer.")
         db.execute(
             "UPDATE orchestration_steps SET status='running',attempts=attempts+1,updated_at=? "
             "WHERE plan_id=? AND step_order=?",
