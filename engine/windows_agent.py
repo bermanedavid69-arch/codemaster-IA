@@ -56,7 +56,7 @@ def _validate(action_type, arguments):
 
     if action_type == "launch_app":
         app = arguments.get("app")
-        if app not in APP_IDS:
+        if not isinstance(app, str) or app not in APP_IDS:
             raise ValueError("Application non autorisée. Applications disponibles : " + ", ".join(sorted(APP_IDS)))
         descriptions = {
             "notepad": "Ouvrir le Bloc-notes Windows.",
@@ -71,7 +71,7 @@ def _validate(action_type, arguments):
         if not isinstance(url, str) or len(url) > 2000:
             raise ValueError("Adresse Web invalide.")
         parsed = urlparse(url)
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.username or parsed.password:
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
             raise ValueError("Seules les adresses HTTP et HTTPS valides sont autorisées.")
         return {"url": url}, "Ouvrir cette adresse dans le navigateur : " + url, "reversible"
 
