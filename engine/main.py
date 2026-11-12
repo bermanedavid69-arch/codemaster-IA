@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from config import HOST, PORT
 from memory import (
     initialize, save_message, get_history, create_project, list_projects,
-    add_memory, list_memories, delete_memory
+    add_memory, list_memories, delete_memory, relevant_memories
 )
 from provider import generate_reply, model_status, ModelUnavailable
 from workspace import list_workspace, read_workspace_file, search_workspace
@@ -24,6 +24,7 @@ app = FastAPI(
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=12000)
     conversation_id: str | None = None
+    project_id: str | None = None
 
 
 class ChatResponse(BaseModel):
@@ -222,6 +223,16 @@ def audit_log(limit: int = 50) -> dict:
 def chat(request: ChatRequest) -> ChatResponse:
     conversation_id = request.conversation_id or str(uuid4())
     history = get_history(conversation_id)
+    memories = relevant_memories(request.message, request.project_id)
+    if memories:
+        memory_text = "\\n".join(
+            f"- [{item['category']}] {item['memory_key']}: {item['value']}"
+            for item in memories
+        )
+        history.append({
+            "role": "system",
+            "content": "Contexte mémorisé pertinent. Utilise-le seulement s'il aide la demande actuelle ; ne l'invente pas et ne le révèle pas inutilement :\\n" + memory_text
+        })
     save_message(conversation_id, "user", request.message)
     history.append({"role": "user", "content": request.message})
     try:
