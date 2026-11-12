@@ -29,6 +29,8 @@ class OrchestrationTests(unittest.TestCase):
         self.assertFalse(first["execution_authorized"])
         updated = orchestration.update_step(plan["id"], 1, "completed", "OK")
         self.assertEqual(updated["current_step"], 2)
+        self.assertEqual(updated["status"], "paused")
+        orchestration.resume_plan(plan["id"])
         second = orchestration.claim_next_step(plan["id"])
         self.assertEqual(second["step_order"], 2)
 
