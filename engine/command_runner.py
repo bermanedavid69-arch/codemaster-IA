@@ -2,6 +2,7 @@ import hashlib
 import re
 import secrets
 import sqlite3
+from contextlib import contextmanager
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -13,12 +14,16 @@ TOKEN_TTL_MINUTES = 5
 PACKAGE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 
 
+@contextmanager
 def _connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(DB_PATH, timeout=10)
     db.row_factory = sqlite3.Row
-    return db
-
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
 
 def initialize_commands():
     with _connect() as db:
