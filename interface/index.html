@@ -94,6 +94,15 @@ function addMessage(role,text){
   }
   messages.append(el);el.scrollIntoView({behavior:"smooth",block:"end"});
 }
+async function markMissionStep(action,status,result){
+  if(!action.orchestration_plan_id||!action.orchestration_step_order)return;
+  try{
+    await fetch("/orchestration/plans/"+encodeURIComponent(action.orchestration_plan_id)+"/steps/"+action.orchestration_step_order,{
+      method:"PATCH",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({status,result:String(result||"").slice(0,4000)})
+    });
+  }catch(e){}
+}
 function savePendingWriteAction(action){
   try{const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingWrites")||"{}");saved[action.action_id]=action.confirmation_token;sessionStorage.setItem("codemaster.pendingWrites",JSON.stringify(saved));}catch(e){}
 }
@@ -131,7 +140,7 @@ function addAction(action){
         catch(e){feedback.className="error";feedback.textContent=e.message;rollback.disabled=false;}
       });
       card.append(rollback);
-    }catch(e){feedback.className="error";feedback.textContent=e.message;confirm.disabled=false;}
+    }catch(e){await markMissionStep(action,"blocked",e.message);feedback.className="error";feedback.textContent=e.message;confirm.disabled=false;}
   });
   card.append(title,desc,diff,confirm,feedback);messages.append(card);card.scrollIntoView({behavior:"smooth",block:"end"});
 }
@@ -165,7 +174,7 @@ function addSelfImprovementAction(action){
       feedback.textContent="Amélioration appliquée et tests réussis. Branche : "+d.branch+" · Fichier : "+d.path+" · Aucun commit/push créé.";
       const output=document.createElement("pre");output.textContent=d.test_output||"";output.style.cssText="white-space:pre-wrap;max-height:220px;overflow:auto";
       card.append(output);
-    }catch(e){feedback.className="error";feedback.textContent=e.message;approve.disabled=false;}
+    }catch(e){await markMissionStep(action,"blocked",e.message);feedback.className="error";feedback.textContent=e.message;approve.disabled=false;}
   });
   card.append(title,path,summary,diff,warning,approve,feedback);messages.append(card);card.scrollIntoView({behavior:"smooth",block:"end"});
 }
@@ -209,7 +218,7 @@ function addWindowsAction(action){
         next.addEventListener("click",()=>{promptBox.value="Poursuis le plan demandé précédemment à partir du résultat de la dernière action approuvée. Analyse ce résultat, puis propose uniquement la prochaine action nécessaire. N'exécute rien sans une nouvelle approbation.";form.requestSubmit();next.disabled=true;});
         card.append(next);
       }
-    }catch(e){feedback.className="error";feedback.textContent=e.message;approve.disabled=false;reject.disabled=false;}
+    }catch(e){await markMissionStep(action,"blocked",e.message);feedback.className="error";feedback.textContent=e.message;approve.disabled=false;reject.disabled=false;}
   });
   reject.addEventListener("click",async()=>{
     reject.disabled=true;approve.disabled=true;
