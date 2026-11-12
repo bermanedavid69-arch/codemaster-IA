@@ -132,6 +132,7 @@ function addAction(action){
       const response=await fetch("/actions/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation_token:action.confirmation_token})});
       const data=await response.json();if(!response.ok)throw new Error(data.detail||"Action refusée");
       forgetPendingWriteAction(action.action_id);
+      refreshOrchestration();
       feedback.className="success";feedback.textContent="Modification appliquée. Sauvegarde : "+(data.backup_created?"créée":"non nécessaire")+".";
       const rollback=document.createElement("button");rollback.type="button";rollback.className="secondary";rollback.textContent="Annuler et restaurer";
       rollback.addEventListener("click",async()=>{
@@ -172,6 +173,7 @@ function addSelfImprovementAction(action){
       forgetPendingSelfImprovement(action.proposal_id);
       feedback.className="success";
       feedback.textContent="Amélioration appliquée et tests réussis. Branche : "+d.branch+" · Fichier : "+d.path+" · Aucun commit/push créé.";
+      refreshOrchestration();
       const output=document.createElement("pre");output.textContent=d.test_output||"";output.style.cssText="white-space:pre-wrap;max-height:220px;overflow:auto";
       card.append(output);
     }catch(e){await markMissionStep(action,"blocked",e.message);feedback.className="error";feedback.textContent=e.message;approve.disabled=false;}
@@ -213,6 +215,7 @@ function addWindowsAction(action){
       forgetPendingWindowsAction(action.plan_id);
       feedback.className=d.status==="completed"?"success":"error";
       feedback.textContent=d.status==="completed"?"Action exécutée : "+JSON.stringify(d.result):"Échec : "+JSON.stringify(d.result);
+      refreshOrchestration();
       if(d.status==="completed"){
         const next=document.createElement("button");next.type="button";next.className="secondary";next.textContent="Continuer le plan";
         next.addEventListener("click",()=>{promptBox.value="Poursuis le plan demandé précédemment à partir du résultat de la dernière action approuvée. Analyse ce résultat, puis propose uniquement la prochaine action nécessaire. N'exécute rien sans une nouvelle approbation.";form.requestSubmit();next.disabled=true;});
@@ -227,6 +230,7 @@ function addWindowsAction(action){
       const d=await r.json();if(!r.ok)throw new Error(d.detail||"Refus impossible");
       forgetPendingWindowsAction(action.plan_id);
       feedback.textContent="Action refusée. Elle ne sera pas exécutée.";
+      refreshOrchestration();
     }catch(e){feedback.className="error";feedback.textContent=e.message;reject.disabled=false;approve.disabled=false;}
   });
   card.append(title,desc,risk,approve,reject,feedback);messages.append(card);card.scrollIntoView({behavior:"smooth",block:"end"});
