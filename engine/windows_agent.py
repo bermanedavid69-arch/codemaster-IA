@@ -284,7 +284,7 @@ def _validate(action_type, arguments):
         if candidate.is_symlink():
             raise ValueError("Les liens symboliques ne peuvent pas être supprimés par CodeMaster.")
         target = resolve_workspace_path(relative)
-        if target == WORKSPACE_DIR or not target.exists() or not (target.is_file() or target.is_dir()):
+        if target == WORKSPACE_DIR.resolve() or not target.exists() or not (target.is_file() or target.is_dir()):
             raise ValueError("La cible doit être un fichier ou un dossier existant dans le workspace.")
         kind = "dossier" if target.is_dir() else "fichier"
         return {"path": relative, "kind": kind}, f"Déplacer le {kind} « {relative} » dans la Corbeille Windows. La restauration restera possible depuis la Corbeille.", "sensitive"
