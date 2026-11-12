@@ -46,6 +46,7 @@ La conversation continue d'utiliser `qwen2.5:1.5b`. Le modèle code est configur
 - L'orchestration v0.6 sait conserver et récupérer les plans, mais n'est pas encore un orchestrateur général qui convertit toute mission en séquence d'actions liée automatiquement aux validations.
 - Les actions GUI restent limitées à l'UI Automation et à des coordonnées OCR ; pas de vision multimodale directe ni de compréhension fiable des applications dessinant leur interface en canvas.
 - La gestion des fichiers n'inclut pas encore la suppression/récupération via Corbeille, les archives et les transferts entre volumes.
+- Suppression de fichiers et dossiers limitée à l'envoi dans la Corbeille Windows avec possibilité de restauration ; pas d'effacement permanent.
 - L'inventaire des processus est borné à 120 lignes ; aucune terminaison forcée de processus n'est fournie.
 - Les opérations restent synchrones et supervisées ; pas de service de fond permanent.
 - La compatibilité et les performances doivent être vérifiées sur le PC Windows réel avec 4 Go de RAM et les modèles Ollama de l'utilisateur.
