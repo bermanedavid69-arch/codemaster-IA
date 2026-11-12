@@ -14,7 +14,7 @@ CodeMaster AI est un assistant local-first conçu pour comprendre les demandes, 
 - [Permissions et sécurité](docs/PERMISSIONS_ET_SECURITE.md)
 - [Mémoire et contexte](docs/MEMOIRE_ET_CONTEXTE.md)
 - [Moteur de tâches et outils](docs/MOTEUR_TACHES_ET_OUTILS.md)
-- [Auto-amélioration contrôlée](docs/AUTO_AMELIORATION_CONTROLEE.md)
+- [Auto-amélioration contrôlée](docs/AUTO_AMELIORATION_CONTROLEE.md)\n- [Perception écran et orchestration v0.6](docs/V06_PERCEPTION_ORCHESTRATION.md)
 - [État de l'implémentation v0.2](docs/ETAT_IMPLEMENTATION_V0_2.md)
 
 ## Première implémentation
@@ -38,7 +38,7 @@ La branche `feature/implementation-foundations` ajoute :
 - protection des chemins et journal local ;
 - API FastAPI et tests unitaires.
 
-**Limites :** aucune commande shell arbitraire n'est accessible au modèle. Les plans de tâches sont persistants mais leur exécution reste supervisée, étape par étape. Les propositions d'auto-amélioration ne s'appliquent jamais seules. La dictée vocale dépend du navigateur et peut nécessiter une connexion Internet selon son moteur. Le contrôle souris/clavier Windows, l'environnement sandbox, les tâches autonomes en arrière-plan et la connexion à l'ancienne interface de bureau restent à développer.
+**Limites :** aucune commande shell arbitraire n'est accessible au modèle. Le modèle Qwen 1.5B est textuel : la compréhension d'écran passe par OCR local et UI Automation, pas par vision directe des pixels. L'OCR exige des dépendances Python optionnelles et le moteur Tesseract Windows. Les plans de tâches sont persistants mais leur exécution reste supervisée, étape par étape. Les propositions d'auto-amélioration ne s'appliquent jamais seules. La dictée vocale dépend du navigateur et peut nécessiter une connexion Internet selon son moteur. Le contrôle souris/clavier Windows, l'environnement sandbox, les tâches autonomes en arrière-plan et la connexion à l'ancienne interface de bureau restent à développer.
 
 ## Installation Windows
 
