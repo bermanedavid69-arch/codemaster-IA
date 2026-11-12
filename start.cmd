@@ -3,6 +3,7 @@ setlocal
 cd /d "%~dp0engine"
 
 if not defined CODEMASTER_OLLAMA_MODEL set CODEMASTER_OLLAMA_MODEL=qwen2.5:1.5b
+if not defined CODEMASTER_CODER_MODEL set CODEMASTER_CODER_MODEL=qwen2.5-coder:1.5b
 if not defined CODEMASTER_HOST set CODEMASTER_HOST=127.0.0.1
 if not defined CODEMASTER_PORT set CODEMASTER_PORT=8000
 
