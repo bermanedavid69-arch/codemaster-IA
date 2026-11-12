@@ -291,20 +291,38 @@ async function refreshOrchestration(){
       const goal=document.createElement("div");goal.textContent=plan.goal;
       const progress=document.createElement("div");progress.textContent=plan.steps.filter(s=>s.status==="completed").length+"/"+plan.steps.length+" étapes terminées";
       card.append(title,goal,progress);
-      const resume=document.createElement("button");resume.type="button";resume.className="secondary";resume.textContent="Reprendre";
-      resume.addEventListener("click",async()=>{
-        resume.disabled=true;
-        try{const rr=await fetch("/orchestration/plans/"+encodeURIComponent(plan.id)+"/resume",{method:"POST"});const d=await rr.json();if(!rr.ok)throw new Error(d.detail||"Reprise refusée");refreshOrchestration();}
-        catch(e){resume.disabled=false;progress.textContent=e.message;}
-      });
-      const next=document.createElement("button");next.type="button";next.className="secondary";next.style.marginLeft="6px";next.textContent="Voir prochaine étape";
-      next.addEventListener("click",async()=>{
-        next.disabled=true;
-        try{const nr=await fetch("/orchestration/plans/"+encodeURIComponent(plan.id)+"/next",{method:"POST"});const d=await nr.json();if(!nr.ok)throw new Error(d.detail||"Étape indisponible");progress.textContent=d.description||d.message||d.status;refreshOrchestration();}
-        catch(e){progress.textContent=e.message;}
-        finally{next.disabled=false;}
-      });
-      if(plan.status!=="completed"&&plan.status!=="failed"&&plan.status!=="blocked")card.append(resume,next);
+      const activeStep=plan.steps.find(s=>s.status==="running");
+      if(plan.status==="pending"||plan.status==="paused"){
+        const resume=document.createElement("button");resume.type="button";resume.className="secondary";resume.textContent="Reprendre le plan";
+        resume.addEventListener("click",async()=>{
+          resume.disabled=true;
+          try{const rr=await fetch("/orchestration/plans/"+encodeURIComponent(plan.id)+"/resume",{method:"POST"});const d=await rr.json();if(!rr.ok)throw new Error(d.detail||"Reprise refusée");refreshOrchestration();}
+          catch(e){resume.disabled=false;progress.textContent=e.message;}
+        });
+        card.append(resume);
+      }else if(plan.status==="running"&&!activeStep){
+        const next=document.createElement("button");next.type="button";next.className="secondary";next.textContent="Exécuter l'étape suivante";
+        next.addEventListener("click",async()=>{
+          next.disabled=true;progress.textContent="CodeMaster prépare l'étape…";
+          try{
+            const nr=await fetch("/orchestration/plans/"+encodeURIComponent(plan.id)+"/prepare",{method:"POST"});
+            const d=await nr.json();if(!nr.ok)throw new Error(d.detail||"Étape indisponible");
+            if(d.reply)addMessage("assistant",d.reply);
+            for(const action of d.pending_actions||[]){
+              if(action.action_type==="self_improvement")addSelfImprovementAction(action);
+              else if(action.action_type)addWindowsAction(action);
+              else addAction(action);
+            }
+            progress.textContent=d.status==="awaiting_approval"?"En attente d'approbation de l'action.":(d.status==="step_completed"?"Étape terminée.":d.status);
+            refreshOrchestration();
+          }catch(e){progress.textContent=e.message;next.disabled=false;}
+        });
+        card.append(next);
+      }else if(activeStep){
+        const waiting=document.createElement("div");waiting.className="hint";waiting.textContent="Étape "+activeStep.step_order+" en cours ou en attente d'approbation. Vérifie la carte d'action avant de poursuivre.";card.append(waiting);
+      }else if(plan.status==="blocked"){
+        const blocked=document.createElement("div");blocked.className="error";blocked.textContent="Plan bloqué. Vérifie l'étape en échec avant de créer une nouvelle tentative.";card.append(blocked);
+      }
       target.append(card);
     }
     if(!(data.plans||[]).length)target.textContent="Aucun plan d'orchestration. Demande à CodeMaster de lancer une auto-amélioration pour créer un plan.";
