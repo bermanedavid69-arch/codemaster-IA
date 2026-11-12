@@ -27,9 +27,16 @@ class CommandPlanTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             command_runner.preview_command("install_python_package", "x; whoami")
 
-    def test_confirmation_token_is_required_and_one_time(self):
+    def test_confirmation_token_executes_only_the_approved_command_once(self):
         plan = command_runner.preview_command("python_version")
         self.assertTrue(plan["requires_confirmation"])
+        result = command_runner.execute_approved(plan["confirmation_token"])
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["command"], "python_version")
+        with self.assertRaises(ValueError):
+            command_runner.execute_approved(plan["confirmation_token"])
+
+    def test_confirmation_token_is_required(self):
         with self.assertRaises(ValueError):
             command_runner.execute_approved("not-a-valid-token")
 
