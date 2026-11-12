@@ -7,7 +7,8 @@ from memory import (
     initialize, save_message, get_history, create_project, list_projects,
     add_memory, list_memories, delete_memory, relevant_memories
 )
-from provider import generate_reply, model_status, ModelUnavailable
+from provider import model_status, ModelUnavailable
+from agent import run_agent
 from workspace import list_workspace, read_workspace_file, search_workspace
 from security import WorkspaceAccessError, resolve_workspace_path
 from permissions import describe_policy
@@ -31,6 +32,7 @@ class ChatResponse(BaseModel):
     conversation_id: str
     reply: str
     mode: str
+    pending_actions: list[dict] = Field(default_factory=list)
 
 
 class SearchRequest(BaseModel):
@@ -235,8 +237,9 @@ def chat(request: ChatRequest) -> ChatResponse:
         })
     save_message(conversation_id, "user", request.message)
     history.append({"role": "user", "content": request.message})
+    pending_actions = []
     try:
-        reply = generate_reply(history)
+        reply, pending_actions = run_agent(history)
         mode = "local"
     except ModelUnavailable as exc:
         reply = (
@@ -245,7 +248,7 @@ def chat(request: ChatRequest) -> ChatResponse:
         )
         mode = "setup"
     save_message(conversation_id, "assistant", reply)
-    return ChatResponse(conversation_id=conversation_id, reply=reply, mode=mode)
+    return ChatResponse(conversation_id=conversation_id, reply=reply, mode=mode, pending_actions=pending_actions)
 
 
 if __name__ == "__main__":
