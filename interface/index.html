@@ -31,9 +31,34 @@ textarea{flex:1;resize:vertical;min-height:48px;max-height:180px;background:tran
   <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">Vérification du modèle…</span></div>
 </header>
 <div class="toolbar"><div><label for="project">Projet actif</label><br><select id="project"><option value="">Contexte général</option></select></div><button class="secondary" id="newChat" type="button">Nouvelle conversation</button></div>
+<section class="action" style="margin-bottom:12px">
+  <h3>Outils contrôlés</h3>
+  <p>Chaque commande nécessite une confirmation distincte. Aucun terminal libre n'est exposé au modèle.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="secondary toolCommand" data-command="python_version" type="button">Python</button>
+    <button class="secondary toolCommand" data-command="ollama_models" type="button">Modèles Ollama</button>
+    <button class="secondary toolCommand" data-command="git_status" type="button">État Git</button>
+    <button class="secondary toolCommand" data-command="python_tests" type="button">Tests du projet</button>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <input id="packageName" placeholder="Paquet Python (ex. requests)" style="min-width:0;flex:1;background:#0b1020;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px">
+    <button id="installPackage" type="button">Préparer installation</button>
+  </div>
+  <div id="toolFeedback" class="hint" aria-live="polite"></div>
+</section>
+<section class="action" style="margin-bottom:12px">
+  <h3>Tâches de CodeMaster</h3>
+  <div style="display:grid;gap:8px">
+    <input id="taskTitle" placeholder="Titre de la tâche" style="background:#0b1020;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px">
+    <input id="taskGoal" placeholder="Objectif" style="background:#0b1020;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px">
+    <textarea id="taskSteps" rows="2" placeholder="Étapes séparées par des retours à la ligne"></textarea>
+    <button id="createTask" type="button">Créer le plan de tâche</button>
+  </div>
+  <div id="taskList" class="hint"></div>
+</section>
 <main id="messages"><div class="welcome" id="welcome"><h2>Que veux-tu construire ?</h2><p>Décris ton besoin. CodeMaster peut explorer les fichiers autorisés, lancer des diagnostics limités et préparer des modifications à valider.</p></div></main>
-<form id="chatForm" class="composer"><textarea id="prompt" placeholder="Écris un message à CodeMaster…" required></textarea><button id="send" type="submit">Envoyer</button></form>
-<div class="hint">Les fichiers ne sont modifiés qu'après ta confirmation explicite. Les actions restent limitées au workspace.</div>
+<form id="chatForm" class="composer"><textarea id="prompt" placeholder="Écris un message à CodeMaster…" required></textarea><button class="secondary" id="voiceInput" type="button" title="Dicter un message">🎙</button><button id="send" type="submit">Envoyer</button></form>
+<div class="hint">Les fichiers ne sont modifiés qu'après ta confirmation explicite. Les commandes système sont prédéfinies et approuvées une par une. La dictée utilise la reconnaissance vocale disponible dans ton navigateur.</div>
 </div>
 <script>
 const messages=document.getElementById("messages");
@@ -42,6 +67,7 @@ const promptBox=document.getElementById("prompt");
 const sendButton=document.getElementById("send");
 const projectSelect=document.getElementById("project");
 let conversationId=null;
+let speechRecognition=null;
 
 function addMessage(role,text){
   document.getElementById("welcome")?.remove();
@@ -49,7 +75,13 @@ function addMessage(role,text){
   el.className="message "+role;
   const who=document.createElement("div");who.className="who";who.textContent=role==="user"?"Vous":"CodeMaster AI";
   const body=document.createElement("div");body.textContent=text;
-  el.append(who,body);messages.append(el);el.scrollIntoView({behavior:"smooth",block:"end"});
+  el.append(who,body);
+  if(role==="assistant" && "speechSynthesis" in window){
+    const speak=document.createElement("button");speak.type="button";speak.className="secondary";speak.style.marginTop="8px";speak.textContent="🔊 Lire";
+    speak.addEventListener("click",()=>{window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="fr-FR";window.speechSynthesis.speak(utterance);});
+    el.append(speak);
+  }
+  messages.append(el);el.scrollIntoView({behavior:"smooth",block:"end"});
 }
 function addAction(action){
   const card=document.createElement("section");card.className="action";
@@ -101,7 +133,83 @@ form.addEventListener("submit",async(event)=>{
 });
 document.getElementById("newChat").addEventListener("click",()=>{conversationId=null;messages.innerHTML='<div class="welcome" id="welcome"><h2>Nouvelle conversation</h2><p>De quoi as-tu besoin ?</p></div>';});
 promptBox.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();form.requestSubmit();}});
-refreshStatus();loadProjects();setInterval(refreshStatus,15000);
+
+async function runCommand(command,packageName=""){
+  const feedback=document.getElementById("toolFeedback");
+  feedback.className="hint";feedback.textContent="Préparation de la commande…";
+  try{
+    const r=await fetch("/commands/preview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({command,package_name:packageName})});
+    const plan=await r.json();if(!r.ok)throw new Error(plan.detail||"Commande refusée");
+    if(!window.confirm(plan.description+"\n\nCette opération va être exécutée sur cet ordinateur. Confirmer ?")){
+      feedback.textContent="Commande annulée.";return;
+    }
+    feedback.textContent="Exécution approuvée…";
+    const er=await fetch("/commands/execute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation_token:plan.confirmation_token})});
+    const result=await er.json();if(!er.ok)throw new Error(result.detail||"Échec de la commande");
+    feedback.className=result.status==="success"?"success":"error";
+    feedback.textContent=result.status+" · "+result.command+"\n"+(result.output||"Aucune sortie.");
+  }catch(e){feedback.className="error";feedback.textContent=e.message;}
+}
+document.querySelectorAll(".toolCommand").forEach(button=>button.addEventListener("click",()=>runCommand(button.dataset.command)));
+document.getElementById("installPackage").addEventListener("click",()=>{
+  const name=document.getElementById("packageName").value.trim();
+  if(!name){document.getElementById("toolFeedback").textContent="Indique le nom exact du paquet.";return;}
+  runCommand("install_python_package",name);
+});
+async function refreshTasks(){
+  const target=document.getElementById("taskList");
+  try{
+    const r=await fetch("/tasks");const data=await r.json();
+    target.replaceChildren();
+    for(const task of data.tasks||[]){
+      const card=document.createElement("div");card.style.cssText="padding:9px;margin-top:8px;border:1px solid var(--line);border-radius:8px";
+      const heading=document.createElement("strong");heading.textContent=task.title+" · "+task.status;
+      const goal=document.createElement("div");goal.textContent=task.goal;
+      card.append(heading,goal);
+      for(const step of task.steps){
+        const line=document.createElement("div");line.style.cssText="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:5px";
+        const label=document.createElement("span");label.textContent=step.step_order+". "+step.description+" — "+step.status;
+        line.append(label);
+        if(step.status!=="completed"){
+          const done=document.createElement("button");done.type="button";done.className="secondary";done.textContent="Terminé";
+          done.addEventListener("click",async()=>{
+            done.disabled=true;
+            try{const u=await fetch("/tasks/"+encodeURIComponent(task.id)+"/steps/"+step.step_order,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"completed",result:"Marquée comme terminée depuis l'interface."})});if(!u.ok)throw new Error("Mise à jour impossible");refreshTasks();}
+            catch(e){done.disabled=false;target.append(document.createTextNode(e.message));}
+          });
+          line.append(done);
+        }
+        card.append(line);
+      }
+      target.append(card);
+    }
+    if(!(data.tasks||[]).length)target.textContent="Aucune tâche enregistrée.";
+  }catch(e){target.textContent="Impossible de charger les tâches.";}
+}
+document.getElementById("createTask").addEventListener("click",async()=>{
+  const title=document.getElementById("taskTitle").value.trim();
+  const goal=document.getElementById("taskGoal").value.trim();
+  const steps=document.getElementById("taskSteps").value.split("\n").map(x=>x.trim()).filter(Boolean);
+  const target=document.getElementById("taskList");
+  try{
+    const r=await fetch("/tasks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,goal,steps})});
+    const data=await r.json();if(!r.ok)throw new Error(data.detail||"Création impossible");
+    document.getElementById("taskTitle").value="";document.getElementById("taskGoal").value="";document.getElementById("taskSteps").value="";
+    refreshTasks();
+  }catch(e){target.textContent=e.message;}
+});
+document.getElementById("voiceInput").addEventListener("click",()=>{
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRecognition){alert("La reconnaissance vocale n'est pas prise en charge par ce navigateur.");return;}
+  if(speechRecognition){speechRecognition.stop();speechRecognition=null;return;}
+  speechRecognition=new SpeechRecognition();speechRecognition.lang="fr-FR";speechRecognition.interimResults=true;
+  speechRecognition.onresult=event=>{let text="";for(let i=event.resultIndex;i<event.results.length;i++)text+=event.results[i][0].transcript;promptBox.value=text;};
+  speechRecognition.onerror=event=>{document.getElementById("toolFeedback").textContent="Dictée : "+event.error;};
+  speechRecognition.onend=()=>{speechRecognition=null;};
+  speechRecognition.start();
+});
+
+refreshStatus();loadProjects();refreshTasks();setInterval(refreshStatus,15000);
 </script>
 </body>
 </html>
