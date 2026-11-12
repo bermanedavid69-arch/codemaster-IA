@@ -23,6 +23,7 @@ La branche `feature/implementation-foundations` ajoute :
 - intégration Ollama avec Qwen 2.5 1.5B par défaut ;
 - orchestrateur de tool calling Ollama avec registre fermé d'outils autorisés ;
 - diagnostics système prédéfinis (version Python, modèles Ollama, état Git) sans commande shell libre ;
+- interface web locale légère avec conversation, sélection de projet, aperçu des diffs, confirmation et restauration ;
 - instructions conversationnelles et vérification du modèle ;
 - mémoire SQLite des conversations, projets et mémoires structurées ;
 - lecture, liste et recherche de fichiers dans un workspace limité ;
@@ -45,7 +46,9 @@ py -m venv .venv
 start.cmd
 ```
 
-Puis ouvrir : http://127.0.0.1:8000/docs
+Puis ouvrir l'interface : http://127.0.0.1:8000
+
+Documentation API : http://127.0.0.1:8000/docs
 
 Le modèle peut être remplacé avec la variable d'environnement `CODEMASTER_OLLAMA_MODEL`. Le workspace par défaut est le dossier `workspace` à la racine du dépôt.
 
