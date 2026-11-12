@@ -118,6 +118,49 @@ function addAction(action){
   card.append(title,desc,diff,confirm,feedback);messages.append(card);card.scrollIntoView({behavior:"smooth",block:"end"});
 }
 
+function savePendingSelfImprovement(action){
+  try{const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingImprovements")||"{}");saved[action.proposal_id]=action.confirmation_token;sessionStorage.setItem("codemaster.pendingImprovements",JSON.stringify(saved));}catch(e){}
+}
+function forgetPendingSelfImprovement(proposalId){
+  try{const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingImprovements")||"{}");delete saved[proposalId];sessionStorage.setItem("codemaster.pendingImprovements",JSON.stringify(saved));}catch(e){}
+}
+function addSelfImprovementAction(action){
+  if(action.confirmation_token)savePendingSelfImprovement(action);
+  const card=document.createElement("section");card.className="action";
+  const title=document.createElement("h3");title.textContent="Amélioration du code à approuver";
+  const path=document.createElement("p");path.textContent="Fichier : "+action.path;
+  const summary=document.createElement("p");summary.textContent=action.summary;
+  const diff=document.createElement("pre");diff.textContent=action.diff||"Diff indisponible";diff.style.cssText="white-space:pre-wrap;max-height:320px;overflow:auto;background:var(--panel);padding:10px;border-radius:8px";
+  const warning=document.createElement("p");warning.className="hint";warning.textContent="L'approbation crée une branche Git isolée, applique ce seul fichier, compile le projet et lance les tests unittest. Si les tests échouent, le fichier original est restauré. Aucun commit ni push ne sera créé.";
+  const approve=document.createElement("button");approve.type="button";approve.textContent="Appliquer le diff et tester";
+  const feedback=document.createElement("div");feedback.className="hint";
+  feedback.textContent=action.confirmation_token?"Aucun fichier n'a encore été modifié.":"Jeton absent : prépare une nouvelle proposition.";
+  if(!action.confirmation_token)approve.disabled=true;
+  approve.addEventListener("click",async()=>{
+    if(!window.confirm("Appliquer cette amélioration sur une nouvelle branche Git et exécuter les tests ?\n\n"+action.path+"\n"+action.summary))return;
+    approve.disabled=true;feedback.textContent="Création de branche, application et tests en cours…";
+    try{
+      const r=await fetch("/self-improvement/approve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation_token:action.confirmation_token})});
+      const d=await r.json();if(!r.ok)throw new Error(d.detail||"Amélioration refusée");
+      forgetPendingSelfImprovement(action.proposal_id);
+      feedback.className="success";
+      feedback.textContent="Amélioration appliquée et tests réussis. Branche : "+d.branch+" · Fichier : "+d.path+" · Aucun commit/push créé.";
+      const output=document.createElement("pre");output.textContent=d.test_output||"";output.style.cssText="white-space:pre-wrap;max-height:220px;overflow:auto";
+      card.append(output);
+    }catch(e){feedback.className="error";feedback.textContent=e.message;approve.disabled=false;}
+  });
+  card.append(title,path,summary,diff,warning,approve,feedback);messages.append(card);card.scrollIntoView({behavior:"smooth",block:"end"});
+}
+async function restorePendingSelfImprovements(){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingImprovements")||"{}");
+    const r=await fetch("/self-improvement/pending");const data=await r.json();
+    for(const item of data.proposals||[]){
+      addSelfImprovementAction({...item,confirmation_token:saved[item.proposal_id]||""});
+    }
+  }catch(e){}
+}
+
 function savePendingWindowsAction(action){
   try{const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingWindows")||"{}");saved[action.plan_id]=action.confirmation_token;sessionStorage.setItem("codemaster.pendingWindows",JSON.stringify(saved));}catch(e){}
 }
@@ -190,7 +233,7 @@ form.addEventListener("submit",async(event)=>{
     const r=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||"Erreur du moteur");
     conversationId=d.conversation_id;addMessage("assistant",d.reply||"");
-    for(const action of d.pending_actions||[]){if(action.action_type)addWindowsAction(action);else addAction(action);}
+    for(const action of d.pending_actions||[]){if(action.action_type==="self_improvement")addSelfImprovementAction(action);else if(action.action_type)addWindowsAction(action);else addAction(action);}
   }catch(e){addMessage("assistant","Erreur : "+e.message);}
   finally{sendButton.disabled=false;sendButton.textContent="Envoyer";promptBox.focus();}
 });
@@ -343,7 +386,7 @@ document.getElementById("voiceInput").addEventListener("click",()=>{
   speechRecognition.start();
 });
 
-refreshStatus();loadProjects();refreshTasks();refreshOrchestration();restorePendingWindowsActions();setInterval(refreshStatus,15000);
+refreshStatus();loadProjects();refreshTasks();refreshOrchestration();restorePendingWindowsActions();restorePendingSelfImprovements();setInterval(refreshStatus,15000);
 </script>
 </body>
 </html>
