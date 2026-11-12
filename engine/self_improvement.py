@@ -160,7 +160,11 @@ def prepare_improvement(goal, relative_path):
     if not goal or len(goal) > 2000:
         raise ImprovementError("L'objectif doit contenir entre 1 et 2000 caractères.")
     normalized, target = _safe_target(relative_path)
-    original = target.read_text(encoding="utf-8")
+    original_bytes = target.read_bytes()
+    try:
+        original = original_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ImprovementError("Le fichier doit être encodé en UTF-8 pour être amélioré.") from exc
     summary, proposed = _generate(goal, normalized, original)
     diff = "".join(difflib.unified_diff(
         original.splitlines(keepends=True),
@@ -181,7 +185,7 @@ def prepare_improvement(goal, relative_path):
             VALUES(?,?,?,?,?,?,?,'pending',?,?)""",
             (
                 proposal_id, _digest(token.encode("utf-8")), goal, normalized,
-                summary, proposed, _digest(original.encode("utf-8")),
+                summary, proposed, _digest(original_bytes),
                 expires.isoformat(), now.isoformat()
             )
         )
