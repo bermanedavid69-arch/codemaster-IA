@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>CodeMaster AI</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2c;--panel2:#182238;--line:#26334c;--text:#e8eef9;--muted:#94a3b8;--accent:#69a7ff;--green:#3dd598;--red:#ff7474}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172642 0,#0b1020 55%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.shell{max-width:980px;margin:auto;padding:22px 16px 30px;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 2px 20px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#3478ed,#845bdb);display:grid;place-items:center;font-weight:800;font-size:19px}.brand h1{font-size:18px;margin:0}.brand p{margin:1px 0 0;color:var(--muted);font-size:12px}
+.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;padding:7px 10px;border:1px solid var(--line);border-radius:999px}.dot{width:8px;height:8px;border-radius:50%;background:#f0b44d}.dot.online{background:var(--green)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}.toolbar label{font-size:12px;color:var(--muted)}select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 10px;max-width:240px}
+#messages{flex:1;display:flex;flex-direction:column;gap:14px;padding:10px 0 20px}
+.welcome{margin:auto;text-align:center;max-width:520px;padding:35px 18px;color:var(--muted)}.welcome h2{color:var(--text);font-size:25px;margin:0 0 8px}.welcome p{margin:0}
+.message{max-width:86%;padding:13px 15px;border:1px solid var(--line);border-radius:15px;background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere}.message.user{align-self:flex-end;background:#1b3154;border-color:#2c4d79}.message.assistant{align-self:flex-start}.message .who{font-size:11px;color:var(--muted);margin-bottom:5px}
+.action{border:1px solid #6b5a2a;background:#211e17;border-radius:13px;padding:14px;margin:0 0 4px}.action h3{margin:0 0 5px;font-size:14px}.action p{color:var(--muted);font-size:12px;margin:0 0 10px}.action pre{white-space:pre-wrap;overflow:auto;max-height:260px;background:#0a0d14;border:1px solid #34302a;border-radius:8px;padding:10px;font:12px/1.45 ui-monospace,monospace;color:#e9dfc9}
+button{border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer;background:var(--accent);color:#071426}button:disabled{opacity:.5;cursor:wait}.secondary{background:#29364d;color:var(--text)}.success{color:var(--green);font-size:13px}.error{color:var(--red);font-size:13px}
+.composer{position:sticky;bottom:0;padding:13px;background:rgba(11,16,32,.92);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:15px;display:flex;gap:10px;align-items:flex-end}
+textarea{flex:1;resize:vertical;min-height:48px;max-height:180px;background:transparent;border:0;outline:0;color:var(--text);font:inherit;padding:10px 4px}
+.hint{font-size:11px;color:var(--muted);padding:8px 4px 0}
+@media(max-width:600px){.shell{padding:12px 10px 18px}.message{max-width:95%}.brand h1{font-size:16px}.status{font-size:10px}.composer{gap:6px}.composer button{padding:10px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+  <div class="brand"><div class="logo">CM</div><div><h1>CodeMaster AI</h1><p>Assistant local · actions supervisées</p></div></div>
+  <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">Vérification du modèle…</span></div>
+</header>
+<div class="toolbar"><div><label for="project">Projet actif</label><br><select id="project"><option value="">Contexte général</option></select></div><button class="secondary" id="newChat" type="button">Nouvelle conversation</button></div>
+<main id="messages"><div class="welcome" id="welcome"><h2>Que veux-tu construire ?</h2><p>Décris ton besoin. CodeMaster peut explorer les fichiers autorisés, lancer des diagnostics limités et préparer des modifications à valider.</p></div></main>
+<form id="chatForm" class="composer"><textarea id="prompt" placeholder="Écris un message à CodeMaster…" required></textarea><button id="send" type="submit">Envoyer</button></form>
+<div class="hint">Les fichiers ne sont modifiés qu'après ta confirmation explicite. Les actions restent limitées au workspace.</div>
+</div>
+<script>
+const messages=document.getElementById("messages");
+const form=document.getElementById("chatForm");
+const promptBox=document.getElementById("prompt");
+const sendButton=document.getElementById("send");
+const projectSelect=document.getElementById("project");
+let conversationId=null;
+
+function addMessage(role,text){
+  document.getElementById("welcome")?.remove();
+  const el=document.createElement("div");
+  el.className="message "+role;
+  const who=document.createElement("div");who.className="who";who.textContent=role==="user"?"Vous":"CodeMaster AI";
+  const body=document.createElement("div");body.textContent=text;
+  el.append(who,body);messages.append(el);el.scrollIntoView({behavior:"smooth",block:"end"});
+}
+function addAction(action){
+  const card=document.createElement("section");card.className="action";
+  const title=document.createElement("h3");title.textContent=(action.operation==="create"?"Création proposée : ":"Modification proposée : ")+action.path;
+  const desc=document.createElement("p");desc.textContent="Aucune modification n'a encore été appliquée. Vérifie le diff avant de confirmer.";
+  const diff=document.createElement("pre");diff.textContent=action.diff||"Aucun diff disponible.";
+  const confirm=document.createElement("button");confirm.type="button";confirm.textContent="Confirmer cette modification";
+  const feedback=document.createElement("div");feedback.className="hint";feedback.textContent="Confirmation valable jusqu'à "+new Date(action.expires_at).toLocaleTimeString();
+  confirm.addEventListener("click",async()=>{
+    confirm.disabled=true;feedback.textContent="Application en cours…";
+    try{
+      const response=await fetch("/actions/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation_token:action.confirmation_token})});
+      const data=await response.json();if(!response.ok)throw new Error(data.detail||"Action refusée");
+      feedback.className="success";feedback.textContent="Modification appliquée. Sauvegarde : "+(data.backup_created?"créée":"non nécessaire")+".";
+      const rollback=document.createElement("button");rollback.type="button";rollback.className="secondary";rollback.textContent="Annuler et restaurer";
+      rollback.addEventListener("click",async()=>{
+        rollback.disabled=true;
+        try{const rr=await fetch("/actions/"+encodeURIComponent(action.action_id)+"/rollback",{method:"POST"});const rd=await rr.json();if(!rr.ok)throw new Error(rd.detail||"Restauration refusée");feedback.textContent="Restauration effectuée.";rollback.remove();}
+        catch(e){feedback.className="error";feedback.textContent=e.message;rollback.disabled=false;}
+      });
+      card.append(rollback);
+    }catch(e){feedback.className="error";feedback.textContent=e.message;confirm.disabled=false;}
+  });
+  card.append(title,desc,diff,confirm,feedback);messages.append(card);card.scrollIntoView({behavior:"smooth",block:"end"});
+}
+async function refreshStatus(){
+  try{
+    const r=await fetch("/model/status");const d=await r.json();
+    const online=d.connected&&d.model_installed;
+    document.getElementById("statusDot").classList.toggle("online",!!online);
+    document.getElementById("statusText").textContent=online?(d.model||"Modèle connecté"):(d.connected?"Modèle absent":"Ollama indisponible");
+  }catch(e){document.getElementById("statusText").textContent="Moteur indisponible";}
+}
+async function loadProjects(){
+  try{const r=await fetch("/projects");const d=await r.json();for(const p of d.projects||[]){const o=document.createElement("option");o.value=p.id;o.textContent=p.name;projectSelect.append(o);}}
+  catch(e){}
+}
+form.addEventListener("submit",async(event)=>{
+  event.preventDefault();const text=promptBox.value.trim();if(!text)return;
+  addMessage("user",text);promptBox.value="";sendButton.disabled=true;sendButton.textContent="Réflexion…";
+  try{
+    const payload={message:text};if(conversationId)payload.conversation_id=conversationId;if(projectSelect.value)payload.project_id=projectSelect.value;
+    const r=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const d=await r.json();if(!r.ok)throw new Error(d.detail||"Erreur du moteur");
+    conversationId=d.conversation_id;addMessage("assistant",d.reply||"");
+    for(const action of d.pending_actions||[])addAction(action);
+  }catch(e){addMessage("assistant","Erreur : "+e.message);}
+  finally{sendButton.disabled=false;sendButton.textContent="Envoyer";promptBox.focus();}
+});
+document.getElementById("newChat").addEventListener("click",()=>{conversationId=null;messages.innerHTML='<div class="welcome" id="welcome"><h2>Nouvelle conversation</h2><p>De quoi as-tu besoin ?</p></div>';});
+promptBox.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();form.requestSubmit();}});
+refreshStatus();loadProjects();setInterval(refreshStatus,15000);
+</script>
+</body>
+</html>
