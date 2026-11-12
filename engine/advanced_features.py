@@ -3,11 +3,16 @@ from pydantic import BaseModel, Field
 
 from audit import log_event
 from diagnostics import run_diagnostic
+from provider import ModelUnavailable
 from orchestration import (
     create_plan, list_plans, get_plan, resume_plan, claim_next_step,
-    update_step, recover_interrupted_plans
+    update_step, recover_interrupted_plans, complete_linked_action, get_action_link
 )
 from screen_perception import inspect_screen
+from process_manager import list_processes
+from app_manager import list_installed_apps
+from self_improvement import prepare_improvement, approve_improvement, list_pending_improvements, ImprovementError
+from mission_runner import prepare_next_step
 
 router = APIRouter()
 
@@ -31,6 +36,15 @@ class ImprovementRequest(BaseModel):
     goal: str = Field(min_length=1, max_length=2000)
 
 
+class ImprovementProposalRequest(BaseModel):
+    goal: str = Field(min_length=1, max_length=2000)
+    path: str = Field(min_length=1, max_length=500)
+
+
+class ImprovementApprovalRequest(BaseModel):
+    confirmation_token: str = Field(min_length=20, max_length=200)
+
+
 @router.on_event("startup")
 def _startup():
     recover_interrupted_plans()
@@ -48,6 +62,28 @@ def screen_inspect(request: ScreenRequest):
         return result
     except (RuntimeError, OSError) as exc:
         log_event("screen.inspect", {"reason": str(exc)}, "error")
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.get("/system/apps")
+def system_apps():
+    try:
+        result = list_installed_apps()
+        log_event("system.apps.inspect", {"count": len(result["applications"])})
+        return result
+    except (RuntimeError, OSError) as exc:
+        log_event("system.apps.inspect", {"reason": str(exc)}, "error")
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.get("/system/processes")
+def system_processes():
+    try:
+        result = list_processes()
+        log_event("system.processes.inspect", {"count": result["count_returned"]})
+        return result
+    except (RuntimeError, OSError) as exc:
+        log_event("system.processes.inspect", {"reason": str(exc)}, "error")
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
@@ -84,6 +120,21 @@ def orchestration_resume(plan_id: str):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@router.post("/orchestration/plans/{plan_id}/prepare")
+def orchestration_prepare_step(plan_id: str):
+    try:
+        result = prepare_next_step(plan_id)
+        log_event("orchestration.prepare_step", {
+            "plan_id": plan_id,
+            "step_order": result.get("step_order"),
+            "status": result.get("status")
+        })
+        return result
+    except (KeyError, ValueError, ModelUnavailable) as exc:
+        log_event("orchestration.prepare_step", {"plan_id": plan_id, "reason": str(exc)}, "error")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.post("/orchestration/plans/{plan_id}/next")
 def orchestration_next(plan_id: str):
     try:
@@ -103,6 +154,49 @@ def orchestration_update(plan_id: str, step_order: int, request: StepUpdateReque
         })
         return plan
     except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/self-improvement/pending")
+def self_improvement_pending():
+    proposals = []
+    for item in list_pending_improvements():
+        link = get_action_link(item["proposal_id"])
+        if link:
+            item["orchestration_plan_id"] = link["plan_id"]
+            item["orchestration_step_order"] = link["step_order"]
+        proposals.append(item)
+    return {"proposals": proposals}
+
+
+@router.post("/self-improvement/propose")
+def self_improvement_propose(request: ImprovementProposalRequest):
+    try:
+        result = prepare_improvement(request.goal, request.path)
+        log_event("self_improvement.propose", {
+            "proposal_id": result["proposal_id"],
+            "path": result["path"],
+            "model": result["model"]
+        })
+        return result
+    except ImprovementError as exc:
+        log_event("self_improvement.propose", {"path": request.path, "reason": str(exc)}, "denied")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/self-improvement/approve")
+def self_improvement_approve(request: ImprovementApprovalRequest):
+    try:
+        result = approve_improvement(request.confirmation_token)
+        complete_linked_action(result["proposal_id"], "success", result.get("message", "Auto-amélioration appliquée et testée."))
+        log_event("self_improvement.approve", {
+            "proposal_id": result["proposal_id"],
+            "branch": result["branch"],
+            "tests": result["tests"]
+        })
+        return result
+    except ImprovementError as exc:
+        log_event("self_improvement.approve", {"reason": str(exc)}, "denied")
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 

@@ -37,10 +37,41 @@ def inspect_screen(include_image: bool = True) -> dict:
     image_bytes = output.getvalue()
 
     ocr_text = ""
+    ocr_items = []
     ocr_status = "unavailable"
     try:
         import pytesseract
-        ocr_text = pytesseract.image_to_string(image, lang="fra+eng", timeout=12).strip()
+        data = pytesseract.image_to_data(
+            image,
+            lang="fra+eng",
+            output_type=pytesseract.Output.DICT,
+            timeout=12
+        )
+        scale_x = original_size[0] / max(1, image.width)
+        scale_y = original_size[1] / max(1, image.height)
+        words = []
+        for index, raw_word in enumerate(data.get("text", [])):
+            word = str(raw_word).strip()
+            try:
+                confidence = float(data["conf"][index])
+            except (ValueError, TypeError, KeyError):
+                confidence = -1
+            if not word or confidence < 35:
+                continue
+            left = int(data["left"][index] * scale_x)
+            top = int(data["top"][index] * scale_y)
+            width = int(data["width"][index] * scale_x)
+            height = int(data["height"][index] * scale_y)
+            words.append(word)
+            if len(ocr_items) < 200:
+                ocr_items.append({
+                    "text": word[:120],
+                    "confidence": round(confidence, 1),
+                    "x": left + width // 2,
+                    "y": top + height // 2,
+                    "bounds": {"left": left, "top": top, "width": width, "height": height}
+                })
+        ocr_text = " ".join(words).strip()
         ocr_status = "ok" if ocr_text else "empty"
     except ImportError:
         ocr_status = "pytesseract_missing"
@@ -55,6 +86,7 @@ def inspect_screen(include_image: bool = True) -> dict:
         "preview_size": {"width": image.width, "height": image.height},
         "ocr_status": ocr_status,
         "ocr_text": ocr_text[:12000],
+        "ocr_items": ocr_items,
         "image_mime_type": "image/png",
         "stored_on_disk": False,
         "sent_to_external_service": False,

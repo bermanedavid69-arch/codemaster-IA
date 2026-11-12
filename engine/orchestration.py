@@ -33,6 +33,13 @@ def initialize_orchestration():
             updated_at TEXT NOT NULL,
             recovery_note TEXT NOT NULL DEFAULT ''
         )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS orchestration_action_links (
+            action_id TEXT PRIMARY KEY,
+            plan_id TEXT NOT NULL,
+            step_order INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(plan_id) REFERENCES orchestration_plans(id) ON DELETE CASCADE
+        )""")
         db.execute("""CREATE TABLE IF NOT EXISTS orchestration_steps (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             plan_id TEXT NOT NULL,
@@ -104,27 +111,125 @@ def list_plans(limit=50):
         return [_get_plan(db, row["id"]) for row in ids]
 
 
+def link_action_to_step(action_id, plan_id, step_order):
+    if not action_id or len(str(action_id)) > 100:
+        raise ValueError("Identifiant d'action invalide.")
+    initialize_orchestration()
+    with _connect() as db:
+        plan = _get_plan(db, plan_id)
+        step = next((item for item in plan["steps"] if item["step_order"] == step_order), None)
+        if step is None or step["status"] != "running":
+            raise ValueError("L'étape doit être en cours pour lier une action.")
+        db.execute(
+            "INSERT OR REPLACE INTO orchestration_action_links(action_id,plan_id,step_order,created_at) VALUES(?,?,?,?)",
+            (str(action_id), plan_id, step_order, _now())
+        )
+
+
+def get_action_link(action_id):
+    initialize_orchestration()
+    with _connect() as db:
+        row = db.execute(
+            "SELECT plan_id,step_order FROM orchestration_action_links WHERE action_id=?",
+            (str(action_id),)
+        ).fetchone()
+        return dict(row) if row else None
+
+
+def complete_linked_action(action_id, status, result=""):
+    link = get_action_link(action_id)
+    if not link:
+        return None
+    final_status = "completed" if status == "success" else "blocked"
+    return update_step(link["plan_id"], link["step_order"], final_status, result)
+
+
+def _linked_action_state(db, action_id):
+    tables = ("windows_action_plans", "action_plans", "self_improvement_proposals")
+    for table in tables:
+        exists = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+        ).fetchone()
+        if not exists:
+            continue
+        row = db.execute(
+            f"SELECT status FROM {table} WHERE id=?", (action_id,)
+        ).fetchone()
+        if row:
+            return table, row["status"]
+    return None, None
+
+
 def recover_interrupted_plans():
-    """On restart, release stale running steps but never execute them automatically."""
+    """Recover checkpoints without replaying an action that may already have run."""
     initialize_orchestration()
     now = _now()
+    recovered = 0
     with _connect() as db:
         active = db.execute(
             "SELECT id FROM orchestration_plans WHERE status='running'"
         ).fetchall()
-        for item in active:
-            db.execute(
-                "UPDATE orchestration_steps SET status='pending',updated_at=? "
-                "WHERE plan_id=? AND status='running'",
-                (now, item["id"])
+        for plan_row in active:
+            plan_id = plan_row["id"]
+            running_steps = db.execute(
+                "SELECT step_order FROM orchestration_steps WHERE plan_id=? AND status='running'",
+                (plan_id,)
+            ).fetchall()
+            has_blocked = False
+            for step_row in running_steps:
+                step_order = step_row["step_order"]
+                link = db.execute(
+                    "SELECT action_id FROM orchestration_action_links WHERE plan_id=? AND step_order=?",
+                    (plan_id, step_order)
+                ).fetchone()
+                next_status = "pending"
+                result = "Interruption détectée ; l'étape doit être vérifiée avant reprise."
+                if link:
+                    table, action_status = _linked_action_state(db, link["action_id"])
+                    if action_status == "pending":
+                        db.execute(
+                            f"UPDATE {table} SET status='expired' WHERE id=? AND status='pending'",
+                            (link["action_id"],)
+                        )
+                        result = "Proposition expirée au redémarrage ; l'action n'a pas été relancée."
+                    elif action_status == "running":
+                        next_status = "blocked"
+                        has_blocked = True
+                        result = "Interruption pendant l'exécution : vérifie manuellement l'effet sur Windows avant toute nouvelle tentative."
+                    elif action_status in {"completed", "applied", "success"}:
+                        next_status = "completed"
+                        result = "Action précédente confirmée dans le journal ; étape récupérée."
+                    elif action_status in {"failed", "rolled_back", "conflict", "rejected"}:
+                        next_status = "blocked"
+                        has_blocked = True
+                        result = f"L'action liée s'est terminée avec le statut {action_status}."
+                db.execute(
+                    "UPDATE orchestration_steps SET status=?,result=?,updated_at=? WHERE plan_id=? AND step_order=?",
+                    (next_status, result, now, plan_id, step_order)
+                )
+            steps = db.execute(
+                "SELECT status FROM orchestration_steps WHERE plan_id=?", (plan_id,)
+            ).fetchall()
+            if all(item["status"] == "completed" for item in steps):
+                plan_status = "completed"
+            elif has_blocked or any(item["status"] in {"blocked", "failed"} for item in steps):
+                plan_status = "blocked"
+            else:
+                plan_status = "paused"
+            next_step = db.execute(
+                "SELECT MIN(step_order) AS n FROM orchestration_steps WHERE plan_id=? AND status!='completed'",
+                (plan_id,)
+            ).fetchone()["n"]
+            note = (
+                "Reprise suspendue après redémarrage. Une étape interrompue pendant une action réelle est bloquée pour vérification."
+                if plan_status != "completed" else "Toutes les étapes étaient terminées avant le redémarrage."
             )
             db.execute(
-                "UPDATE orchestration_plans SET status='paused',updated_at=?,"
-                "recovery_note='Interruption détectée au redémarrage. Reprise en attente de la demande utilisateur.' "
-                "WHERE id=?",
-                (now, item["id"])
+                "UPDATE orchestration_plans SET status=?,current_step=?,updated_at=?,recovery_note=? WHERE id=?",
+                (plan_status, next_step or 1, now, note, plan_id)
             )
-        return len(active)
+            recovered += 1
+    return recovered
 
 
 def resume_plan(plan_id):
@@ -165,6 +270,8 @@ def claim_next_step(plan_id):
             return {"status": "completed", "plan": _get_plan(db, plan_id)}
         if step["status"] in {"failed", "blocked"}:
             raise ValueError("L'étape est en échec ou bloquée. Corrige-la avant de poursuivre.")
+        if step["status"] == "running":
+            raise ValueError("Cette étape est déjà en cours ou attend une approbation. Vérifie son action avant de la relancer.")
         db.execute(
             "UPDATE orchestration_steps SET status='running',attempts=attempts+1,updated_at=? "
             "WHERE plan_id=? AND step_order=?",

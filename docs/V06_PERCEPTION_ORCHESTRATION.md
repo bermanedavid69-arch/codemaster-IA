@@ -30,7 +30,7 @@ La récupération après interruption est automatique ; la reprise de l'exécuti
 
 ### Auto-diagnostic et auto-amélioration sur commande
 - `POST /self-improvement/diagnose` vérifie Python, les modèles Ollama et l'état Git.
-- L'outil conversationnel `start_self_improvement` crée un plan lorsqu'une demande explicite d'amélioration est formulée.
+- La v0.7 remplace ce simple plan par un flux réel : le modèle code local prépare un diff pour un fichier autorisé, puis l'application sur une branche isolée et les tests attendent une approbation.
 - Les fichiers peuvent ensuite être lus, analysés et des diffs proposés via les outils de modification déjà supervisés.
 - Aucune modification automatique du code, des permissions, des secrets ou des protections n'est appliquée.
 - L'exécution de tests et l'intégration doivent rester approuvées.

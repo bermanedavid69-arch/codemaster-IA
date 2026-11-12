@@ -17,6 +17,8 @@ from uuid import uuid4
 
 from config import DB_PATH, ROOT_DIR, WORKSPACE_DIR
 from security import resolve_workspace_path
+from process_manager import list_processes
+from app_manager import resolve_installed_app
 
 TOKEN_TTL_MINUTES = 5
 APP_IDS = {"notepad", "calculator", "explorer", "settings"}
@@ -159,6 +161,38 @@ def initialize_windows_agent():
         )""")
 
 
+def _send_to_recycle_bin(target):
+    if sys.platform != "win32":
+        raise ValueError("La Corbeille Windows est disponible uniquement sous Windows.")
+
+    class SHFILEOPSTRUCTW(ctypes.Structure):
+        _fields_ = [
+            ("hwnd", wintypes.HWND),
+            ("wFunc", wintypes.UINT),
+            ("pFrom", wintypes.LPCWSTR),
+            ("pTo", wintypes.LPCWSTR),
+            ("fFlags", wintypes.WORD),
+            ("fAnyOperationsAborted", wintypes.BOOL),
+            ("hNameMappings", wintypes.LPVOID),
+            ("lpszProgressTitle", wintypes.LPCWSTR),
+        ]
+
+    operation = SHFILEOPSTRUCTW()
+    operation.hwnd = None
+    operation.wFunc = 3
+    source_buffer = ctypes.create_unicode_buffer(str(target) + "\\0\\0")
+    operation.pFrom = ctypes.cast(source_buffer, wintypes.LPCWSTR)
+    operation.pTo = None
+    operation.fFlags = 0x0040 | 0x0010 | 0x0004 | 0x0400
+    operation.fAnyOperationsAborted = False
+    operation.hNameMappings = None
+    operation.lpszProgressTitle = None
+    result = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(operation))
+    if result != 0 or operation.fAnyOperationsAborted:
+        raise OSError(f"Windows n'a pas déplacé l'élément dans la Corbeille (code {result}).")
+    return {"status": "success", "recycle_bin": True, "path": str(target)}
+
+
 def _hash(token):
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
@@ -166,6 +200,13 @@ def _hash(token):
 def _validate(action_type, arguments):
     if not isinstance(arguments, dict):
         raise ValueError("Les paramètres de l'action doivent être un objet.")
+
+    if action_type == "launch_installed_app":
+        app_id = arguments.get("app_id", "")
+        if not isinstance(app_id, str) or len(app_id) != 24:
+            raise ValueError("Identifiant d'application invalide.")
+        shortcut, name = resolve_installed_app(app_id)
+        return {"app_id": app_id, "app_name": name}, f"Ouvrir l'application « {name} » depuis le menu Démarrer Windows.", "sensitive"
 
     if action_type == "launch_app":
         app = arguments.get("app")
@@ -230,6 +271,19 @@ def _validate(action_type, arguments):
         label = "Renommer" if action_type == "rename_file" else "Déplacer"
         return {"source": source, "destination": destination}, f"{label} le fichier « {source} » vers « {destination} » dans le workspace.", "sensitive"
 
+    if action_type == "delete_item":
+        relative = arguments.get("path", "")
+        if not isinstance(relative, str) or not relative.strip():
+            raise ValueError("Le chemin à supprimer est obligatoire.")
+        candidate = WORKSPACE_DIR / relative
+        if candidate.is_symlink():
+            raise ValueError("Les liens symboliques ne peuvent pas être supprimés par CodeMaster.")
+        target = resolve_workspace_path(relative)
+        if target == WORKSPACE_DIR or not target.exists() or not (target.is_file() or target.is_dir()):
+            raise ValueError("La cible doit être un fichier ou un dossier existant dans le workspace.")
+        kind = "dossier" if target.is_dir() else "fichier"
+        return {"path": relative, "kind": kind}, f"Déplacer le {kind} « {relative} » dans la Corbeille Windows. La restauration restera possible depuis la Corbeille.", "sensitive"
+
     if action_type == "open_file":
         relative = arguments.get("path", "")
         if not isinstance(relative, str) or not relative:
@@ -239,6 +293,39 @@ def _validate(action_type, arguments):
         if not target.is_file() or target.is_symlink() or target.suffix.lower() not in allowed_extensions:
             raise ValueError("Seuls les documents et images ordinaires du workspace peuvent être ouverts.")
         return {"path": relative}, f"Ouvrir le fichier « {relative} » avec son application Windows par défaut.", "sensitive"
+
+    if action_type == "close_window":
+        hwnd = arguments.get("hwnd")
+        title = arguments.get("title")
+        process_id = arguments.get("process_id")
+        if isinstance(hwnd, bool) or not isinstance(hwnd, int) or hwnd <= 0:
+            raise ValueError("Identifiant de fenêtre invalide.")
+        if isinstance(process_id, bool) or not isinstance(process_id, int) or process_id <= 0:
+            raise ValueError("Identifiant de processus invalide.")
+        if not isinstance(title, str) or not title.strip() or len(title) > 300:
+            raise ValueError("Titre de fenêtre invalide.")
+        current = next(
+            (item for item in inspect_open_windows()["windows"] if item["hwnd"] == hwnd),
+            None
+        )
+        if not current or current["title"] != title or current["process_id"] != process_id:
+            raise ValueError("La fenêtre n'existe plus ou ses informations ont changé.")
+        if process_id == os.getpid():
+            raise ValueError("CodeMaster ne peut pas fermer son propre processus.")
+        process = next(
+            (item for item in list_processes()["processes"] if item["pid"] == process_id),
+            None
+        )
+        if process is None:
+            raise ValueError("Le processus associé à cette fenêtre n'est plus disponible.")
+        protected = {
+            "system", "system idle process", "registry", "smss.exe", "csrss.exe",
+            "wininit.exe", "services.exe", "lsass.exe", "svchost.exe", "winlogon.exe"
+        }
+        if process["name"].casefold() in protected:
+            raise ValueError("Ce processus Windows essentiel ne peut pas être fermé par CodeMaster.")
+        safe = {"hwnd": hwnd, "title": title, "process_id": process_id}
+        return safe, f"Demander la fermeture de la fenêtre « {title} » (PID {process_id}). L'application peut afficher une demande d'enregistrement.", "sensitive"
 
     if action_type == "gui_click_control":
         context = _window_context()
@@ -356,6 +443,51 @@ def list_pending_actions(limit=30):
 
 
 def _execute(action_type, arguments):
+    if action_type == "close_window":
+        hwnd = arguments["hwnd"]
+        current = next(
+            (item for item in inspect_open_windows()["windows"] if item["hwnd"] == hwnd),
+            None
+        )
+        if not current or current["title"] != arguments["title"] or current["process_id"] != arguments["process_id"]:
+            raise ValueError("La fenêtre a changé depuis l'approbation. Aucune fermeture envoyée.")
+        if current["process_id"] == os.getpid():
+            raise ValueError("CodeMaster ne peut pas fermer son propre processus.")
+        process = next(
+            (item for item in list_processes()["processes"] if item["pid"] == current["process_id"]),
+            None
+        )
+        protected = {
+            "system", "system idle process", "registry", "smss.exe", "csrss.exe",
+            "wininit.exe", "services.exe", "lsass.exe", "svchost.exe", "winlogon.exe"
+        }
+        if process is None or process["name"].casefold() in protected:
+            raise ValueError("Le processus a changé ou est protégé. Aucune fermeture envoyée.")
+        user32 = ctypes.windll.user32
+        sent = user32.PostMessageW(wintypes.HWND(hwnd), 0x0010, 0, 0)
+        if not sent:
+            raise OSError("Windows n'a pas accepté la demande de fermeture.")
+        return {
+            "status": "success",
+            "message": "Demande WM_CLOSE envoyée. L'application peut demander d'enregistrer les changements.",
+            "window": arguments["title"],
+            "process_id": arguments["process_id"]
+        }
+
+    if action_type == "launch_installed_app":
+        shortcut, name = resolve_installed_app(arguments["app_id"])
+        os.startfile(str(shortcut))
+        return {"status": "success", "message": "Raccourci du menu Démarrer ouvert.", "application": name}
+
+    if action_type == "delete_item":
+        candidate = WORKSPACE_DIR / arguments["path"]
+        if candidate.is_symlink():
+            raise ValueError("La cible est devenue un lien symbolique.")
+        target = resolve_workspace_path(arguments["path"])
+        if target == WORKSPACE_DIR or not target.exists() or not (target.is_file() or target.is_dir()):
+            raise ValueError("La cible a changé depuis l'approbation.")
+        return _send_to_recycle_bin(target)
+
     if action_type in {"move_file", "rename_file"}:
         source = resolve_workspace_path(arguments["source"])
         destination = resolve_workspace_path(arguments["destination"])

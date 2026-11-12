@@ -14,7 +14,9 @@ CodeMaster AI est un assistant local-first conçu pour comprendre les demandes, 
 - [Permissions et sécurité](docs/PERMISSIONS_ET_SECURITE.md)
 - [Mémoire et contexte](docs/MEMOIRE_ET_CONTEXTE.md)
 - [Moteur de tâches et outils](docs/MOTEUR_TACHES_ET_OUTILS.md)
-- [Auto-amélioration contrôlée](docs/AUTO_AMELIORATION_CONTROLEE.md)\n- [Perception écran et orchestration v0.6](docs/V06_PERCEPTION_ORCHESTRATION.md)
+- [Auto-amélioration contrôlée](docs/AUTO_AMELIORATION_CONTROLEE.md)
+- [Perception écran et orchestration v0.6](docs/V06_PERCEPTION_ORCHESTRATION.md)
+- [Exécution locale v0.7](docs/V07_EXECUTION_LOCALE.md)
 - [État de l'implémentation v0.2](docs/ETAT_IMPLEMENTATION_V0_2.md)
 
 ## Première implémentation
@@ -30,7 +32,8 @@ La branche `feature/implementation-foundations` ajoute :
 - prévisualisation des modifications avec diff, confirmation à usage unique, sauvegarde et restauration ;
 - plans de tâches persistants que le modèle peut créer et que l'utilisateur peut suivre étape par étape ;
 - commandes prédéfinies (Python, Ollama, Git, tests) avec jeton à usage unique et confirmation explicite ;
-- agent Windows supervisé : ouverture d'applications et d'URL, création de dossiers, copie de fichiers, installation winget, tests, inspection UI Automation, clics ciblés et saisie dans des champs ; une seule action est proposée à la fois et chaque action réelle nécessite une approbation distincte ;
+- agent Windows supervisé : ouverture d'applications, d'URL et de raccourcis du menu Démarrer, fermeture douce de fenêtres, création de dossiers, copie/déplacement/renommage et mise à la Corbeille de fichiers, installation winget, tests, inspection UI Automation, clics ciblés et saisie dans des champs ; chaque action réelle nécessite une approbation distincte ;
+- inventaire local des applications du menu Démarrer et des processus Windows ;
 - installation d'un paquet Python uniquement après confirmation explicite ; le paquet peut exécuter du code pendant l'installation ;
 - proposition d'auto-amélioration via un diff, puis sauvegarde, application et restauration par le moteur supervisé ;
 - recherche, modification et suppression des mémoires structurées ;
@@ -38,7 +41,7 @@ La branche `feature/implementation-foundations` ajoute :
 - protection des chemins et journal local ;
 - API FastAPI et tests unitaires.
 
-**Limites :** aucune commande shell arbitraire n'est accessible au modèle. Le modèle Qwen 1.5B est textuel : la compréhension d'écran passe par OCR local et UI Automation, pas par vision directe des pixels. L'OCR exige des dépendances Python optionnelles et le moteur Tesseract Windows. Les plans de tâches sont persistants mais leur exécution reste supervisée, étape par étape. Les propositions d'auto-amélioration ne s'appliquent jamais seules. La dictée vocale dépend du navigateur et peut nécessiter une connexion Internet selon son moteur. Le contrôle souris/clavier Windows, l'environnement sandbox, les tâches autonomes en arrière-plan et la connexion à l'ancienne interface de bureau restent à développer.
+**Limites :** aucune commande shell arbitraire n'est accessible au modèle. L'auto-amélioration réelle est limitée à un fichier autorisé par proposition, sur une branche Git isolée, avec tests et restauration en cas d'échec ; les fichiers de sécurité et d'exécution sont protégés. Le modèle Qwen 1.5B est textuel : la compréhension d'écran passe par OCR local et UI Automation, pas par vision directe des pixels. L'OCR exige des dépendances Python optionnelles et le moteur Tesseract Windows. Les plans de tâches sont persistants mais leur exécution reste supervisée, étape par étape. Les propositions d'auto-amélioration ne s'appliquent jamais seules. La dictée vocale dépend du navigateur et peut nécessiter une connexion Internet selon son moteur. Le contrôle souris/clavier Windows, l'environnement sandbox, les tâches autonomes en arrière-plan et la connexion à l'ancienne interface de bureau restent à développer.
 
 ## Installation Windows
 
@@ -55,7 +58,7 @@ Puis ouvrir l'interface : http://127.0.0.1:8000
 
 Documentation API : http://127.0.0.1:8000/docs
 
-Le modèle peut être remplacé avec la variable d'environnement `CODEMASTER_OLLAMA_MODEL`. Le workspace par défaut est le dossier `workspace` à la racine du dépôt.
+Le modèle de conversation peut être remplacé avec `CODEMASTER_OLLAMA_MODEL`. Le modèle code facultatif utilisé uniquement lors d'une demande d'auto-amélioration est défini par `CODEMASTER_CODER_MODEL` (par défaut `qwen2.5-coder:1.5b`). Installe-le avec `ollama pull qwen2.5-coder:1.5b` si tu souhaites activer cette fonction. Le workspace par défaut est le dossier `workspace` à la racine du dépôt.
 
 ## Principes
 

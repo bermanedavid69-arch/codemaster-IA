@@ -11,6 +11,9 @@ from tasks import list_tasks
 from windows_agent import prepare_action, inspect_active_window, inspect_active_window_controls, inspect_open_windows
 from screen_perception import inspect_screen
 from orchestration import create_plan, list_plans, resume_plan, claim_next_step
+from process_manager import list_processes
+from app_manager import list_installed_apps
+from self_improvement import prepare_improvement
 
 
 TOOLS = [
@@ -86,9 +89,10 @@ TOOLS = [
                 "properties": {
                     "action_type": {
                         "type": "string",
-                        "enum": ["launch_app", "open_url", "create_folder", "copy_file", "move_file", "rename_file", "open_file", "install_winget", "run_workspace_tests", "gui_click", "gui_type_text", "gui_hotkey", "gui_click_control", "gui_set_control_text"]
+                        "enum": ["launch_app", "open_url", "create_folder", "copy_file", "move_file", "rename_file", "open_file", "delete_item", "close_window", "launch_installed_app", "install_winget", "run_workspace_tests", "gui_click", "gui_type_text", "gui_hotkey", "gui_click_control", "gui_set_control_text"]
                     },
                     "app": {"type": "string", "enum": ["notepad", "calculator", "explorer", "settings"]},
+                    "app_id": {"type": "string"},
                     "url": {"type": "string"},
                     "path": {"type": "string"},
                     "source": {"type": "string"},
@@ -99,6 +103,9 @@ TOOLS = [
                     "text": {"type": "string"},
                     "hotkey": {"type": "string", "enum": ["ctrl+l", "ctrl+s", "ctrl+c", "ctrl+v", "ctrl+a", "ctrl+f", "alt+tab", "esc", "enter", "tab"]},
                     "control_name": {"type": "string"},
+                    "hwnd": {"type": "integer"},
+                    "process_id": {"type": "integer"},
+                    "title": {"type": "string"},
                     "control_type": {"type": "string", "enum": ["Button", "MenuItem", "TabItem", "CheckBox", "RadioButton", "Edit"]}
                 },
                 "required": ["action_type"]
@@ -124,6 +131,22 @@ TOOLS = [
     {
         "type": "function",
         "function": {
+            "name": "list_installed_apps",
+            "description": "Lister les applications dont un raccourci est présent dans le menu Démarrer Windows. Lecture seule.",
+            "parameters": {"type": "object", "properties": {}, "required": []}
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_windows_processes",
+            "description": "Lister les processus Windows et leur mémoire utilisée. Lecture seule ; ne ferme aucun processus.",
+            "parameters": {"type": "object", "properties": {}, "required": []}
+        }
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "inspect_open_windows",
             "description": "Lister les fenêtres visibles et applications ouvertes sous Windows, en lecture seule.",
             "parameters": {"type": "object", "properties": {}, "required": []}
@@ -140,12 +163,31 @@ TOOLS = [
     {
         "type": "function",
         "function": {
-            "name": "start_self_improvement",
-            "description": "Créer un plan persistant d'auto-amélioration après une demande explicite de l'utilisateur. Ne modifie aucun fichier automatiquement ; les modifications seront proposées avec diff et confirmation.",
+            "name": "prepare_self_improvement",
+            "description": "Sur demande explicite d'auto-amélioration, demander au modèle local Qwen Coder une amélioration ciblée d'un fichier autorisé, puis préparer un diff. Ne modifie aucun fichier ; l'application sur une branche Git isolée et les tests attendent une approbation séparée.",
             "parameters": {
                 "type": "object",
-                "properties": {"goal": {"type": "string"}},
-                "required": ["goal"]
+                "properties": {
+                    "goal": {"type": "string"},
+                    "path": {"type": "string", "description": "Chemin relatif exact du fichier autorisé, par exemple engine/agent.py ou engine/prompts.py."}
+                },
+                "required": ["goal", "path"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "create_orchestration_plan",
+            "description": "Pour une mission qui demande plusieurs actions ou plusieurs étapes, créer un plan persistant de 1 à 50 étapes concrètes. Créer le plan ne lance aucune action.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "goal": {"type": "string"},
+                    "steps": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 50}
+                },
+                "required": ["title", "goal", "steps"]
             }
         }
     },
@@ -191,25 +233,26 @@ def _dispatch(name: str, arguments: dict) -> dict:
         return inspect_active_window()
     if name == "inspect_active_window_controls":
         return inspect_active_window_controls()
+    if name == "list_installed_apps":
+        return list_installed_apps()
+    if name == "list_windows_processes":
+        return list_processes()
     if name == "inspect_open_windows":
         return inspect_open_windows()
     if name == "inspect_screen":
         result = inspect_screen(include_image=False)
         return {key: value for key, value in result.items() if key != "image_base64"}
-    if name == "start_self_improvement":
-        goal = str(arguments.get("goal", "")).strip()
-        plan = create_plan(
-            "Auto-amélioration CodeMaster AI",
-            goal,
-            [
-                "Effectuer le diagnostic local et relever les erreurs observables.",
-                "Identifier les fichiers concernés et lire leur contenu sans les modifier.",
-                "Formuler une amélioration mesurable et préparer un diff isolé.",
-                "Présenter les changements et attendre l'approbation avant application.",
-                "Exécuter les tests autorisés et analyser les résultats."
-            ]
+    if name == "prepare_self_improvement":
+        return prepare_improvement(
+            str(arguments.get("goal", "")),
+            str(arguments.get("path", ""))
         )
-        return {"plan": plan, "automatic_code_changes": False, "approval_required": True}
+    if name == "create_orchestration_plan":
+        return create_plan(
+            str(arguments.get("title", "")),
+            str(arguments.get("goal", "")),
+            arguments.get("steps", [])
+        )
     if name == "list_orchestration_plans":
         return {"plans": list_plans()}
     if name == "resume_orchestration_plan":
@@ -218,7 +261,7 @@ def _dispatch(name: str, arguments: dict) -> dict:
         return claim_next_step(str(arguments.get("plan_id", "")))
     if name == "propose_windows_action":
         action_type = str(arguments.get("action_type", ""))
-        allowed_keys = {"app", "url", "path", "source", "destination", "package_id", "x", "y", "text", "hotkey", "control_name", "control_type"}
+        allowed_keys = {"app", "url", "path", "source", "destination", "package_id", "x", "y", "text", "hotkey", "control_name", "control_type", "hwnd", "process_id", "title", "app_id"}
         action_args = {key: value for key, value in arguments.items() if key in allowed_keys}
         return prepare_action(action_type, action_args)
     if name == "list_workspace":
@@ -303,6 +346,21 @@ def run_agent(messages: list[dict[str, str]]) -> tuple[str, list[dict]]:
                         "requires_confirmation": True
                     })
                     safe_output = {key: value for key, value in output.items() if key != "confirmation_token"}
+                elif name == "prepare_self_improvement":
+                    pending_actions.append({
+                        "action_type": "self_improvement",
+                        "proposal_id": output["proposal_id"],
+                        "path": output["path"],
+                        "summary": output["summary"],
+                        "diff": output["diff"],
+                        "confirmation_token": output["confirmation_token"],
+                        "expires_at": output["expires_at"],
+                        "requires_confirmation": True
+                    })
+                    safe_output = {
+                        key: value for key, value in output.items()
+                        if key != "confirmation_token"
+                    }
                 elif name == "preview_file_write":
                     pending_actions.append({
                         "action_id": output["action_id"],
@@ -326,7 +384,7 @@ def run_agent(messages: list[dict[str, str]]) -> tuple[str, list[dict]]:
                 "tool_name": name,
                 "content": json.dumps(safe_output, ensure_ascii=False, default=str)[:16000]
             })
-            if name in {"propose_windows_action", "preview_file_write"} and pending_actions:
+            if name in {"propose_windows_action", "preview_file_write", "prepare_self_improvement"} and pending_actions:
                 return (
                     "J'ai préparé une seule action. Elle attend ton approbation explicite avant que je poursuive le plan.",
                     pending_actions

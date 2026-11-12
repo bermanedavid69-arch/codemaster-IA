@@ -15,18 +15,19 @@ from workspace import list_workspace, read_workspace_file, search_workspace
 from security import WorkspaceAccessError, resolve_workspace_path
 from permissions import describe_policy
 from audit import log_event, recent_events
-from actions import ActionError, initialize_actions, preview_write, apply_write, rollback_write
+from actions import ActionError, initialize_actions, preview_write, apply_write, rollback_write, list_pending_writes
 from tasks import initialize_tasks, create_task, list_tasks, get_task, update_step
 from command_runner import initialize_commands, preview_command, execute_approved
 from windows_agent import (
     initialize_windows_agent, list_pending_actions, approve_action, reject_action
 )
 from advanced_features import router as advanced_router
+from orchestration import get_action_link, complete_linked_action
 
 app = FastAPI(
     title="CodeMaster AI Engine",
     description="Assistant local-first. Conversation, mémoire structurée et outils de lecture du workspace avec contrôle d'accès.",
-    version="0.6.0",
+    version="0.7.0",
 )
 app.include_router(advanced_router)
 
@@ -126,7 +127,7 @@ def health() -> dict:
     return {
         "status": "ok",
         "application": "CodeMaster AI",
-        "version": "0.6.0",
+        "version": "0.7.0",
         "model": model_status()
     }
 
@@ -194,10 +195,23 @@ def action_preview(request: ActionPreviewRequest) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@app.get("/actions/pending")
+def actions_pending() -> dict:
+    items = []
+    for item in list_pending_writes():
+        link = get_action_link(item["action_id"])
+        if link:
+            item["orchestration_plan_id"] = link["plan_id"]
+            item["orchestration_step_order"] = link["step_order"]
+        items.append(item)
+    return {"actions": items}
+
+
 @app.post("/actions/apply")
 def action_apply(request: ActionApplyRequest) -> dict:
     try:
         result = apply_write(request.confirmation_token)
+        complete_linked_action(result["action_id"], "success", result.get("message", "Modification appliquée."))
         log_event("action.apply", {
             "action_id": result["action_id"],
             "path": result["path"],
@@ -294,13 +308,25 @@ def improvement_preview(request: ImprovementRequest) -> dict:
 
 @app.get("/windows/actions/pending")
 def windows_pending() -> dict:
-    return {"actions": list_pending_actions()}
+    actions = []
+    for item in list_pending_actions():
+        link = get_action_link(item["id"])
+        if link:
+            item["orchestration_plan_id"] = link["plan_id"]
+            item["orchestration_step_order"] = link["step_order"]
+        actions.append(item)
+    return {"actions": actions}
 
 
 @app.post("/windows/actions/approve")
 def windows_approve(request: WindowsApprovalRequest) -> dict:
     try:
         result = approve_action(request.confirmation_token)
+        complete_linked_action(
+            result["plan_id"],
+            "success" if result["status"] == "completed" else "failed",
+            str(result.get("result", {}))
+        )
         log_event("windows.action", {
             "plan_id": result["plan_id"],
             "action_type": result["action_type"],
@@ -316,6 +342,7 @@ def windows_approve(request: WindowsApprovalRequest) -> dict:
 def windows_reject(request: WindowsRejectRequest) -> dict:
     try:
         result = reject_action(request.plan_id)
+        complete_linked_action(request.plan_id, "failed", "Action refusée par l'utilisateur.")
         log_event("windows.action.reject", result)
         return result
     except ValueError as exc:
