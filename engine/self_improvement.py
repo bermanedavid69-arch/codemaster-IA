@@ -79,15 +79,17 @@ def _safe_target(relative_path):
         raise ImprovementError("Ce dossier est exclu de l'auto-amélioration.")
     if Path(normalized).suffix.lower() not in ALLOWED_SUFFIXES:
         raise ImprovementError("Extension de fichier non autorisée.")
-    candidate = ROOT_DIR / normalized
-    if candidate.is_symlink():
-        raise ImprovementError("Les liens symboliques sont interdits dans l'auto-amélioration.")
+    candidate = ROOT_DIR
+    for part in parts:
+        candidate = candidate / part
+        if candidate.is_symlink():
+            raise ImprovementError("Les liens symboliques sont interdits dans l'auto-amélioration.")
     target = candidate.resolve()
     try:
         target.relative_to(ROOT_DIR.resolve())
     except ValueError as exc:
         raise ImprovementError("Le chemin sort du dépôt CodeMaster.") from exc
-    if target.is_symlink() or not target.is_file():
+    if not target.is_file():
         raise ImprovementError("Le fichier doit exister et être un fichier ordinaire.")
     if target.stat().st_size > MAX_SOURCE_BYTES:
         raise ImprovementError("Le fichier dépasse 24 Ko ; demande une amélioration plus ciblée pour préserver la mémoire du PC.")
@@ -263,30 +265,47 @@ def approve_improvement(token):
         raise ImprovementError("Proposition inconnue, expirée ou déjà utilisée.")
     if datetime.fromisoformat(row["expires_at"]) < datetime.now(timezone.utc):
         with _connect() as db:
-            db.execute("UPDATE self_improvement_proposals SET status='expired' WHERE id=?", (row["id"],))
+            db.execute("UPDATE self_improvement_proposals SET status='expired' WHERE id=? AND status='pending'", (row["id"],))
         raise ImprovementError("La proposition a expiré. Génère un nouveau diff.")
-    normalized, target = _safe_target(row["path"])
-    original = target.read_bytes()
-    if _digest(original) != row["base_hash"]:
-        raise ImprovementError("Le fichier a changé depuis la proposition. Génère un nouveau diff.")
-    status = _git(["status", "--porcelain"])
-    if status:
-        raise ImprovementError("Le dépôt contient des modifications non validées. Sauvegarde-les ou nettoie le dépôt avant l'auto-amélioration.")
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    branch = f"codemaster/auto-improve-{stamp}-{secrets.token_hex(2)}"
-    _git(["switch", "-c", branch])
-    backup = original
-    temp_name = None
+    with _connect() as db:
+        changed = db.execute(
+            "UPDATE self_improvement_proposals SET status='running' WHERE id=? AND status='pending'",
+            (row["id"],)
+        ).rowcount
+    if changed != 1:
+        raise ImprovementError("Cette proposition est déjà en cours ou a déjà été utilisée.")
+
+    target = None
+    backup = None
+    branch = ""
+    applied = False
     try:
-        with tempfile.NamedTemporaryFile(
-            mode="wb", dir=str(target.parent), prefix=".codemaster-improve-", suffix=".tmp", delete=False
-        ) as temp_file:
-            temp_name = temp_file.name
-            temp_file.write(row["content"].encode("utf-8"))
-            temp_file.flush()
-            os.fsync(temp_file.fileno())
-        os.replace(temp_name, target)
+        normalized, target = _safe_target(row["path"])
+        backup = target.read_bytes()
+        if _digest(backup) != row["base_hash"]:
+            raise ImprovementError("Le fichier a changé depuis la proposition. Génère un nouveau diff.")
+        status = _git(["status", "--porcelain"])
+        if status:
+            raise ImprovementError("Le dépôt contient des modifications non validées. Sauvegarde-les ou nettoie le dépôt avant l'auto-amélioration.")
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+        branch = f"codemaster/auto-improve-{stamp}-{secrets.token_hex(2)}"
+        _git(["switch", "-c", branch])
         temp_name = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="wb", dir=str(target.parent), prefix=".codemaster-improve-", suffix=".tmp", delete=False
+            ) as temp_file:
+                temp_name = temp_file.name
+                temp_file.write(row["content"].encode("utf-8"))
+                temp_file.flush()
+                os.fsync(temp_file.fileno())
+            os.replace(temp_name, target)
+            temp_name = None
+            applied = True
+        finally:
+            if temp_name:
+                Path(temp_name).unlink(missing_ok=True)
+
         compile_result = subprocess.run(
             [sys.executable, "-m", "compileall", "-q", "engine", "tests"],
             cwd=str(ROOT_DIR), capture_output=True, text=True,
@@ -319,14 +338,13 @@ def approve_improvement(token):
             "message": "Le fichier a été modifié sur une branche isolée. Les tests de compilation et unittest sont passés ; aucun commit ni push n'a été créé."
         }
     except Exception as exc:
-        target.write_bytes(backup)
-        if temp_name:
-            Path(temp_name).unlink(missing_ok=True)
+        if applied and target is not None and backup is not None:
+            target.write_bytes(backup)
         with _connect() as db:
             db.execute(
-                "UPDATE self_improvement_proposals SET status='rolled_back',branch_name=?,result=? WHERE id=?",
-                (branch, str(exc)[:4000], row["id"])
+                "UPDATE self_improvement_proposals SET status=?,branch_name=?,result=? WHERE id=?",
+                ("rolled_back" if applied else "failed", branch, str(exc)[:4000], row["id"])
             )
         if isinstance(exc, ImprovementError):
             raise
-        raise ImprovementError(f"Application interrompue ; le fichier original a été restauré : {exc}") from exc
+        raise ImprovementError(f"Application interrompue ; le fichier original a été restauré si une écriture avait commencé : {exc}") from exc
