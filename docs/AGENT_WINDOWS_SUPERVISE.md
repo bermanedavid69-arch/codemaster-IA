@@ -25,7 +25,7 @@ CodeMaster peut analyser une demande, proposer une action puis attendre une déc
 | Installer un logiciel | Identifiant exact winget, confirmation obligatoire |
 | Lancer les tests | Tests unittest du workspace, confirmation obligatoire |
 
-L'inspection du titre de la fenêtre active et de la taille de l'écran est disponible en lecture seule. Cette version ne capture pas encore l'écran : l'agent ne voit donc pas automatiquement les boutons et champs d'une application. Les coordonnées doivent provenir d'une information fiable, pas d'une supposition.
+L'inspection du titre de la fenêtre active et de la taille de l'écran est disponible en lecture seule. L'inspection des contrôles UI Automation est disponible avec la dépendance optionnelle `requirements-windows.txt`. Elle renvoie les noms, types, identifiants et rectangles des contrôles visibles. L'agent peut ensuite proposer un clic sur un contrôle exact ou renseigner un champ Edit exact. Les coordonnées ne doivent jamais être devinées. Cette version ne réalise pas encore de capture d'écran ni de compréhension visuelle des contenus qui ne sont pas exposés par UI Automation.
 
 Les modifications de fichiers restent soumises au mécanisme séparé de diff, sauvegarde et approbation.
 
@@ -34,10 +34,20 @@ Les modifications de fichiers restent soumises au mécanisme séparé de diff, s
 - Aucune commande shell libre n'est exposée au modèle.
 - Aucun programme arbitraire ne peut être lancé par l'agent.
 - Les installations winget et les tests peuvent exécuter du code tiers ou du code du projet : vérifier la source avant d'approuver.
-- Les interactions souris/clavier sont élémentaires ; elles ne constituent pas encore une automatisation visuelle générale. Il n'y a pas encore de capture d'écran ni de reconnaissance des contrôles UI.
+- L'automatisation UIA dépend de pywinauto et ne fonctionne que sur les contrôles exposés par Windows UI Automation. Les canvas, jeux, applications distantes et contenus graphiques peuvent rester invisibles.
 - La suppression de fichiers et la gestion des privilèges administrateur ne sont pas implémentées.
 - Les plans ne doivent jamais être considérés comme une autorisation permanente.
 - Le serveur doit rester lié à `127.0.0.1` et ne pas être exposé sur le réseau.
+
+## Dépendance Windows facultative
+
+Dans le terminal du projet, après avoir activé l'environnement virtuel existant :
+
+```bat
+python -m pip install -r requirements-windows.txt
+```
+
+Cette installation ajoute pywinauto et ses dépendances. Elle n'est pas nécessaire pour le chat, les actions de fichiers ou les autres fonctions de base.
 
 ## API
 
