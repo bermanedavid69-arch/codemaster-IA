@@ -89,6 +89,34 @@ class WindowsApprovalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             windows_agent.prepare_action("open_url", {"url": "file:///C:/Windows/win.ini"})
 
+    def test_move_file_requires_approval_and_never_overwrites(self):
+        source = self.root / "source.txt"
+        destination = self.root / "folder"
+        destination.mkdir()
+        source.write_text("content", encoding="utf-8")
+        plan = windows_agent.prepare_action(
+            "move_file", {"source": "source.txt", "destination": "folder/source.txt"}
+        )
+        self.assertTrue(source.exists())
+        result = windows_agent.approve_action(plan["confirmation_token"])
+        self.assertEqual(result["status"], "completed")
+        self.assertFalse(source.exists())
+        self.assertEqual((destination / "source.txt").read_text(encoding="utf-8"), "content")
+
+    def test_rename_file_stays_in_same_directory(self):
+        source = self.root / "before.txt"
+        source.write_text("content", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "même dossier"):
+            windows_agent.prepare_action(
+                "rename_file", {"source": "before.txt", "destination": "nested/after.txt"}
+            )
+
+    def test_open_file_rejects_executable_extensions(self):
+        executable = self.root / "danger.exe"
+        executable.write_bytes(b"not really an executable")
+        with self.assertRaisesRegex(ValueError, "documents et images"):
+            windows_agent.prepare_action("open_file", {"path": "danger.exe"})
+
 
 if __name__ == "__main__":
     unittest.main()
