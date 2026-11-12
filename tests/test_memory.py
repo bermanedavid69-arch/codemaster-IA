@@ -28,6 +28,13 @@ class RelevantMemoryTests(unittest.TestCase):
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0]["memory_key"], "CodeMaster")
 
+    def test_memories_can_be_searched_and_updated(self):
+        item = memory.add_memory(None, "project", "CodeMaster", "Use Qwen for local chat")
+        results = memory.search_memories("Qwen local")
+        self.assertEqual(results[0]["id"], item["id"])
+        self.assertTrue(memory.update_memory(item["id"], "preference", "model", "Use Qwen 2.5 1.5B"))
+        self.assertEqual(memory.search_memories("1.5B")[0]["memory_key"], "model")
+
     def test_project_context_includes_global_and_project_memories(self):
         project = memory.create_project("Demo", "", "")
         memory.add_memory(None, "global", "language", "French")
