@@ -16,6 +16,8 @@ from security import WorkspaceAccessError, resolve_workspace_path
 from permissions import describe_policy
 from audit import log_event, recent_events
 from actions import ActionError, initialize_actions, preview_write, apply_write, rollback_write
+from tasks import initialize_tasks, create_task, list_tasks, get_task, update_step
+from command_runner import initialize_commands, preview_command, execute_approved
 
 app = FastAPI(
     title="CodeMaster AI Engine",
@@ -57,6 +59,32 @@ class ActionApplyRequest(BaseModel):
     confirmation_token: str = Field(min_length=20, max_length=200)
 
 
+class TaskRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=160)
+    goal: str = Field(min_length=1, max_length=3000)
+    steps: list[str] = Field(min_length=1, max_length=30)
+
+
+class TaskStepRequest(BaseModel):
+    status: str
+    result: str = Field(default="", max_length=4000)
+
+
+class CommandPreviewRequest(BaseModel):
+    command: str
+    package_name: str = Field(default="", max_length=100)
+
+
+class CommandApplyRequest(BaseModel):
+    confirmation_token: str = Field(min_length=20, max_length=200)
+
+
+class ImprovementRequest(BaseModel):
+    path: str = Field(min_length=1, max_length=500)
+    rationale: str = Field(min_length=1, max_length=2000)
+    content: str = Field(max_length=200000)
+
+
 class MemoryRequest(BaseModel):
     project_id: str | None = None
     category: str = Field(min_length=1, max_length=50)
@@ -69,6 +97,8 @@ class MemoryRequest(BaseModel):
 def startup() -> None:
     initialize()
     initialize_actions()
+    initialize_tasks()
+    initialize_commands()
 
 
 @app.get("/", include_in_schema=False)
@@ -173,6 +203,77 @@ def action_rollback(action_id: str) -> dict:
         return result
     except (ActionError, WorkspaceAccessError, FileNotFoundError, OSError) as exc:
         log_event("action.rollback", {"action_id": action_id, "reason": str(exc)}, "denied")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+
+@app.get("/tasks")
+def tasks_list() -> dict:
+    return {"tasks": list_tasks()}
+
+
+@app.post("/tasks")
+def tasks_create(request: TaskRequest) -> dict:
+    try:
+        task = create_task(request.title, request.goal, request.steps)
+        log_event("task.create", {"task_id": task["id"], "steps": len(task["steps"])})
+        return task
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/tasks/{task_id}")
+def task_detail(task_id: str) -> dict:
+    try:
+        return get_task(task_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.patch("/tasks/{task_id}/steps/{step_order}")
+def task_step_update(task_id: str, step_order: int, request: TaskStepRequest) -> dict:
+    try:
+        task = update_step(task_id, step_order, request.status, request.result)
+        log_event("task.step", {"task_id": task_id, "step": step_order, "status": request.status})
+        return task
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/commands/preview")
+def command_preview(request: CommandPreviewRequest) -> dict:
+    try:
+        result = preview_command(request.command, request.package_name)
+        log_event("command.preview", {"plan_id": result["plan_id"], "command": request.command})
+        return result
+    except ValueError as exc:
+        log_event("command.preview", {"command": request.command, "reason": str(exc)}, "denied")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/commands/execute")
+def command_execute(request: CommandApplyRequest) -> dict:
+    try:
+        result = execute_approved(request.confirmation_token)
+        log_event("command.execute", {"command": result["command"], "status": result["status"]})
+        return result
+    except (ValueError, RuntimeError, OSError) as exc:
+        log_event("command.execute", {"reason": str(exc)}, "denied")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/improvements/preview")
+def improvement_preview(request: ImprovementRequest) -> dict:
+    try:
+        result = preview_write(request.path, request.content)
+        result["rationale"] = request.rationale
+        result["supervised_self_improvement"] = True
+        log_event("improvement.preview", {
+            "action_id": result["action_id"], "path": request.path,
+            "rationale": request.rationale[:300]
+        })
+        return result
+    except (ActionError, WorkspaceAccessError, FileNotFoundError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
