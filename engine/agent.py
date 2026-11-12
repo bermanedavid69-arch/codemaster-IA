@@ -4,6 +4,7 @@ from urllib.request import Request, urlopen
 
 from actions import preview_write
 from config import OLLAMA_MODEL, OLLAMA_URL
+from diagnostics import run_diagnostic
 from prompts import SYSTEM_PROMPT
 from provider import ModelUnavailable
 from workspace import list_workspace, read_workspace_file, search_workspace
@@ -64,6 +65,25 @@ TOOLS = [
             }
         }
     }
+    ,
+    {
+        "type": "function",
+        "function": {
+            "name": "run_diagnostic",
+            "description": "Lancer une vérification système prédéfinie, sans commande libre ni modification du système.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "diagnostic": {
+                        "type": "string",
+                        "enum": ["python_version", "ollama_models", "git_status"]
+                    },
+                    "path": {"type": "string", "description": "Pour git_status uniquement : dossier relatif dans le workspace."}
+                },
+                "required": ["diagnostic"]
+            }
+        }
+    }
 ]
 
 
@@ -87,6 +107,8 @@ def _dispatch(name: str, arguments: dict) -> dict:
         )
         result["matches"] = result["matches"][:30]
         return result
+    if name == "run_diagnostic":
+        return run_diagnostic(str(arguments.get("diagnostic", "")), str(arguments.get("path", "")))
     if name == "preview_file_write":
         result = preview_write(
             str(arguments.get("path", "")),
