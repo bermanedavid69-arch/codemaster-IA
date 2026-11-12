@@ -23,7 +23,9 @@ def model_status() -> dict:
         with urlopen(request, timeout=4) as response:
             data = json.loads(response.read().decode("utf-8"))
         installed = [item.get("name", "") for item in data.get("models", [])]
-        exact_or_tagged = any(name == OLLAMA_MODEL or name.split(":")[0] == OLLAMA_MODEL.split(":")[0] for name in installed)
+        installed_lower = {name.lower() for name in installed}
+        wanted = OLLAMA_MODEL.lower()
+        exact_or_tagged = wanted in installed_lower or (":" not in wanted and f"{wanted}:latest" in installed_lower)
         return {
             "configured": True,
             "connected": True,
@@ -68,5 +70,5 @@ def generate_reply(messages: list[dict[str, str]]) -> str:
         if not content:
             raise ValueError("Le modèle a renvoyé une réponse vide.")
         return content
-    except (URLError, HTTPError, TimeoutError, KeyError, ValueError) as exc:
+    except (URLError, HTTPError, TimeoutError, KeyError, ValueError, AttributeError) as exc:
         raise ModelUnavailable(f"Le modèle local n'est pas disponible : {exc}") from exc
