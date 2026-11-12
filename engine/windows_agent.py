@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from uuid import uuid4
 
-from config import DB_PATH, WORKSPACE_DIR
+from config import DB_PATH, ROOT_DIR, WORKSPACE_DIR
 from security import resolve_workspace_path
 
 TOKEN_TTL_MINUTES = 5
@@ -243,10 +243,13 @@ def _validate(action_type, arguments):
         return {"package_id": package_id}, f"Installer le paquet Windows « {package_id} » avec winget. L'installateur pourra modifier Windows.", "sensitive"
 
     if action_type == "run_workspace_tests":
-        tests_dir = WORKSPACE_DIR / "tests"
-        if not tests_dir.is_dir():
-            raise ValueError("Aucun dossier tests/ dans le workspace.")
-        return {}, "Exécuter les tests Python du workspace avec l'interpréteur CodeMaster.", "sensitive"
+        if (WORKSPACE_DIR / "tests").is_dir():
+            location = "workspace"
+        elif (ROOT_DIR / "tests").is_dir():
+            location = "application"
+        else:
+            raise ValueError("Aucun dossier tests/ disponible dans le workspace ou l'application.")
+        return {"location": location}, "Exécuter les tests Python du " + ("workspace" if location == "workspace" else "projet CodeMaster") + " avec l'interpréteur local.", "sensitive"
 
     raise ValueError("Type d'action Windows non autorisé.")
 
@@ -386,9 +389,10 @@ def _execute(action_type, arguments):
                 "return_code": result.returncode, "output": output}
 
     if action_type == "run_workspace_tests":
+        cwd = WORKSPACE_DIR if arguments.get("location") == "workspace" else ROOT_DIR
         result = subprocess.run(
             [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
-            cwd=str(WORKSPACE_DIR), capture_output=True, text=True,
+            cwd=str(cwd), capture_output=True, text=True,
             encoding="utf-8", errors="replace", timeout=180, shell=False, check=False
         )
         output = (result.stdout + result.stderr).strip()[:12000]
