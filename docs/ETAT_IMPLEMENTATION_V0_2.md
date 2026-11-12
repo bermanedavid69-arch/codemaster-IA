@@ -26,6 +26,7 @@ Cette version ajoute les premières actions supervisées et une sélection autom
 
 ## Routes API ajoutées ou disponibles
 
+- `GET /` — interface web locale.
 - `GET /health`
 - `GET /model/status`
 - `GET /security/policy`
@@ -43,11 +44,11 @@ Cette version ajoute les premières actions supervisées et une sélection autom
 - `GET /audit`
 - `POST /chat`
 
-La documentation interactive FastAPI est disponible sur `/docs` lorsque le serveur est lancé.
+L'interface utilisateur est disponible sur `/`. La documentation interactive FastAPI est disponible sur `/docs` lorsque le serveur est lancé.
 
 ## Limites explicites
 
-Le modèle peut appeler automatiquement les outils de lecture et préparer des modifications de fichiers texte. L'application des changements reste séparée et exige le jeton de confirmation. L'interface graphique existante n'a pas encore été reliée à ces routes. L'exécution de commandes, l'installation de logiciels, le contrôle de la souris ou du clavier, la navigation Web, la voix et l'auto-amélioration restent à développer.
+Le modèle peut appeler automatiquement les outils de lecture et préparer des modifications de fichiers texte. L'application des changements reste séparée et exige le jeton de confirmation. Une interface web locale légère est maintenant fournie à `/`. Si l'utilisateur possède une autre interface de bureau séparée, son code source reste nécessaire pour la connecter sans la remplacer. L'exécution de commandes, l'installation de logiciels, le contrôle de la souris ou du clavier, la navigation Web, la voix et l'auto-amélioration restent à développer.
 
 La mémoire est injectée par correspondance lexicale simple. Une mémoire sémantique plus robuste, les résumés automatiques et la gestion des préférences restent à développer. Les actions de création/modification sont limitées au workspace, aux extensions texte autorisées et à des dossiers parents déjà existants.
 
