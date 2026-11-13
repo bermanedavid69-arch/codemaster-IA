@@ -34,7 +34,7 @@ SOURCE_FILES = (
     "cybersecurity_hacking_series_10_1000_part1.jsonl",
     "cybersecurity_hacking_series_10_1000_part2.jsonl",
 )
-SHARD_SIZE = 450
+SHARD_SIZE = 500
 OUTPUT_PREFIX = "merged_training"
 
 
