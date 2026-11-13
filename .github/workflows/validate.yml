@@ -73,5 +73,5 @@ jobs:
       - name: Run Windows desktop tests
         working-directory: desktop
         run: python -m unittest discover -s . -p "test_*.py" -v
-      - name: Smoke-test Tkinter runtime
-        run: python -c "import tkinter as tk; root=tk.Tk(); root.withdraw(); root.update_idletasks(); root.destroy()"
+      - name: Smoke-test complete Windows application UI
+        run: python -c "import sys; sys.path.insert(0, 'desktop'); from app import CodeMasterWindow; window = CodeMasterWindow(); window.update_idletasks(); tabs = [window.tabs.tab(tab, 'text') for tab in window.tabs.tabs()]; assert 'Apprentissage' in tabs; assert 'Conversation' in tabs; window.destroy()"
