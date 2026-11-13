@@ -41,6 +41,7 @@ La programmation, le développement logiciel et les autres domaines constituent 
 - [Moteur de tâches et outils](docs/MOTEUR_TACHES_ET_OUTILS.md)
 - [Auto-amélioration contrôlée](docs/AUTO_AMELIORATION_CONTROLEE.md)
 - [Modèle spécialisé CodeMaster 1B et pipeline d'entraînement](docs/MODELE_PERSONNALISE.md)
+- [Spécialité cybersécurité CodeMaster](docs/CYBERSECURITE_CODEMASTER.md)
 
 ## État du projet
 
