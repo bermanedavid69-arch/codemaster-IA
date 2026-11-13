@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [improve/conversation-core]
   push:
-    branches: [improve/conversation-core, feature/codemaster-custom-model]
+    branches: [improve/conversation-core, feature/codemaster-custom-model, feature/autonomous-learning-engine]
 
 jobs:
   validate:
