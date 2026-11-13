@@ -26,7 +26,7 @@ OUTPUT_PREFIX = "merged_training"
 
 
 def normalize_prompt(value: str) -> str:
-    return re.sub(r"\\s+", " ", value).strip().casefold()
+    return re.sub(r"\s+", " ", value).strip().casefold()
 
 
 def merge() -> dict:
@@ -64,9 +64,9 @@ def merge() -> dict:
     for index in range(0, len(merged), SHARD_SIZE):
         shard_number = index // SHARD_SIZE + 1
         output = DATA_DIR / f"{OUTPUT_PREFIX}_{shard_number:02d}.jsonl"
-        with output.open("w", encoding="utf-8", newline="\\n") as handle:
+        with output.open("w", encoding="utf-8", newline="\n") as handle:
             for item in merged[index:index + SHARD_SIZE]:
-                handle.write(json.dumps(item, ensure_ascii=False) + "\\n")
+                handle.write(json.dumps(item, ensure_ascii=False) + "\n")
         shard_paths.append({"file": output.name, "examples": len(merged[index:index + SHARD_SIZE])})
 
     result = {
