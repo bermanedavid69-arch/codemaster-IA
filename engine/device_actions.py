@@ -14,7 +14,7 @@ _UNLOCK_REQUEST = re.compile(
 )
 _YES = {
     "oui", "oui vas-y", "vas-y", "d accord", "daccord", "je confirme",
-    "confirme", "ok", "okay", "yes", "go", "fais le", "fais-le",
+    "confirme", "oui je confirme", "oui fais le", "oui fais-le", "oui maintenant",\n    "ok", "okay", "yes", "go", "fais le", "fais-le",
 }
 _NO = {"non", "annule", "annuler", "pas maintenant", "stop", "no"}
 BRIDGE_COMPONENT = "com.codemaster.bridge/.MainActivity"
