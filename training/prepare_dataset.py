@@ -48,7 +48,11 @@ def validate_file(path: Path) -> int:
 
 
 def main() -> None:
-    merge()
+    source_paths = [DATA_DIR / name for name in ("train_1000.jsonl", "cybersecurity.jsonl", "cybersecurity_cases.jsonl", "cybersecurity_osint_1000.jsonl")]
+    if all(path.is_file() for path in source_paths):
+        merge()
+    elif not (DATA_DIR / "merged_training.jsonl").is_file():
+        raise FileNotFoundError("Sources et corpus fusionné absents : impossible de préparer l'entraînement.")
     training_count = validate_file(DATA_DIR / "merged_training.jsonl")
     eval_count = validate_file(DATA_DIR / "eval.jsonl")
     print(f"OK — merged_training.jsonl: {training_count} conversations valides")
