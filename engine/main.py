@@ -5,7 +5,7 @@ from config import HOST, PORT
 from memory import initialize, save_message, get_history
 from conversation import build_messages
 from provider import generate_reply, provider_health, ModelUnavailable
-from learning import (
+from cybersecurity import CYBERSECURITY_SYSTEM_PROMPT, ROADMAP, cybersecurity_profile, analyze_security_log\nfrom learning import (
     initialize_learning, start_background_learning, get_config, set_config,
     run_research, retrieve_knowledge, build_knowledge_context,
     owner_policy_prompt, DEFAULT_SETTINGS, DEFAULT_OWNER_POLICY,
@@ -122,6 +122,25 @@ def update_owner_policy(policy: OwnerPolicy):
         raise HTTPException(status_code=400, detail="Le mode de discussion doit rester 'open'; utilise la liste des sujets interdits pour tes choix.")
     set_config("owner_policy", value)
     return {"saved": True, "policy": value}
+
+
+@app.get("/cybersecurity/profile")
+def cybersecurity_info():
+    return cybersecurity_profile()
+
+
+@app.get("/cybersecurity/roadmap")
+def cybersecurity_roadmap():
+    return {"roadmap": ROADMAP}
+
+
+class LogAnalysisRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=500000)
+
+
+@app.post("/cybersecurity/analyze-log")
+def cybersecurity_log_analysis(request: LogAnalysisRequest):
+    return analyze_security_log(request.content)
 
 
 @app.post("/chat", response_model=ChatResponse)
