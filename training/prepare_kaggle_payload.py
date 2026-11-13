@@ -40,7 +40,7 @@ def prepare(username: str, output: Path) -> Path:
         ),
     }
     (output / "dataset-metadata.json").write_text(
-        json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     print(f"Dataset privé préparé : {output}")
