@@ -24,7 +24,7 @@ TRAIN_FILES = [DATA_DIR / "train_1000.jsonl", DATA_DIR / "cybersecurity.jsonl", 
 OUTPUT_DIR = Path(os.getenv("CODEMASTER_OUTPUT_DIR", str(ROOT / "outputs" / "codemaster-lora")))
 BASE_MODEL = os.getenv("CODEMASTER_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
 MAX_LENGTH = 1024
-MIN_TRAIN_EXAMPLES = 1000
+MIN_TRAIN_EXAMPLES = 200
 MAX_RUNTIME_SECONDS = min(10800, max(60, int(os.getenv("CODEMASTER_MAX_TRAINING_SECONDS", "10800"))))
 
 
