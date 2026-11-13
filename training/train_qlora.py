@@ -21,8 +21,8 @@ from transformers import (
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 TRAIN_FILES = [DATA_DIR / "train_1000.jsonl", DATA_DIR / "cybersecurity.jsonl", DATA_DIR / "cybersecurity_cases.jsonl"]
-OUTPUT_DIR = ROOT / "outputs" / "codemaster-lora"
-BASE_MODEL = "mylesgoose/Llama-3.2-1B-Instruct-abliterated"
+OUTPUT_DIR = Path(os.getenv("CODEMASTER_OUTPUT_DIR", str(ROOT / "outputs" / "codemaster-lora")))
+BASE_MODEL = os.getenv("CODEMASTER_BASE_MODEL", "mylesgoose/Llama-3.2-1B-Instruct-abliterated")
 MAX_LENGTH = 1024
 MIN_TRAIN_EXAMPLES = 1000
 MAX_RUNTIME_SECONDS = min(10800, max(60, int(os.getenv("CODEMASTER_MAX_TRAINING_SECONDS", "10800"))))
@@ -56,6 +56,8 @@ def find_latest_checkpoint() -> str | None:
 
 
 def load_conversations() -> list[dict]:
+    from check_dataset_quality import validate_quality
+    validate_quality(DATA_DIR)
     rows = []
     for train_file in TRAIN_FILES:
         if not train_file.exists():
