@@ -27,7 +27,7 @@ def prepare(username: str, output: Path) -> Path:
     data_dir.mkdir(parents=True)
     shutil.copy2(ROOT / "data" / "eval.jsonl", data_dir / "eval.jsonl")
     # Sources nécessaires à la reconstruction déterministe du corpus sur Kaggle.
-    for source_name in ("train.jsonl", "deep_dark_web_navigation_enriched_100.jsonl", "corpus_manifest.json"):
+    for source_name in ("train.jsonl", "deep_dark_web_navigation_enriched_100.jsonl", "corpus_manifest.json", "cybersecurity_hacking_series_01_1000_part1.jsonl", "cybersecurity_hacking_series_01_1000_part2.jsonl", "cybersecurity_hacking_series_02_1000_part1.jsonl", "cybersecurity_hacking_series_02_1000_part2.jsonl", "cybersecurity_hacking_series_03_1000_part1.jsonl", "cybersecurity_hacking_series_03_1000_part2.jsonl", "cybersecurity_hacking_series_04_1000_part1.jsonl", "cybersecurity_hacking_series_04_1000_part2.jsonl", "cybersecurity_hacking_series_05_1000_part1.jsonl", "cybersecurity_hacking_series_05_1000_part2.jsonl", "cybersecurity_hacking_series_06_1000_part1.jsonl", "cybersecurity_hacking_series_06_1000_part2.jsonl", "cybersecurity_hacking_series_07_1000_part1.jsonl", "cybersecurity_hacking_series_07_1000_part2.jsonl", "cybersecurity_hacking_series_08_1000_part1.jsonl", "cybersecurity_hacking_series_08_1000_part2.jsonl", "cybersecurity_hacking_series_09_1000_part1.jsonl", "cybersecurity_hacking_series_09_1000_part2.jsonl", "cybersecurity_hacking_series_10_1000_part1.jsonl", "cybersecurity_hacking_series_10_1000_part2.jsonl"):
         shutil.copy2(ROOT / "data" / source_name, data_dir / source_name)
     for shard in sorted((ROOT / "data").glob("merged_training_*.jsonl")):
         shutil.copy2(shard, data_dir / shard.name)
