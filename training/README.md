@@ -18,7 +18,8 @@ Cette base est une variante dont les refus automatiques ont été réduits. Cela
 
 Le format est JSONL : un objet JSON par ligne, avec une liste `messages` utilisant les rôles `user` et `assistant`.
 
-- `data/train_1000.jsonl` : 1 000 exemples de conversation courante.\n- `data/cybersecurity.jsonl` : questions/réponses de cybersécurité pour donner une priorité technique au domaine.
+- `data/train_1000.jsonl` : 1 000 exemples de conversation courante.
+- `data/cybersecurity.jsonl` : questions/réponses de cybersécurité pour donner une priorité technique au domaine.
 - `data/eval.jsonl` : questions de contrôle qui ne doivent pas être utilisées pour l'entraînement.
 
 Les exemples enseignent à CodeMaster son identité, un dialogue français/anglais, la distinction entre discussion théorique et action réelle, et une réponse nuancée aux sujets sensibles. Ils ne doivent pas enseigner l'exécution d'actes nuisibles ou non autorisés.
@@ -37,7 +38,9 @@ python training/train_qlora.py
 
 Le validateur et le script QLoRA chargent les trois corpus d'entraînement (conversation générale, cybersécurité et études de cas). Le jeu eval reste séparé. Le script vérifie la présence d'un GPU CUDA et s'arrête proprement si aucun GPU n'est disponible. Les paramètres sont volontairement prudents : séquence 1024, batch 1, accumulation 8, gradient checkpointing.
 
-Chaque session d'entraînement est plafonnée à 3 heures (10 800 secondes maximum), sauvegarde un checkpoint toutes les 25 étapes et peut reprendre depuis le dernier checkpoint trouvé. La limite protège la durée d'une session, elle ne planifie pas à elle seule les prochaines journées. Ne pas lancer l'entraînement sur le PC Windows 4 Go.\n\nVoir `training/CLOUD_GPU_AUTOMATION.md` pour la cible gratuite de 3 h/jour et les limites actuelles des fournisseurs.
+Chaque session d'entraînement est plafonnée à 3 heures (10 800 secondes maximum), sauvegarde un checkpoint toutes les 25 étapes et peut reprendre depuis le dernier checkpoint trouvé. La limite protège la durée d'une session, elle ne planifie pas à elle seule les prochaines journées. Ne pas lancer l'entraînement sur le PC Windows 4 Go.
+
+Voir `training/CLOUD_GPU_AUTOMATION.md` pour la cible gratuite de 3 h/jour et les limites actuelles des fournisseurs.
 
 ## 4. Après l'entraînement
 
