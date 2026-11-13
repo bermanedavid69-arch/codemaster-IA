@@ -8,17 +8,18 @@ from pathlib import Path
 from check_dataset_quality import validate_quality
 
 ROOT = Path(__file__).resolve().parent
-DATA_FILES = ("train_1000.jsonl", "cybersecurity.jsonl", "cybersecurity_cases.jsonl", "eval.jsonl")
+DATA_FILES = ("merged_training.jsonl", "eval.jsonl")
 TRAINING_FILES = (
     "train_qlora.py",
     "merge_adapter.py",
     "prepare_dataset.py",
     "check_dataset_quality.py",
+    "merge_training_data.py",
 )
 
 
 def prepare(username: str, output: Path) -> Path:
-    if not username or "/" in username or "\\" in username:
+    if not username or "/" in username or "\\\\" in username:
         raise ValueError("Nom d'utilisateur Kaggle invalide.")
     validate_quality(ROOT / "data")
     if output.exists():
@@ -40,7 +41,7 @@ def prepare(username: str, output: Path) -> Path:
         ),
     }
     (output / "dataset-metadata.json").write_text(
-        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n",
+        json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n",
         encoding="utf-8",
     )
     print(f"Dataset privé préparé : {output}")
