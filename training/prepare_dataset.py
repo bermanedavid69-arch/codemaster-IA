@@ -47,7 +47,7 @@ def validate_file(path: Path) -> int:
 
 def main() -> None:
     training_total = 0
-    for filename in ("train_1000.jsonl", "cybersecurity.jsonl"):
+    for filename in ("train_1000.jsonl", "cybersecurity.jsonl", "cybersecurity_cases.jsonl"):
         count = validate_file(DATA_DIR / filename)
         training_total += count
         print(f"OK — {filename}: {count} conversations valides")
