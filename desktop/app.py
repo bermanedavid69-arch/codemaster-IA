@@ -168,6 +168,12 @@ class CodeMasterWindow(tk.Tk):
         controls.pack(fill="x", pady=(8, 0))
         ttk.Button(controls, text="Actualiser les apprentissages",
                    command=self.refresh_learning).pack(side="left")
+        answer_line = ttk.Frame(self.learning_tab)
+        answer_line.pack(fill="x", pady=(10, 0))
+        ttk.Label(answer_line, text="Réponses au test (indices 0 à 3, séparés par des virgules) :").pack(side="left")
+        self.learning_answers = ttk.Entry(answer_line)
+        self.learning_answers.pack(side="left", fill="x", expand=True, padx=8)
+        ttk.Button(answer_line, text="Valider le test", command=self.submit_learning_attempt).pack(side="left")
         self.learning_result = self._output_box(self.learning_tab)
         self.learning_result.pack(fill="both", expand=True, pady=(12, 0))
 
@@ -196,11 +202,35 @@ class CodeMasterWindow(tk.Tk):
                 self._set_output(self.learning_result, error)
                 return
             self._set_output(self.learning_result, result)
-            if result.get("status") in {"queued", "researching", "synthesizing", "generating_course"}:
+            if result.get("status") in {"queued", "researching", "synthesizing", "generating_course", "generating_assessment"}:
                 self.after(3500, self.refresh_current_study)
         path = "/learning/studies/" + study_id
         self._run_async("Suivi de l'apprentissage…",
                         lambda: self.client.request(path, timeout=15), done)
+
+    def submit_learning_attempt(self):
+        study_id = getattr(self, "current_study_id", None)
+        if not study_id:
+            messagebox.showwarning("Aucune étude", "Lance ou sélectionne d'abord une étude.")
+            return
+        try:
+            answers = [int(value.strip()) for value in self.learning_answers.get().split(",") if value.strip()]
+        except ValueError:
+            messagebox.showerror("Réponses invalides", "Utilise des indices numériques séparés par des virgules.")
+            return
+        if not answers:
+            messagebox.showwarning("Réponses manquantes", "Saisis les indices de tes réponses.")
+            return
+        def done(result, error):
+            if error:
+                self._set_output(self.learning_result, error)
+                return
+            self._set_output(self.learning_result, result)
+            self.learning_answers.delete(0, "end")
+            self.refresh_current_study()
+        self._run_async("Correction de l'évaluation…",
+                        lambda: self.client.request("/learning/studies/" + study_id + "/attempt",
+                                                    {"answers": answers}, timeout=30), done)
 
     def refresh_learning(self):
         def done(result, error):
