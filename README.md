@@ -1,10 +1,10 @@
 # CodeMaster AI
 
-**Assistant intelligent de développement informatique, conversationnel et évolutif.**
+**Assistant conversationnel généraliste spécialisé en cybersécurité.**
 
-CodeMaster AI a pour objectif d'aider à concevoir, comprendre, développer, tester, corriger et maintenir des projets logiciels.
+CodeMaster AI place la conversation naturelle et la cybersécurité au cœur de son architecture. Il accompagne l'apprentissage, l'analyse défensive, les audits autorisés, la réponse à incident et la sécurisation des systèmes, applications et réseaux.
 
-Il est pensé comme un partenaire technique généraliste, capable d'accompagner notamment le développement Android, web, Python, les bases de données, les API et les projets d'intelligence artificielle.
+La programmation, le développement logiciel et les autres domaines constituent des capacités complémentaires qui viendront après ces deux priorités.
 
 ## Objectifs
 
@@ -40,6 +40,8 @@ Il est pensé comme un partenaire technique généraliste, capable d'accompagner
 - [Mémoire et contexte](docs/MEMOIRE_ET_CONTEXTE.md)
 - [Moteur de tâches et outils](docs/MOTEUR_TACHES_ET_OUTILS.md)
 - [Auto-amélioration contrôlée](docs/AUTO_AMELIORATION_CONTROLEE.md)
+- [Modèle spécialisé CodeMaster 1B et pipeline d'entraînement](docs/MODELE_PERSONNALISE.md)
+- [Spécialité cybersécurité CodeMaster](docs/CYBERSECURITE_CODEMASTER.md)\n- [Contrat d'intégration de la fenêtre Windows](docs/INTERFACE_GRAPHIQUE_API.md)\n- [Plan d'entraînement GPU gratuit](training/CLOUD_GPU_AUTOMATION.md)
 
 ## État du projet
 
