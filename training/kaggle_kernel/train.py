@@ -13,6 +13,7 @@ DATASET_DIR = Path("/kaggle/input/codemaster-training-data")
 OUTPUT_DIR = Path("/kaggle/working")
 ADAPTER_DIR = OUTPUT_DIR / "codemaster-lora"
 MERGED_DIR = OUTPUT_DIR / "codemaster-merged"
+MAX_TRAINING_SECONDS = 10800
 
 
 def main() -> None:
@@ -24,10 +25,16 @@ def main() -> None:
     os.environ["CODEMASTER_OUTPUT_DIR"] = str(ADAPTER_DIR)
     os.environ["CODEMASTER_ADAPTER_DIR"] = str(ADAPTER_DIR)
     os.environ["CODEMASTER_MERGED_DIR"] = str(MERGED_DIR)
-    os.environ["CODEMASTER_MAX_TRAINING_SECONDS"] = "10800"
+    os.environ["CODEMASTER_MAX_TRAINING_SECONDS"] = str(MAX_TRAINING_SECONDS)
     sys.path.insert(0, str(DATASET_DIR))
 
     print(f"GPU : {torch.cuda.get_device_name(0)}")
+    import subprocess
+    subprocess.run([
+        sys.executable, "-m", "pip", "install",
+        "transformers>=4.45,<5", "datasets>=3,<4", "peft>=0.14,<1",
+        "bitsandbytes>=0.45,<1", "accelerate>=1,<2", "sentencepiece>=0.2,<1",
+    ], check=True)
     runpy.run_path(str(DATASET_DIR / "prepare_dataset.py"), run_name="__main__")
     runpy.run_path(str(DATASET_DIR / "check_dataset_quality.py"), run_name="__main__")
     runpy.run_path(str(DATASET_DIR / "train_qlora.py"), run_name="__main__")
