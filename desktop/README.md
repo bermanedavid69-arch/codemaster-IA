@@ -21,7 +21,7 @@ Le bouton « Démarrer le moteur » lance l'API locale si elle ne répond pas d�
 
 - **Conversation** : dialogue avec conservation du `conversation_id` pendant la session.
 - **Expertise cyber** : recherche dans le corpus de cas et lecture du profil du moteur.
-- **Entraînement GPU** : lecture de l'état et réglage de la cible de 1 à 3 heures par jour. Cette interface n'invente pas de lancement distant : Kaggle/Colab restent en mode vérification, aucun job GPU n'est démarré automatiquement.
+- **Entraînement GPU** : lecture de l'état et réglage de la cible de 1 à 3 heures par jour. Le lancement réel se fait manuellement dans GitHub Actions via le workflow privé Kaggle ; voir `training/CLOUD_GPU_AUTOMATION.md`.
 - **Diagnostic Windows** : diagnostic local en lecture seule via l'API.
 
 ## Limites honnêtes
