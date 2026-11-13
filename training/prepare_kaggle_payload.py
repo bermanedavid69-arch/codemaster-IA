@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+from pathlib import Path
+
+from check_dataset_quality import validate_quality
+
+ROOT = Path(__file__).resolve().parent
+DATA_FILES = ("train_1000.jsonl", "cybersecurity.jsonl", "cybersecurity_cases.jsonl", "eval.jsonl")
+TRAINING_FILES = (
+    "train_qlora.py",
+    "merge_adapter.py",
+    "prepare_dataset.py",
+    "check_dataset_quality.py",
+)
+
+
+def prepare(username: str, output: Path) -> Path:
+    if not username or "/" in username or "\\" in username:
+        raise ValueError("Nom d'utilisateur Kaggle invalide.")
+    validate_quality(ROOT / "data")
+    if output.exists():
+        shutil.rmtree(output)
+    data_dir = output / "data"
+    data_dir.mkdir(parents=True)
+    for filename in DATA_FILES:
+        shutil.copy2(ROOT / "data" / filename, data_dir / filename)
+    for filename in TRAINING_FILES:
+        shutil.copy2(ROOT / filename, output / filename)
+
+    metadata = {
+        "title": "CodeMaster Private Training Data",
+        "id": f"{username}/codemaster-training-data",
+        "licenses": [{"name": "other"}],
+        "description": (
+            "Private training corpus and training scripts owned by the CodeMaster project owner. "
+            "All rights reserved. Private use only; do not redistribute."
+        ),
+    }
+    (output / "dataset-metadata.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(f"Dataset privé préparé : {output}")
+    return output
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--username", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    prepare(args.username, args.output)
