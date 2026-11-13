@@ -11,7 +11,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 CASE_FILE = ROOT_DIR / "training" / "data" / "cybersecurity_cases.jsonl"
 MODEL_NAME = os.getenv(
     "CODEMASTER_EMBEDDING_MODEL",
-    "intfloat/multilingual-e5-small",
+    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
 )
 TOKEN_RE = re.compile(r"[a-z0-9À-ÿ_+-]{3,}", re.IGNORECASE)
 STOP_WORDS = {
@@ -108,7 +108,7 @@ def _load_semantic_index(cases: list[dict]) -> bool:
         try:
             from fastembed import TextEmbedding
             _MODEL = TextEmbedding(model_name=MODEL_NAME)
-            texts = ["passage: " + case["search_text"] for case in cases]
+            texts = [case["search_text"] for case in cases]
             _VECTORS = [vector.tolist() for vector in _MODEL.embed(texts)]
             return True
         except Exception as exc:
@@ -138,7 +138,7 @@ def search_cases(query: str, limit: int = 3) -> list[dict]:
 
     if semantic_available and _MODEL is not None and _VECTORS is not None:
         try:
-            query_vector = next(_MODEL.query_embed(["query: " + query])).tolist()
+            query_vector = next(_MODEL.embed([query])).tolist()
             semantic_scores = [
                 max(-1.0, min(1.0, _cosine(query_vector, vector)))
                 for vector in _VECTORS
@@ -149,7 +149,7 @@ def search_cases(query: str, limit: int = 3) -> list[dict]:
                 0.78 * semantic_scores[index] + 0.22 * lexical[index]
                 for index in range(len(cases))
             ]
-            method = "hybrid_semantic_e5_multilingual_plus_lexical"
+            method = "hybrid_semantic_multilingual_minilm_plus_lexical"
         except Exception as exc:
             global _SEMANTIC_ERROR
             _SEMANTIC_ERROR = f"{type(exc).__name__}: {exc}"
@@ -208,7 +208,7 @@ def expertise_profile() -> dict:
         pass
     return {
         "engine": "CodeMaster Cybersecurity Expertise",
-        "retrieval": "hybrid multilingual semantic embeddings (E5) + lexical IDF",
+        "retrieval": "hybrid multilingual MiniLM embeddings + lexical IDF",
         "semantic_model": MODEL_NAME,
         "semantic_dependency_installed": semantic_installed,
         "semantic_index_loaded": _VECTORS is not None,
