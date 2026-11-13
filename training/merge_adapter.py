@@ -1,15 +1,16 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
 
 import torch
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 ROOT = Path(__file__).resolve().parent
-BASE_MODEL = "mylesgoose/Llama-3.2-1B-Instruct-abliterated"
-ADAPTER_DIR = ROOT / "outputs" / "codemaster-lora"
-MERGED_DIR = ROOT / "outputs" / "codemaster-merged"
+BASE_MODEL = os.getenv("CODEMASTER_BASE_MODEL", "mylesgoose/Llama-3.2-1B-Instruct-abliterated")
+ADAPTER_DIR = Path(os.getenv("CODEMASTER_ADAPTER_DIR", str(ROOT / "outputs" / "codemaster-lora")))
+MERGED_DIR = Path(os.getenv("CODEMASTER_MERGED_DIR", str(ROOT / "outputs" / "codemaster-merged")))
 
 
 def main() -> None:
