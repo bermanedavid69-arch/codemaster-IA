@@ -68,7 +68,7 @@ def gpu_training_status() -> dict:
                 "credentials_configured": kaggle_credentials,
                 "ready_for_account_check": bool(kaggle_cli and kaggle_credentials),
                 "live_gpu_availability_checked": False,
-                "automatic_launch_supported_in_this_build": False,
+                "automatic_launch_supported_in_this_build": False,\n                "manual_github_actions_workflow_available": True,\n                "workflow_path": ".github/workflows/train-kaggle.yml",\n                "requires_github_repository_secrets": ["KAGGLE_USERNAME", "KAGGLE_KEY"],
             },
             {
                 "id": "google_colab",
@@ -78,7 +78,7 @@ def gpu_training_status() -> dict:
                 "note": "Le tier gratuit reste interactif et ses quotas sont dynamiques.",
             },
         ],
-        "safety": {
+        "training_pipeline": {\n            "manual_dispatch_available": True,\n            "gpu_compute_provider": "Kaggle",\n            "max_session_hours": 3,\n            "private_dataset": True,\n            "dataset_quality_gate": True,\n            "automatic_daily_schedule": False,\n            "github_actions_is_orchestrator_not_gpu_host": True,\n        },\n        "safety": {
             "paid_resources_allowed": False,
             "secrets_returned": False,
             "training_started": False,
