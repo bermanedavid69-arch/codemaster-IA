@@ -6,6 +6,7 @@ on:
       - "training/audit_corpus.py"
       - "training/test_audit_corpus.py"
       - ".github/workflows/audit-corpus.yml"
+      - "training/data/**"
   workflow_dispatch:
 
 permissions:
@@ -24,3 +25,12 @@ jobs:
       - name: Run audit utility tests
         working-directory: training
         run: python -m unittest test_audit_corpus.py -v
+      - name: Audit complete repository corpus (read-only)
+        run: python training/audit_corpus.py --data-dir training/data --output "$RUNNER_TEMP/corpus_audit_report.json"
+      - name: Upload corpus audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: codemaster-corpus-audit-report
+          path: \${{ runner.temp }}/corpus_audit_report.json
+          if-no-files-found: error
+          retention-days: 14
