@@ -27,6 +27,11 @@ jobs:
     steps:
       - name: Checkout CodeMaster
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch data source branches
+        run: git fetch origin '+refs/heads/*:refs/remotes/origin/*'
 
       - name: Check Kaggle credentials
         shell: bash
@@ -48,10 +53,13 @@ jobs:
           printf "%s" "$KAGGLE_API_TOKEN" > "$HOME/.kaggle/access_token"
           chmod 600 "$HOME/.kaggle/access_token"
 
-      - name: Validate training conversation structure
+      - name: Build non-destructive pilot corpus
+        run: python training/build_pilot_dataset.py --output-dir training/data/pilot
+
+      - name: Validate training and evaluation files
         run: python training/prepare_dataset.py
 
-      - name: Validate training corpus quality
+      - name: Validate corpus quality and leakage
         run: python training/check_dataset_quality.py
 
       - name: Prepare private Kaggle dataset payload
