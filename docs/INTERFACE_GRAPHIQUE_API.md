@@ -16,8 +16,8 @@ Conserver l'appel existant :
 ### Expertise cybersécurité
 - Au chargement du panneau : `GET /cybersecurity/expertise`.
 - Recherche manuelle ou automatique : `GET /cybersecurity/expertise/search?query=...&limit=3`.
-- Afficher le moteur, le nombre de cas, le modèle d'embeddings, l'état de chargement et le mode de repli lexical.
-- La première recherche sémantique peut télécharger le modèle d'embeddings ; afficher un état « préparation du moteur » et ne pas bloquer le fil de discussion.
+- Afficher le moteur, le nombre de cas, le modèle multilingue MiniLM, la présence de FastEmbed et le mode de repli lexical.
+- La première recherche peut télécharger le modèle d'embeddings (environ 0,22 Go) et retarder cette requête ; afficher un état « préparation du moteur ».
 
 ### Entraînement GPU
 - Charger l'état avec `GET /training/gpu/status`.
