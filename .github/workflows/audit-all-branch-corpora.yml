@@ -1,0 +1,38 @@
+name: CodeMaster all-branches corpus audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - training/canonical-dataset-2026-11-14
+    paths:
+      - "training/audit_all_branch_corpora.py"
+      - ".github/workflows/audit-all-branch-corpora.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Fetch all repository branches
+        run: git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+      - name: Compile audit script
+        run: python -m py_compile training/audit_all_branch_corpora.py
+      - name: Audit every data branch (read-only)
+        run: python training/audit_all_branch_corpora.py --output "$RUNNER_TEMP/all_branches_corpus_audit.json"
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: codemaster-all-branches-corpus-audit
+          path: \${{ runner.temp }}/all_branches_corpus_audit.json
+          if-no-files-found: error
+          retention-days: 14
