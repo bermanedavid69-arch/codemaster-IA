@@ -1,4 +1,4 @@
-name: CodeMaster corpus audit utility tests
+name: CodeMaster corpus audit and utility tests
 
 on:
   pull_request:
