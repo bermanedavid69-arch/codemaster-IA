@@ -32,7 +32,7 @@ Le workflow est manuel, pas planifié automatiquement. Il ne bascule jamais vers
 
 ## Blocage actuel : qualité des données
 
-Le corpus de démonstration actuel contient 1 000 exemples dans `train_1000.jsonl`, mais seulement 50 réponses assistant distinctes (5 %). Un entraînement sur ce corpus risquerait d'apprendre des réponses répétitives plutôt qu'un dialogue fluide.
+Le corpus de démonstration actuel contient 1 073 exemples d'entraînement et 123 réponses assistant distinctes (11,5 %). Un entraînement sur ce corpus risquerait d'apprendre des réponses répétitives plutôt qu'un dialogue fluide.
 
 Le nouveau contrôle exige au moins 20 % de réponses assistant distinctes. Le workflow s'arrêtera avant tout transfert vers Kaggle tant que le corpus ne respecte pas ce seuil. Il faut enrichir les données avec des conversations rédigées et relues, pas générer artificiellement des variantes de la même réponse.
 
@@ -41,7 +41,7 @@ Le nouveau contrôle exige au moins 20 % de réponses assistant distinctes. Le w
 - Le workflow ne peut pas vérifier la disponibilité future d'un GPU gratuit avant la soumission ; Kaggle peut placer le kernel en attente ou refuser l'accélérateur.
 - La première exécution réelle nécessite les deux secrets Kaggle et un compte disposant d'un quota GPU.
 - Les tests GitHub vérifient le code et les règles de qualité, pas l'exécution d'un entraînement réel sur Kaggle.
-- Le modèle de base reste celui configuré dans `training/train_qlora.py`. La licence de ce modèle doit être relue avant diffusion ou usage commercial.
+- Le modèle de base est `Qwen/Qwen2.5-1.5B-Instruct`, annoncé sous licence Apache 2.0. Les obligations de conservation des notices de licence restent applicables.
 - Après entraînement, le modèle fusionné est disponible comme artefact GitHub Actions pendant 14 jours. Il doit être évalué avant installation sur Windows.
 
 ## Références officielles
