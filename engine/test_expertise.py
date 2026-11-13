@@ -46,6 +46,18 @@ class ExpertiseTests(unittest.TestCase):
             results = search_cases("un utilisateur lit la facture d'un autre compte", limit=1)
         self.assertEqual(results[0]["retrieval"], "hybrid_semantic_multilingual_minilm_plus_lexical")
 
+    def test_unrelated_semantic_matches_are_filtered(self):
+        class FakeModel:
+            def embed(self, texts):
+                return iter([[1.0, 0.0]])
+
+        cases = expertise.load_cases()
+        with patch.object(expertise, "_MODEL", FakeModel()), patch.object(
+            expertise, "_VECTORS", [[0.0, 1.0] for _ in cases]
+        ), patch.object(expertise, "_SEMANTIC_ERROR", None):
+            results = search_cases("zzqv unmatched phrase", limit=3)
+        self.assertEqual(results, [])
+
 
 if __name__ == "__main__":
     unittest.main()
