@@ -36,7 +36,7 @@ class CorpusAuditTests(unittest.TestCase):
             self.assertEqual(result["files_scanned"], 2)
             self.assertEqual(result["valid_examples"], 4)
             self.assertEqual(len(result["exact_duplicate_files"]), 1)
-            self.assertEqual(len(result["duplicate_conversations"]), 2)
+            self.assertEqual(len(result["exact_duplicate_conversations"]), 2)
             self.assertFalse(result["mutated_source_files"])
 
     def test_detects_invalid_jsonl_records(self):
