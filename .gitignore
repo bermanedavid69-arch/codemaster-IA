@@ -7,6 +7,10 @@
 secrets/
 credentials/
 
+# Configuration GPU et identifiants de fournisseurs
+training/cloud_gpu.settings.json
+kaggle.json
+
 # Python
 __pycache__/
 *.py[cod]
