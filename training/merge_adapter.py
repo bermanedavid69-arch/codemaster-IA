@@ -8,7 +8,7 @@ from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 ROOT = Path(__file__).resolve().parent
-BASE_MODEL = os.getenv("CODEMASTER_BASE_MODEL", "mylesgoose/Llama-3.2-1B-Instruct-abliterated")
+BASE_MODEL = os.getenv("CODEMASTER_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
 ADAPTER_DIR = Path(os.getenv("CODEMASTER_ADAPTER_DIR", str(ROOT / "outputs" / "codemaster-lora")))
 MERGED_DIR = Path(os.getenv("CODEMASTER_MERGED_DIR", str(ROOT / "outputs" / "codemaster-merged")))
 
