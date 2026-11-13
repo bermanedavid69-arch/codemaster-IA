@@ -7,6 +7,7 @@ from conversation import build_messages
 from provider import generate_reply, provider_health, ModelUnavailable
 from cybersecurity import CYBERSECURITY_SYSTEM_PROMPT, ROADMAP, cybersecurity_profile, analyze_security_log
 from expertise import build_expertise_context, expertise_profile, search_cases
+from gpu_training import gpu_training_status, read_gpu_config, save_gpu_config
 from learning import (
     initialize_learning, start_background_learning, get_config, set_config,
     run_research, retrieve_knowledge, build_knowledge_context,
@@ -56,6 +57,22 @@ class OwnerPolicy(BaseModel):
 
 class ResearchRequest(BaseModel):
     topics: list[str] = Field(min_length=1, max_length=10)
+
+
+class GPUTrainingSettings(BaseModel):
+    daily_target_hours: int = Field(default=3, ge=1, le=3)
+    automatic_discovery: bool = True
+    automatic_launch: bool = False
+    automatic_paid_fallback: bool = False
+    providers: list[str] = Field(default_factory=lambda: ["kaggle", "google_colab"], min_length=1, max_length=2)
+
+    @field_validator("providers")
+    @classmethod
+    def supported_gpu_providers(cls, value: list[str]) -> list[str]:
+        allowed = {"kaggle", "google_colab"}
+        if any(provider not in allowed for provider in value):
+            raise ValueError("Fournisseur GPU non pris en charge.")
+        return value
 
 
 @app.on_event("startup")
@@ -146,6 +163,24 @@ def cybersecurity_expertise_search(query: str, limit: int = 3):
     if not query.strip():
         raise HTTPException(status_code=400, detail="La requête ne peut pas être vide.")
     return {"results": search_cases(query, max(1, min(limit, 5)))}
+
+
+@app.get("/training/gpu/status")
+def training_gpu_status():
+    return gpu_training_status()
+
+
+@app.put("/training/gpu/settings")
+def update_training_gpu_settings(settings: GPUTrainingSettings):
+    if settings.automatic_launch or settings.automatic_paid_fallback:
+        raise HTTPException(
+            status_code=400,
+            detail="Le lancement distant et tout recours payant restent désactivés tant que les adaptateurs fournisseurs ne sont pas implémentés et testés.",
+        )
+    value = settings.model_dump()
+    value.update({"max_daily_hours": 3, "max_cost": 0, "checkpoint_before_session_end": True, "require_account_authorization": True})
+    save_gpu_config(value)
+    return {"saved": True, "settings": read_gpu_config(), "status": gpu_training_status()}
 
 
 class LogAnalysisRequest(BaseModel):
