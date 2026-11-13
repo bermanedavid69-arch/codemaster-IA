@@ -48,17 +48,31 @@ class DeviceActionTests(unittest.TestCase):
         self.assertIsNone(reply)
         wake.assert_not_called()
 
-    def test_adb_wakes_only_one_authorized_device(self):
+    def test_adb_launches_native_android_authentication(self):
         results = [
             SimpleNamespace(stdout="List of devices attached\nABC123\tdevice\n", stderr=""),
+            SimpleNamespace(stdout="", stderr=""),
+            SimpleNamespace(stdout="package:/data/app/com.codemaster.bridge/base.apk\n", stderr=""),
+            SimpleNamespace(stdout="Starting: Intent\n", stderr=""),
+        ]
+        with mock.patch.object(device_actions, "_find_adb", return_value="adb"), \
+             mock.patch.object(device_actions.subprocess, "run", side_effect=results) as run:
+            reply = device_actions.wake_android_screen()
+        self.assertIn("authentification sécurisée", reply)
+        self.assertEqual(run.call_count, 4)
+        self.assertIn(device_actions.BRIDGE_COMPONENT, run.call_args.args[0])
+
+    def test_missing_bridge_only_wakes_screen(self):
+        results = [
+            SimpleNamespace(stdout="List of devices attached\nABC123\tdevice\n", stderr=""),
+            SimpleNamespace(stdout="", stderr=""),
             SimpleNamespace(stdout="", stderr=""),
         ]
         with mock.patch.object(device_actions, "_find_adb", return_value="adb"), \
              mock.patch.object(device_actions.subprocess, "run", side_effect=results) as run:
             reply = device_actions.wake_android_screen()
-        self.assertIn("commande de réveil", reply)
-        self.assertEqual(run.call_count, 2)
-        self.assertIn("KEYCODE_WAKEUP", run.call_args.args[0])
+        self.assertIn("installe d'abord", reply)
+        self.assertEqual(run.call_count, 3)
 
     def test_multiple_devices_are_not_touched(self):
         result = SimpleNamespace(
