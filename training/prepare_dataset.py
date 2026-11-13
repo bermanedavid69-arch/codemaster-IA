@@ -11,10 +11,8 @@ ALLOWED_ROLES = {"user", "assistant"}
 def validate_file(path: Path) -> int:
     if not path.exists():
         raise FileNotFoundError(f"Fichier introuvable : {path}")
-
     valid = 0
     errors: list[str] = []
-
     with path.open("r", encoding="utf-8") as handle:
         for line_number, raw in enumerate(handle, start=1):
             if not raw.strip():
@@ -24,7 +22,6 @@ def validate_file(path: Path) -> int:
                 messages = item.get("messages")
                 if not isinstance(messages, list) or len(messages) < 2:
                     raise ValueError("messages doit contenir au moins deux messages")
-
                 previous_role = None
                 for message in messages:
                     if not isinstance(message, dict):
@@ -38,25 +35,27 @@ def validate_file(path: Path) -> int:
                     if role == previous_role:
                         raise ValueError("les rôles doivent alterner")
                     previous_role = role
-
                 if messages[0]["role"] != "user" or messages[-1]["role"] != "assistant":
                     raise ValueError("la conversation doit commencer par user et finir par assistant")
-
                 valid += 1
             except (json.JSONDecodeError, AttributeError, ValueError) as exc:
                 errors.append(f"{path.name}:{line_number}: {exc}")
-
     if errors:
         raise ValueError("\n".join(errors))
     return valid
 
 
 def main() -> None:
-    for filename in ("train_1000.jsonl", "eval.jsonl"):
+    training_total = 0
+    for filename in ("train_1000.jsonl", "cybersecurity.jsonl"):
         count = validate_file(DATA_DIR / filename)
+        training_total += count
         print(f"OK — {filename}: {count} conversations valides")
-
-    print("Validation terminée. Aucun poids de modèle n'a été modifié.")
+    eval_count = validate_file(DATA_DIR / "eval.jsonl")
+    print(f"OK — eval.jsonl: {eval_count} conversations valides (hors entraînement)")
+    if training_total < 1000:
+        raise ValueError(f"Corpus d'entraînement insuffisant : {training_total}/1000")
+    print(f"Corpus total : {training_total} conversations. Aucun poids de modèle n'a été modifié.")
 
 
 if __name__ == "__main__":
