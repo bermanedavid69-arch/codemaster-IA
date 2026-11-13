@@ -300,6 +300,9 @@ def owner_policy_prompt():
     ]
     if blocked:
         lines.append("Sujets explicitement interdits par le propriétaire : " + ", ".join(map(str, blocked)))
+    actions = policy.get("blocked_computer_actions", [])
+    if actions:
+        lines.append("Actions informatiques que le propriétaire demande de refuser : " + ", ".join(map(str, actions)))
     if custom:
         lines.append("Instructions du propriétaire : " + custom[:4000])
     return "\n".join(lines)
