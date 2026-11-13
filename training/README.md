@@ -35,7 +35,7 @@ python training/prepare_dataset.py
 python training/train_qlora.py
 ```
 
-Le script vérifie la présence d'un GPU CUDA et s'arrête proprement si aucun GPU n'est disponible. Les paramètres sont volontairement prudents : séquence 1024, batch 1, accumulation 8, gradient checkpointing.
+Le validateur et le script QLoRA chargent les trois corpus d'entraînement (conversation générale, cybersécurité et études de cas). Le jeu eval reste séparé. Le script vérifie la présence d'un GPU CUDA et s'arrête proprement si aucun GPU n'est disponible. Les paramètres sont volontairement prudents : séquence 1024, batch 1, accumulation 8, gradient checkpointing.
 
 Le temps, le coût et la disponibilité d'un GPU dépendent de la plateforme. Ne pas lancer l'entraînement sur le PC Windows 4 Go.
 
