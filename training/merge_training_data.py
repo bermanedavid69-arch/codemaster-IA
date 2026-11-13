@@ -10,7 +10,16 @@ SOURCE_FILES = (
     "train_1000.jsonl",
     "cybersecurity.jsonl",
     "cybersecurity_cases.jsonl",
-    "cybersecurity_osint_1000.jsonl",
+    "cybersecurity_osint_01.jsonl",
+    "cybersecurity_osint_02.jsonl",
+    "cybersecurity_osint_03.jsonl",
+    "cybersecurity_osint_04.jsonl",
+    "cybersecurity_osint_05.jsonl",
+    "cybersecurity_osint_06.jsonl",
+    "cybersecurity_osint_07.jsonl",
+    "cybersecurity_osint_08.jsonl",
+    "cybersecurity_osint_09.jsonl",
+    "cybersecurity_osint_10.jsonl",
 )
 OUTPUT_FILE = DATA_DIR / "merged_training.jsonl"
 
