@@ -1,15 +1,20 @@
 from uuid import uuid4
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from config import HOST, PORT
 from memory import initialize, save_message, get_history
 from conversation import build_messages
 from provider import generate_reply, provider_health, ModelUnavailable
+from learning import (
+    initialize_learning, start_background_learning, get_config, set_config,
+    run_research, retrieve_knowledge, build_knowledge_context,
+    owner_policy_prompt, DEFAULT_SETTINGS, DEFAULT_OWNER_POLICY,
+)
 
 app = FastAPI(
     title="CodeMaster AI Engine",
-    description="Assistant conversationnel local-first. Les actions sur l'ordinateur restent désactivées tant qu'elles ne sont pas explicitement implémentées et autorisées.",
-    version="0.2.1",
+    description="Assistant conversationnel local-first avec recherche documentaire autonome configurable.",
+    version="0.3.0",
 )
 
 
@@ -32,9 +37,30 @@ class ChatResponse(BaseModel):
     mode: str
 
 
+class LearningSettings(BaseModel):
+    enabled: bool = True
+    interval_seconds: int = Field(default=43200, ge=3600, le=604800)
+    topics: list[str] = Field(default_factory=lambda: DEFAULT_SETTINGS["topics"], max_length=10)
+    max_results_per_topic: int = Field(default=3, ge=1, le=10)
+    fetch_full_pages: bool = True
+
+
+class OwnerPolicy(BaseModel):
+    discussion_mode: str = "open"
+    blocked_discussion_topics: list[str] = Field(default_factory=list, max_length=100)
+    custom_instructions: str = Field(default="", max_length=4000)
+    blocked_computer_actions: list[str] = Field(default_factory=list, max_length=100)
+
+
+class ResearchRequest(BaseModel):
+    topics: list[str] = Field(min_length=1, max_length=10)
+
+
 @app.on_event("startup")
 def startup() -> None:
     initialize()
+    initialize_learning()
+    start_background_learning()
 
 
 @app.get("/health")
@@ -43,10 +69,59 @@ def health() -> dict:
     return {
         "status": "ok",
         "application": "CodeMaster AI",
-        "version": "0.2.1",
+        "version": "0.3.0",
         "conversation": "ready",
         "provider": model,
+        "online_learning": get_config("settings", DEFAULT_SETTINGS),
     }
+
+
+@app.get("/learning/settings")
+def read_learning_settings():
+    return get_config("settings", DEFAULT_SETTINGS)
+
+
+@app.put("/learning/settings")
+def update_learning_settings(settings: LearningSettings):
+    value = settings.model_dump()
+    set_config("settings", value)
+    return {"saved": True, "settings": value}
+
+
+@app.post("/learning/research")
+def research_now(request: ResearchRequest):
+    return {"results": run_research(request.topics)}
+
+
+@app.get("/learning/sources")
+def list_learning_sources(limit: int = 50):
+    limit = max(1, min(limit, 200))
+    from learning import _connect
+    with _connect() as db:
+        rows = db.execute("SELECT id,url,title,topic,fetched_at,"
+                          "length(content) AS content_length FROM web_knowledge "
+                          "ORDER BY fetched_at DESC LIMIT ?", (limit,)).fetchall()
+    return {"sources": [dict(row) for row in rows]}
+
+
+@app.get("/learning/search")
+def search_learning(query: str, limit: int = 5):
+    from learning import retrieve_knowledge
+    return {"results": retrieve_knowledge(query, max(1, min(limit, 10)))}
+
+
+@app.get("/learning/policy")
+def read_owner_policy():
+    return get_config("owner_policy", DEFAULT_OWNER_POLICY)
+
+
+@app.put("/learning/policy")
+def update_owner_policy(policy: OwnerPolicy):
+    value = policy.model_dump()
+    if value["discussion_mode"] != "open":
+        raise HTTPException(status_code=400, detail="Le mode de discussion doit rester 'open'; utilise la liste des sujets interdits pour tes choix.")
+    set_config("owner_policy", value)
+    return {"saved": True, "policy": value}
 
 
 @app.post("/chat", response_model=ChatResponse)
@@ -55,6 +130,10 @@ def chat(request: ChatRequest) -> ChatResponse:
     history = get_history(conversation_id)
     history.append({"role": "user", "content": request.message})
     messages = build_messages(history)
+    messages[0]["content"] += "\n\n" + owner_policy_prompt()
+    knowledge = build_knowledge_context(request.message)
+    if knowledge:
+        messages.insert(1, {"role": "system", "content": knowledge})
     save_message(conversation_id, "user", request.message)
 
     try:
