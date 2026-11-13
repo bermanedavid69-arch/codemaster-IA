@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [improve/conversation-core]
   push:
-    branches: [feature/codemaster-custom-model]
+    branches: [improve/conversation-core, feature/codemaster-custom-model]
 
 jobs:
   validate:
@@ -37,6 +37,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
       - name: Install Android SDK platform
         run: |
           yes | sdkmanager --licenses
