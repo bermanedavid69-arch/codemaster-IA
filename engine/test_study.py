@@ -81,6 +81,9 @@ class StudyEngineTests(unittest.TestCase):
         self.assertEqual(result["score"], 80)
         self.assertTrue(result["mastered"])
         self.assertEqual(study.get_study(item_id)["status"], "mastered")
+        history = study.list_study_attempts(item_id)
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["score"], 80)
 
     def test_low_score_keeps_project_in_learning(self):
         item_id = "retry-study"
