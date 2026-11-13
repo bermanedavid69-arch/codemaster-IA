@@ -1,4 +1,4 @@
-# CodeMaster AI Engine — V0.2
+# CodeMaster AI Engine — V0.2.1
 
 Moteur conversationnel local-first basé sur FastAPI, SQLite et Ollama.
 
@@ -15,7 +15,7 @@ Copie `.env.example` vers `.env`, puis vérifie le nom exact du modèle install�
 ollama list
 ```
 
-Définis ensuite `CODEMASTER_OLLAMA_MODEL` dans `.env` avec le nom exact retourné par cette commande.
+Définis ensuite `CODEMASTER_OLLAMA_MODEL` dans `.env` avec le nom exact retourné par cette commande. Le moteur charge automatiquement ce fichier au démarrage.
 
 Les réglages par défaut sont volontairement modérés pour les ordinateurs disposant de peu de mémoire. Ils peuvent être ajustés dans `.env`.
 
@@ -34,7 +34,13 @@ Documentation : `http://127.0.0.1:8000/docs`
 ## Conversation
 La route `POST /chat` accepte `message` et un `conversation_id` facultatif. Réutilise le même identifiant pour poursuivre un fil ; un nouvel identifiant démarre une nouvelle conversation.
 
-La mémoire conserve les messages dans SQLite. Le constructeur de contexte ajoute un prompt système, garde les échanges récents et limite la taille envoyée au modèle.
+La mémoire conserve les messages dans SQLite. Le constructeur de contexte ajoute un prompt système, garde les échanges récents et limite la taille envoyée au modèle. Le fichier `.env` est chargé automatiquement.
+
+Tests du contexte conversationnel :
+
+```cmd
+py -m unittest discover -s tests -v
+```
 
 ## Limites actuelles
 - Un seul fournisseur : Ollama local.
