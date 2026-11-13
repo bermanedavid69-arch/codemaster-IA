@@ -13,11 +13,12 @@ Cette branche ne fusionne aucune PR et ne supprime ni ne remplace aucun corpus s
 1. Le manifeste \`training/data/corpus_manifest.json\` annonce 11 377 exemples et décrit les fragments \`merged_training_01.jsonl\` à \`merged_training_23.jsonl\`, mais le dépôt contient aussi \`merged_training_24.jsonl\`. Le manifeste et les fichiers ne sont donc pas synchronisés.
 2. Le code de fusion \`training/merge_training_data.py\` ne déclare comme sources consolidées que les fragments 01 à 04 et les 20 fichiers des séries cybersécurité. Il ne prend pas en compte toutes les contributions récemment découvertes ni les lots vérifiés des branches de travail.
 3. Le script de fusion supprime les fichiers \`merged_training_*.jsonl\` qui ne sont pas dans sa sortie calculée. Exécuter ce script sans sauvegarde peut donc supprimer les fragments 05 à 24.
-4. Les chaînes de normalisation et d'écriture dans les scripts existants doivent être corrigées et testées : les expressions régulières de normalisation utilisent une séquence d'échappement incorrecte, et le séparateur de ligne du script de fusion est écrit comme une séquence littérale échappée plutôt qu'un saut de ligne réel.
-5. Le test existant \`training/test_check_dataset_quality.py\` importe \`TRAIN_FILES\`, alors que le fichier \`check_dataset_quality.py\` inspecté ne définit pas cette constante. Le test est donc incohérent avec l'implémentation actuelle.
+4. Les chaînes de normalisation et d'écriture dans les scripts existants doivent être corrigées et testées : les expressions régulières de normalisation utilisent une séquence d'échappement incorrecte, et le séparateur de ligne du script de fusion est écrit comme une séquence littérale échappée plutôt qu'un saut de ligne réel. L'argument `newline` fourni à `open()` est lui aussi invalide et peut faire échouer la fusion avant même l'écriture.
+5. Le workflow `validate-training.yml` est déclenché sur les pushes vers `main`, pas sur les PR. Il exécute le pipeline de fusion existant et ne permet donc pas une validation sûre de cette PR tant que ce pipeline n'est pas corrigé.
+6. Le test existant \`training/test_check_dataset_quality.py\` importe \`TRAIN_FILES\`, alors que le fichier \`check_dataset_quality.py\` inspecté ne définit pas cette constante. Le test est donc incohérent avec l'implémentation actuelle.
 6. \`training/check_dataset_quality.py\` examine tous les fichiers \`merged_training_*.jsonl\`, ce qui peut inclure le fragment 24 non listé dans le manifeste.
-7. Le fichier consolidé \`cybersecurity_merged_verified_clean.jsonl\` de la branche \`merge/verified-cybersecurity-clean\` a le même SHA Git que \`cybersecurity_verified_003_pr18_pr19.jsonl\` : ne pas les compter deux fois.
-8. Dans cette même branche, le lot 002 et le lot 003 utilisent des gabarits de réponse très similaires. L'échantillon de fin du lot 001 montre aussi des formulations très répétitives. Les volumes déclarés ne sont pas une validation de qualité.
+8. Le fichier consolidé \`cybersecurity_merged_verified_clean.jsonl\` de la branche \`merge/verified-cybersecurity-clean\` a le même SHA Git que \`cybersecurity_verified_003_pr18_pr19.jsonl\` : ne pas les compter deux fois.
+9. Dans cette même branche, le lot 002 et le lot 003 utilisent des gabarits de réponse très similaires. L'échantillon de fin du lot 001 montre aussi des formulations très répétitives. Les volumes déclarés ne sont pas une validation de qualité.
 9. \`train_1000.jsonl\` ne doit pas être admis automatiquement : les extraits consultés sont des conseils génériques et le diff antérieur montrait 191 lignes ajoutées, pas 1 000.
 10. \`eval.jsonl\` reste isolé. Les six exemples actuellement décrits ne suffisent pas à démontrer une évaluation représentative.
 
@@ -56,6 +57,8 @@ python training/audit_corpus.py --data-dir training/data --output training/corpu
 
 Le rapport est un audit structurel et de similarité, pas un jugement d'exactitude technique. Les quasi-doublons nécessitent une revue humaine. Le script ne fusionne, ne renomme et ne supprime aucune donnée.
 
+Des tests unitaires ciblés ont été ajoutés dans `training/test_audit_corpus.py`, avec un workflow PR isolé `.github/workflows/audit-corpus.yml`. Ce workflow ne lance pas le pipeline d'entraînement ni le script de fusion ; il compile uniquement l'outil d'audit et exécute ses tests.
+
 ## Conditions préalables à toute consolidation
 
 - Exécuter l'audit sur une copie complète de tous les fichiers de données.
@@ -75,6 +78,7 @@ Le rapport est un audit structurel et de similarité, pas un jugement d'exactitu
 - [x] Détection d'une copie exacte entre deux lots vérifiés
 - [x] Création d'une branche de consolidation isolée
 - [x] Ajout d'un audit JSONL en lecture seule
+- [x] Ajout de tests unitaires dédiés et d'un workflow PR sans entraînement
 - [ ] Exécution de l'audit sur l'intégralité des fichiers (requiert le clone/dataset complet)
 - [ ] Correction et tests du pipeline
 - [ ] Constitution du corpus canonique
