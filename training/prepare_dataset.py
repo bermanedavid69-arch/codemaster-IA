@@ -48,7 +48,7 @@ def validate_file(path: Path) -> int:
 
 
 def main() -> None:
-    source_paths = [DATA_DIR / name for name in ("train_1000.jsonl", "cybersecurity.jsonl", "cybersecurity_cases.jsonl", "cybersecurity_osint_1000.jsonl")]
+    source_paths = [DATA_DIR / name for name in ("train_1000.jsonl", "cybersecurity.jsonl", "cybersecurity_cases.jsonl", "cybersecurity_osint_01.jsonl", "cybersecurity_osint_02.jsonl", "cybersecurity_osint_03.jsonl", "cybersecurity_osint_04.jsonl", "cybersecurity_osint_05.jsonl", "cybersecurity_osint_06.jsonl", "cybersecurity_osint_07.jsonl", "cybersecurity_osint_08.jsonl", "cybersecurity_osint_09.jsonl", "cybersecurity_osint_10.jsonl")]
     if all(path.is_file() for path in source_paths):
         merge()
     elif not (DATA_DIR / "merged_training.jsonl").is_file():
