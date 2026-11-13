@@ -18,12 +18,12 @@ Cette base est une variante dont les refus automatiques ont été réduits. Cela
 
 Le format est JSONL : un objet JSON par ligne, avec une liste `messages` utilisant les rôles `user` et `assistant`.
 
-- `data/train.jsonl` : exemples de démarrage.
+- `data/train_1000.jsonl` : 1 000 exemples bilingues de conversation courante.
 - `data/eval.jsonl` : questions de contrôle qui ne doivent pas être utilisées pour l'entraînement.
 
 Les exemples enseignent à CodeMaster son identité, un dialogue français/anglais, la distinction entre discussion théorique et action réelle, et une réponse nuancée aux sujets sensibles. Ils ne doivent pas enseigner l'exécution d'actes nuisibles ou non autorisés.
 
-Pour améliorer réellement le modèle, remplacer progressivement les exemples de démonstration par plusieurs centaines ou milliers de conversations de haute qualité, relues et autorisées. Ne pas ajouter de conversations privées, secrets, mots de passe ou données personnelles sans consentement.
+Pour améliorer réellement le modèle, remplacer progressivement les exemples de démonstration par un corpus plus varié et relu, car les 1 000 exemples actuels sont des formulations d'entraînement initiales sur 25 thèmes, pas un corpus expert complet, relues et autorisées. Ne pas ajouter de conversations privées, secrets, mots de passe ou données personnelles sans consentement.
 
 ## 3. Entraînement GPU
 
@@ -67,3 +67,8 @@ Ne pas remplacer le modèle actuellement configuré tant que les tests ne sont p
 ## 6. Configuration cible d'Ollama
 
 Après création et test du GGUF, le nom local pourra être `codemaster-1b`. Le moteur CodeMaster devra ensuite utiliser ce nom dans son fichier `.env`. Le modèle ne sera pas disponible avant l'étape d'export et son installation locale.
+
+
+## 7. Recherche web autorisée
+
+Le module `training/web_learning/ingest_url.py` permet de récupérer une page HTTPS publique après consentement explicite, de la placer en attente de vérification, puis de l'approuver manuellement. Les pages approuvées sont destinées à une future recherche documentaire (RAG), pas à un apprentissage automatique des poids. Voir `training/web_learning/README.md`.
