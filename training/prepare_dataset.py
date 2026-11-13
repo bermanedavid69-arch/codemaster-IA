@@ -43,7 +43,7 @@ def validate_file(path: Path) -> int:
             except (json.JSONDecodeError, AttributeError, ValueError) as exc:
                 errors.append(f"{path.name}:{line_number}: {exc}")
     if errors:
-        raise ValueError("\\n".join(errors))
+        raise ValueError("\n".join(errors))
     return valid
 
 
@@ -62,7 +62,7 @@ def main() -> None:
     print(f"OK — eval.jsonl: {eval_count} conversations valides (hors entraînement)")
     if training_count < 200:
         raise ValueError(f"Corpus d'entraînement insuffisant : {training_count}/200")
-    print(f"Aucun poids de modèle n'a été modifié.")
+    print("Aucun poids de modèle n'a été modifié.")
 
 
 if __name__ == "__main__":
