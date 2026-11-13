@@ -18,15 +18,14 @@ TRAINING_FILES = (
 
 
 def prepare(username: str, output: Path) -> Path:
-    if not username or "/" in username or "\\\\" in username:
+    if not username or "/" in username or "\\" in username:
         raise ValueError("Nom d'utilisateur Kaggle invalide.")
     validate_quality(ROOT / "data")
     if output.exists():
         shutil.rmtree(output)
     data_dir = output / "data"
     data_dir.mkdir(parents=True)
-    for filename in ("eval.jsonl",):
-        shutil.copy2(ROOT / "data" / filename, data_dir / filename)
+    shutil.copy2(ROOT / "data" / "eval.jsonl", data_dir / "eval.jsonl")
     for shard in sorted((ROOT / "data").glob("merged_training_*.jsonl")):
         shutil.copy2(shard, data_dir / shard.name)
     for filename in TRAINING_FILES:
@@ -42,7 +41,7 @@ def prepare(username: str, output: Path) -> Path:
         ),
     }
     (output / "dataset-metadata.json").write_text(
-        json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     print(f"Dataset privé préparé : {output}")
