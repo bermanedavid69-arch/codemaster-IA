@@ -1,6 +1,6 @@
 # Exemple à utiliser APRÈS conversion du modèle fusionné en GGUF.
 # Remplace le chemin par le chemin absolu du fichier GGUF Q4_K_M.
-FROM C:/chemin/vers/codemaster-1b-q4_k_m.gguf
+FROM C:/chemin/vers/codemaster-1.5b-q4_k_m.gguf
 
 PARAMETER temperature 0.7
 PARAMETER num_ctx 2048
