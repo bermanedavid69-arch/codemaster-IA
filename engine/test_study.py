@@ -18,6 +18,14 @@ class StudyEngineTests(unittest.TestCase):
         self.db_patch.stop()
         self.temp.cleanup()
 
+    def test_extracts_explicit_french_study_commands(self):
+        self.assertEqual(
+            study.extract_study_topic("Apprends-moi tout ce qu'il faut savoir sur la cryptographie moderne"),
+            "la cryptographie moderne",
+        )
+        self.assertEqual(study.extract_study_topic("Étudie les protocoles TLS"), "les protocoles TLS")
+        self.assertIsNone(study.extract_study_topic("Explique-moi la cryptographie"))
+
     def test_rejects_empty_or_oversized_topic(self):
         with self.assertRaises(ValueError):
             study.create_study("   ")
