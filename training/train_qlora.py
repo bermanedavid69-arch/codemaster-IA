@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import os
+import time
 from pathlib import Path
 
 import torch
@@ -12,6 +14,7 @@ from transformers import (
     BitsAndBytesConfig,
     DataCollatorForLanguageModeling,
     Trainer,
+    TrainerCallback,
     TrainingArguments,
 )
 
@@ -22,6 +25,34 @@ OUTPUT_DIR = ROOT / "outputs" / "codemaster-lora"
 BASE_MODEL = "mylesgoose/Llama-3.2-1B-Instruct-abliterated"
 MAX_LENGTH = 1024
 MIN_TRAIN_EXAMPLES = 1000
+MAX_RUNTIME_SECONDS = min(10800, max(60, int(os.getenv("CODEMASTER_MAX_TRAINING_SECONDS", "10800"))))
+
+
+class TrainingTimeLimitCallback(TrainerCallback):
+    def __init__(self, max_seconds: int) -> None:
+        self.max_seconds = max_seconds
+        self.started_at = 0.0
+
+    def on_train_begin(self, args, state, control, **kwargs):
+        self.started_at = time.monotonic()
+        return control
+
+    def on_step_end(self, args, state, control, **kwargs):
+        if self.started_at and time.monotonic() - self.started_at >= self.max_seconds:
+            control.should_save = True
+            control.should_training_stop = True
+        return control
+
+
+def find_latest_checkpoint() -> str | None:
+    checkpoints = []
+    for path in OUTPUT_DIR.glob("checkpoint-*"):
+        try:
+            step = int(path.name.rsplit("-", 1)[1])
+            checkpoints.append((step, path))
+        except (ValueError, IndexError):
+            continue
+    return str(max(checkpoints, key=lambda item: item[0])[1]) if checkpoints else None
 
 
 def load_conversations() -> list[dict]:
@@ -89,14 +120,19 @@ def main() -> None:
     args = TrainingArguments(
         output_dir=str(OUTPUT_DIR), per_device_train_batch_size=1, gradient_accumulation_steps=8,
         num_train_epochs=2, learning_rate=2e-4, warmup_ratio=0.03, logging_steps=5,
-        save_strategy="epoch", save_total_limit=2, fp16=True, gradient_checkpointing=True,
+        save_strategy="steps", save_steps=25, save_total_limit=3, fp16=True, gradient_checkpointing=True,
         optim="paged_adamw_8bit", report_to="none", remove_unused_columns=False,
     )
     trainer = Trainer(
         model=model, args=args, train_dataset=tokenized,
         data_collator=DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False),
+        callbacks=[TrainingTimeLimitCallback(MAX_RUNTIME_SECONDS)],
     )
-    trainer.train()
+    checkpoint = find_latest_checkpoint()
+    print(f"Durée maximale de cette session : {MAX_RUNTIME_SECONDS // 60} minutes")
+    if checkpoint:
+        print(f"Reprise depuis le checkpoint : {checkpoint}")
+    trainer.train(resume_from_checkpoint=checkpoint)
     model.save_pretrained(OUTPUT_DIR)
     tokenizer.save_pretrained(OUTPUT_DIR)
     print(f"Adaptateur CodeMaster enregistré dans : {OUTPUT_DIR}")
