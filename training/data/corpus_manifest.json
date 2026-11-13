@@ -132,19 +132,19 @@
     "shards": [
       {
         "file": "merged_training_01.jsonl",
-        "examples": 450
+        "examples": 500
       },
       {
         "file": "merged_training_02.jsonl",
-        "examples": 450
+        "examples": 500
       },
       {
         "file": "merged_training_03.jsonl",
-        "examples": 450
+        "examples": 500
       },
       {
         "file": "merged_training_04.jsonl",
-        "examples": 27
+        "examples": 500
       },
       {
         "file": "merged_training_05.jsonl",
@@ -220,14 +220,11 @@
       },
       {
         "file": "merged_training_23.jsonl",
-        "examples": 500
-      },
-      {
-        "file": "merged_training_24.jsonl",
-        "examples": 500
+        "examples": 377
       }
     ],
-    "validation": "Dix séries de 1 000 exemples; prompts construits avec combinaisons distinctes et comparés au corpus antérieur; structure JSONL user/assistant."
+    "validation": "Dix séries de 1 000 exemples; prompts construits avec combinaisons distinctes et comparés au corpus antérieur; structure JSONL user/assistant.",
+    "shard_size": 500
   },
   "evaluation_file": {
     "file": "eval.jsonl",
