@@ -1,144 +1,107 @@
 from __future__ import annotations
-
-import json
-import os
-import time
+import json, os, time
 from pathlib import Path
-
 import torch
 from datasets import Dataset
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 from transformers import (
-    AutoModelForCausalLM,
-    AutoTokenizer,
-    BitsAndBytesConfig,
-    DataCollatorForLanguageModeling,
-    Trainer,
-    TrainerCallback,
-    TrainingArguments,
+    AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig,
+    DataCollatorForLanguageModeling, Trainer, TrainerCallback, TrainingArguments,
 )
+from check_dataset_quality import validate_quality, read_jsonl
 
 ROOT = Path(__file__).resolve().parent
-DATA_DIR = ROOT / "data"
-TRAIN_FILES = sorted(DATA_DIR.glob("merged_training_*.jsonl"))
+DATA_DIR = Path(os.getenv("CODEMASTER_DATA_DIR", str(ROOT / "data" / "pilot")))
 OUTPUT_DIR = Path(os.getenv("CODEMASTER_OUTPUT_DIR", str(ROOT / "outputs" / "codemaster-lora")))
 BASE_MODEL = os.getenv("CODEMASTER_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
 MAX_LENGTH = 1024
-MIN_TRAIN_EXAMPLES = 200
 MAX_RUNTIME_SECONDS = min(10800, max(60, int(os.getenv("CODEMASTER_MAX_TRAINING_SECONDS", "10800"))))
 
-
 class TrainingTimeLimitCallback(TrainerCallback):
-    def __init__(self, max_seconds: int) -> None:
+    def __init__(self, max_seconds: int):
         self.max_seconds = max_seconds
         self.started_at = 0.0
-
     def on_train_begin(self, args, state, control, **kwargs):
         self.started_at = time.monotonic()
         return control
-
     def on_step_end(self, args, state, control, **kwargs):
         if self.started_at and time.monotonic() - self.started_at >= self.max_seconds:
             control.should_save = True
             control.should_training_stop = True
         return control
 
-
-def find_latest_checkpoint() -> str | None:
-    checkpoints = []
-    for path in OUTPUT_DIR.glob("checkpoint-*"):
-        try:
-            step = int(path.name.rsplit("-", 1)[1])
-            checkpoints.append((step, path))
-        except (ValueError, IndexError):
-            continue
-    return str(max(checkpoints, key=lambda item: item[0])[1]) if checkpoints else None
-
-
-def load_conversations() -> list[dict]:
-    from check_dataset_quality import validate_quality
-    validate_quality(DATA_DIR)
-    rows = []
-    for train_file in TRAIN_FILES:
-        if not train_file.exists():
-            raise FileNotFoundError(f"Fichier d'entraînement introuvable : {train_file}")
-        with train_file.open("r", encoding="utf-8") as handle:
-            for line_number, raw in enumerate(handle, start=1):
-                if not raw.strip():
-                    continue
-                item = json.loads(raw)
-                messages = item["messages"]
-                if not messages or messages[0]["role"] != "user" or messages[-1]["role"] != "assistant":
-                    raise ValueError(f"Conversation invalide dans {train_file.name}, ligne {line_number}")
-                rows.append({"messages": messages})
-    if len(rows) < MIN_TRAIN_EXAMPLES:
-        raise ValueError(
-            f"Corpus trop petit : {len(rows)} conversations. Ajoute au moins "
-            f"{MIN_TRAIN_EXAMPLES} conversations relues avant tout entraînement."
-        )
-    return rows
-
+def load_rows():
+    quality = validate_quality(DATA_DIR)
+    train = read_jsonl(DATA_DIR / "train.jsonl")
+    evaluation = read_jsonl(DATA_DIR / "eval.jsonl")
+    return train, evaluation, quality
 
 def main() -> None:
-    rows = load_conversations()
-    print(f"Conversations validées : {len(rows)}")
+    rows, eval_rows, quality = load_rows()
+    print(json.dumps({"quality": quality, "base_model": BASE_MODEL}, ensure_ascii=False))
     if not torch.cuda.is_available():
-        raise RuntimeError(
-            "Aucun GPU CUDA détecté. L'entraînement QLoRA n'est pas prévu sur ce PC "
-            "Windows avec 4 Go de RAM. Lance ce script dans un environnement GPU distant."
-        )
+        raise RuntimeError("Aucun GPU CUDA détecté. Lance l'entraînement sur Kaggle, pas sur le PC Windows 4 Go.")
     print(f"GPU : {torch.cuda.get_device_name(0)}")
+
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL, use_fast=True)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     quantization = BitsAndBytesConfig(
-        load_in_4bit=True,
-        bnb_4bit_quant_type="nf4",
-        bnb_4bit_compute_dtype=torch.float16,
-        bnb_4bit_use_double_quant=True,
+        load_in_4bit=True, bnb_4bit_quant_type="nf4",
+        bnb_4bit_compute_dtype=torch.float16, bnb_4bit_use_double_quant=True,
     )
     model = AutoModelForCausalLM.from_pretrained(
         BASE_MODEL, quantization_config=quantization, device_map="auto", torch_dtype=torch.float16,
     )
     model.config.use_cache = False
     model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
-    lora = LoraConfig(
+    model = get_peft_model(model, LoraConfig(
         r=16, lora_alpha=32, lora_dropout=0.05, bias="none",
         task_type="CAUSAL_LM", target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
-    )
-    model = get_peft_model(model, lora)
+    ))
     model.print_trainable_parameters()
 
-    def format_example(example: dict) -> dict:
-        text = tokenizer.apply_chat_template(example["messages"], tokenize=False, add_generation_prompt=False)
-        return {"text": text}
+    def format_rows(rows):
+        return Dataset.from_list([
+            {"text": tokenizer.apply_chat_template(row["messages"], tokenize=False, add_generation_prompt=False)}
+            for row in rows
+        ])
+    train_dataset, eval_dataset = format_rows(rows), format_rows(eval_rows)
 
-    dataset = Dataset.from_list(rows).map(format_example)
-
-    def tokenize_batch(batch: dict) -> dict:
+    def tokenize_batch(batch):
         return tokenizer(batch["text"], truncation=True, max_length=MAX_LENGTH, padding="max_length")
 
-    tokenized = dataset.map(tokenize_batch, batched=True, remove_columns=dataset.column_names)
+    train_tokenized = train_dataset.map(tokenize_batch, batched=True, remove_columns=train_dataset.column_names)
+    eval_tokenized = eval_dataset.map(tokenize_batch, batched=True, remove_columns=eval_dataset.column_names)
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     args = TrainingArguments(
-        output_dir=str(OUTPUT_DIR), per_device_train_batch_size=1, gradient_accumulation_steps=8,
-        num_train_epochs=2, learning_rate=2e-4, warmup_ratio=0.03, logging_steps=5,
-        save_strategy="steps", save_steps=25, save_total_limit=3, fp16=True, gradient_checkpointing=True,
-        optim="paged_adamw_8bit", report_to="none", remove_unused_columns=False,
+        output_dir=str(OUTPUT_DIR), per_device_train_batch_size=1,
+        per_device_eval_batch_size=1, gradient_accumulation_steps=8,
+        num_train_epochs=2, learning_rate=2e-4, warmup_ratio=0.03,
+        logging_steps=5, save_strategy="steps", save_steps=25, save_total_limit=3,
+        evaluation_strategy="steps", eval_steps=25, load_best_model_at_end=True,
+        metric_for_best_model="eval_loss", greater_is_better=False,
+        fp16=True, gradient_checkpointing=True, optim="paged_adamw_8bit",
+        report_to="none", remove_unused_columns=False,
     )
     trainer = Trainer(
-        model=model, args=args, train_dataset=tokenized,
+        model=model, args=args, train_dataset=train_tokenized, eval_dataset=eval_tokenized,
         data_collator=DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False),
         callbacks=[TrainingTimeLimitCallback(MAX_RUNTIME_SECONDS)],
     )
-    checkpoint = find_latest_checkpoint()
-    print(f"Durée maximale de cette session : {MAX_RUNTIME_SECONDS // 60} minutes")
-    if checkpoint:
-        print(f"Reprise depuis le checkpoint : {checkpoint}")
-    trainer.train(resume_from_checkpoint=checkpoint)
+    print(f"Durée maximale : {MAX_RUNTIME_SECONDS // 60} minutes")
+    trainer.train()
+    trainer.save_state()
     model.save_pretrained(OUTPUT_DIR)
     tokenizer.save_pretrained(OUTPUT_DIR)
-    print(f"Adaptateur CodeMaster enregistré dans : {OUTPUT_DIR}")
-
+    (OUTPUT_DIR / "training_metrics.json").write_text(
+        json.dumps(trainer.state.log_history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    (OUTPUT_DIR / "pilot_dataset_manifest.json").write_text(
+        (DATA_DIR / "manifest.json").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    print(f"Adaptateur enregistré dans : {OUTPUT_DIR}")
 
 if __name__ == "__main__":
     main()
