@@ -40,6 +40,7 @@ Il est pensé comme un partenaire technique généraliste, capable d'accompagner
 - [Mémoire et contexte](docs/MEMOIRE_ET_CONTEXTE.md)
 - [Moteur de tâches et outils](docs/MOTEUR_TACHES_ET_OUTILS.md)
 - [Auto-amélioration contrôlée](docs/AUTO_AMELIORATION_CONTROLEE.md)
+- [Modèle spécialisé CodeMaster 1B et pipeline d'entraînement](docs/MODELE_PERSONNALISE.md)
 
 ## État du projet
 
