@@ -1,37 +1,44 @@
-# CodeMaster AI Engine — V0.1
+# CodeMaster AI Engine — V0.2
 
-Premier socle exécutable du moteur local-first.
+Moteur conversationnel local-first basé sur FastAPI, SQLite et Ollama.
 
 ## Prérequis
 - Windows 10/11 64 bits
 - Python 3.10 ou supérieur accessible avec `py`
-- Git
+- Ollama installé et démarré
+- Un modèle téléchargé, par exemple `qwen2.5:1.5b`
 
-## Mise à jour du code
-Depuis le dossier du dépôt :
+## Configuration
+Copie `.env.example` vers `.env`, puis vérifie le nom exact du modèle installé avec :
 
 ```cmd
-git pull origin main
+ollama list
 ```
 
+Définis ensuite `CODEMASTER_OLLAMA_MODEL` dans `.env` avec le nom exact retourné par cette commande.
+
+Les réglages par défaut sont volontairement modérés pour les ordinateurs disposant de peu de mémoire. Ils peuvent être ajustés dans `.env`.
+
 ## Démarrage sous Windows
-Dans CMD :
+Depuis CMD :
 
 ```cmd
 cd /d "%USERPROFILE%\Documents\codemaster-IA\engine"
 start.cmd
 ```
 
-Le script crée un environnement Python, installe les dépendances et démarre l'API sur `http://127.0.0.1:8000`.
+API : `http://127.0.0.1:8000`
+Documentation : `http://127.0.0.1:8000/docs`
+État du moteur et du modèle : `http://127.0.0.1:8000/health`
 
-Documentation interactive : `http://127.0.0.1:8000/docs`
-Vérification : `http://127.0.0.1:8000/health`
+## Conversation
+La route `POST /chat` accepte `message` et un `conversation_id` facultatif. Réutilise le même identifiant pour poursuivre un fil ; un nouvel identifiant démarre une nouvelle conversation.
 
-## État actuel
-- API FastAPI avec routes `/health` et `/chat`.
-- Historique des conversations enregistré dans SQLite.
-- Adaptateur Ollama facultatif pour un modèle local.
-- Aucun accès aux fichiers de projets ni exécution de commandes activés à ce stade.
-- Aucun fournisseur cloud configuré à ce stade.
+La mémoire conserve les messages dans SQLite. Le constructeur de contexte ajoute un prompt système, garde les échanges récents et limite la taille envoyée au modèle.
 
-Sans modèle Ollama configuré, l'API répond explicitement que le modèle reste à connecter : le moteur est amorcé, mais ce n'est pas encore un assistant IA complet.
+## Limites actuelles
+- Un seul fournisseur : Ollama local.
+- Pas encore de réponse en streaming.
+- Pas encore de mémoire sémantique ou de résumé automatique des longues conversations.
+- Aucun accès aux fichiers, au terminal ou aux applications de Windows n'est activé.
+- Le statut de `/health` confirme la disponibilité d'Ollama et la présence du modèle ; il ne garantit pas la qualité de ses réponses.
