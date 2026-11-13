@@ -6,6 +6,7 @@ from memory import initialize, save_message, get_history
 from conversation import build_messages
 from provider import generate_reply, provider_health, ModelUnavailable
 from cybersecurity import CYBERSECURITY_SYSTEM_PROMPT, ROADMAP, cybersecurity_profile, analyze_security_log
+from expertise import build_expertise_context, expertise_profile, search_cases
 from learning import (
     initialize_learning, start_background_learning, get_config, set_config,
     run_research, retrieve_knowledge, build_knowledge_context,
@@ -135,6 +136,18 @@ def cybersecurity_roadmap():
     return {"roadmap": ROADMAP}
 
 
+@app.get("/cybersecurity/expertise")
+def cybersecurity_expertise():
+    return expertise_profile()
+
+
+@app.get("/cybersecurity/expertise/search")
+def cybersecurity_expertise_search(query: str, limit: int = 3):
+    if not query.strip():
+        raise HTTPException(status_code=400, detail="La requête ne peut pas être vide.")
+    return {"results": search_cases(query, max(1, min(limit, 5)))}
+
+
 class LogAnalysisRequest(BaseModel):
     content: str = Field(min_length=1, max_length=500000)
 
@@ -151,9 +164,12 @@ def chat(request: ChatRequest) -> ChatResponse:
     history.append({"role": "user", "content": request.message})
     messages = build_messages(history)
     messages[0]["content"] += "\n\n" + CYBERSECURITY_SYSTEM_PROMPT + "\n\n" + owner_policy_prompt()
+    expertise = build_expertise_context(request.message, limit=2)
+    if expertise:
+        messages.insert(1, {"role": "system", "content": expertise})
     knowledge = build_knowledge_context(request.message)
     if knowledge:
-        messages.insert(1, {"role": "system", "content": knowledge})
+        messages.insert(2 if expertise else 1, {"role": "system", "content": knowledge})
     save_message(conversation_id, "user", request.message)
 
     try:
