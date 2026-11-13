@@ -80,7 +80,7 @@ Des tests unitaires ciblés ont été ajoutés dans `training/test_audit_corpus.
 - [x] Ajout d'un audit JSONL en lecture seule
 - [x] Ajout de tests unitaires dédiés et d'un workflow PR sans entraînement
 - [x] Compilation Python et 3 tests unitaires de l'auditeur réussis sur GitHub Actions (run 3)
-- [ ] Exécution de l'audit sur l'intégralité des fichiers (requiert le clone/dataset complet)
+- [x] Audit automatisé réussi sur les 61 fichiers JSONL présents à la racine de `training/data` (run GitHub Actions 43522983815)
 - [ ] Correction et tests du pipeline
 - [ ] Constitution du corpus canonique
 - [ ] Manifeste mesuré et validé
@@ -88,3 +88,23 @@ Des tests unitaires ciblés ont été ajoutés dans `training/test_audit_corpus.
 - [ ] Entraînement et évaluation
 
 Aucun entraînement n'a été lancé.
+
+
+## Résultats mesurés de l'audit global (run GitHub Actions 43522983815)
+
+L'audit en lecture seule a terminé avec succès le 2026-11-13 sur le contenu de `training/data` de cette branche. Le rapport JSON a été téléversé dans l'artefact `codemaster-corpus-audit-report` (ID 14083118094 ; conservation jusqu'au 2026-11-27).
+
+- 61 fichiers JSONL analysés ; 22 860 lignes non vides ; 22 860 structures conversationnelles valides ; 0 ligne invalide ; 0 ligne vide.
+- 20 paires de fichiers sont des copies binaires exactes. Dans 19 cas, les fichiers `cybersecurity_hacking_series_*` sont recopiés à l'identique dans `merged_training_05.jsonl` à `merged_training_24.jsonl` (10 000 lignes redondantes). La 20e paire est également signalée par SHA-256 et doit être conservée dans le rapport d'exclusion avant toute consolidation.
+- 11 354 groupes de conversations exactement dupliquées (11 354 occurrences excédentaires ; groupes de 2), soit environ 11 506 conversations uniques au niveau de l'empreinte complète sur ce seul dossier.
+- 11 377 groupes de prompts identiques ; 11 387 groupes de réponses répétées ; 381 candidats de prompts quasi identiques détectés avant la limite de comparaison.
+- Le comparateur de quasi-doublons a atteint sa limite opérationnelle de 50 000 comparaisons (le compteur final affiche 50 001 en raison du contrôle après incrément) : la liste de 381 candidats n'est donc pas exhaustive.
+- `eval.jsonl` contient 6 exemples ; il reste séparé du train et doit être exclu de toute consolidation d'entraînement.
+
+### Interprétation et limites
+
+Le taux de validité de 100 % signifie uniquement que les lignes sont du JSON valide et respectent le schéma conversationnel simple attendu par l'auditeur. Il ne valide ni l'exactitude technique, ni l'utilité pédagogique, ni la diversité réelle, ni l'innocuité, ni les droits d'utilisation. Les réponses répétées et les 20 paires de fichiers identiques montrent que le total brut de 22 860 ne correspond pas à 22 860 exemples indépendants.
+
+Le script utilise actuellement `glob("*.jsonl")` : le périmètre est donc limité aux fichiers JSONL directement dans `training/data`, pas aux sous-dossiers, aux autres branches non fusionnées, aux PR ouvertes non intégrées ni aux fichiers stockés ailleurs dans le dépôt. Les corpus des PR/branches séparées doivent être audités dans un passage complémentaire avant de parler d'un audit exhaustif de tout GitHub.
+
+**Décision : audit structurel du dossier terminé et réussi ; corpus non validé pour l'entraînement.** Les doublons exacts doivent être neutralisés dans la future liste blanche sans supprimer les sources. Les quasi-doublons, réponses répétées et contenus techniques exigent encore une revue qualité indépendante. Aucun fichier source, manifeste, pipeline ou entraînement n'a été modifié par cet audit.
