@@ -9,6 +9,7 @@ from cybersecurity import CYBERSECURITY_SYSTEM_PROMPT, ROADMAP, cybersecurity_pr
 from expertise import build_expertise_context, expertise_profile, search_cases
 from gpu_training import gpu_training_status, read_gpu_config, save_gpu_config
 from diagnostics import local_system_diagnostics
+from device_actions import handle_device_action
 from learning import (
     initialize_learning, start_background_learning, get_config, set_config,
     run_research, retrieve_knowledge, build_knowledge_context,
@@ -18,7 +19,7 @@ from learning import (
 app = FastAPI(
     title="CodeMaster AI Engine",
     description="Assistant conversationnel local-first avec recherche documentaire autonome configurable.",
-    version="0.3.0",
+    version="0.3.1",
 )
 
 
@@ -89,7 +90,7 @@ def health() -> dict:
     return {
         "status": "ok",
         "application": "CodeMaster AI",
-        "version": "0.3.0",
+        "version": "0.3.1",
         "conversation": "ready",
         "provider": model,
         "online_learning": get_config("settings", DEFAULT_SETTINGS),
@@ -203,6 +204,13 @@ def chat(request: ChatRequest) -> ChatResponse:
     conversation_id = request.conversation_id or str(uuid4())
     history = get_history(conversation_id)
     history.append({"role": "user", "content": request.message})
+    save_message(conversation_id, "user", request.message)
+
+    action_reply = handle_device_action(conversation_id, request.message)
+    if action_reply is not None:
+        save_message(conversation_id, "assistant", action_reply)
+        return ChatResponse(conversation_id=conversation_id, reply=action_reply, mode="action")
+
     messages = build_messages(history)
     messages[0]["content"] += "\n\n" + CYBERSECURITY_SYSTEM_PROMPT + "\n\n" + owner_policy_prompt()
     expertise = build_expertise_context(request.message, limit=2)
@@ -211,7 +219,6 @@ def chat(request: ChatRequest) -> ChatResponse:
     knowledge = build_knowledge_context(request.message)
     if knowledge:
         messages.insert(2 if expertise else 1, {"role": "system", "content": knowledge})
-    save_message(conversation_id, "user", request.message)
 
     try:
         reply = generate_reply(messages)
