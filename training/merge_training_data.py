@@ -21,7 +21,8 @@ SOURCE_FILES = (
     "cybersecurity_osint_09.jsonl",
     "cybersecurity_osint_10.jsonl",
 )
-OUTPUT_FILE = DATA_DIR / "merged_training.jsonl"
+SHARD_SIZE = 450
+OUTPUT_PREFIX = "merged_training"
 
 
 def normalize_prompt(value: str) -> str:
@@ -58,14 +59,21 @@ def merge() -> dict:
                     merged.append({"messages": messages})
                 except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
                     raise ValueError(f"{filename}:{line_number}: {exc}") from exc
-    with OUTPUT_FILE.open("w", encoding="utf-8", newline="\n") as handle:
-        for item in merged:
-            handle.write(json.dumps(item, ensure_ascii=False) + "\n")
+
+    shard_paths = []
+    for index in range(0, len(merged), SHARD_SIZE):
+        shard_number = index // SHARD_SIZE + 1
+        output = DATA_DIR / f"{OUTPUT_PREFIX}_{shard_number:02d}.jsonl"
+        with output.open("w", encoding="utf-8", newline="\\n") as handle:
+            for item in merged[index:index + SHARD_SIZE]:
+                handle.write(json.dumps(item, ensure_ascii=False) + "\\n")
+        shard_paths.append({"file": output.name, "examples": len(merged[index:index + SHARD_SIZE])})
+
     result = {
         "sources": list(SOURCE_FILES),
         "examples": len(merged),
         "duplicate_prompts_removed": duplicates,
-        "output": str(OUTPUT_FILE),
+        "shards": shard_paths,
     }
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return result
