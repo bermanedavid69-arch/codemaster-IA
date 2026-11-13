@@ -33,7 +33,9 @@ Les 73 exemples cyber sont un jeu de départ, pas une certification de compéten
 
 ## Limites actuelles
 
-- Aucun scanner réseau actif, exploit, fuzzing ou test d'intrusion distant n'est intégré.\n- `GET /diagnostics/local` fournit un diagnostic local en lecture seule (OS, Python, CPU, disque et disponibilité Ollama), sans scanner réseau ni modifier de fichiers.\n- `GET /training/gpu/status` et `PUT /training/gpu/settings` exposent à l'interface les paramètres de préparation GPU gratuits ; aucun lancement distant n'est encore implémenté.
+- Aucun scanner réseau actif, exploit, fuzzing ou test d'intrusion distant n'est intégré.
+- `GET /diagnostics/local` fournit un diagnostic local en lecture seule (OS, Python, CPU, disque et disponibilité Ollama), sans scanner réseau ni modifier de fichiers.
+- `GET /training/gpu/status` et `PUT /training/gpu/settings` exposent à l'interface les paramètres de préparation GPU gratuits ; aucun lancement distant n'est encore implémenté.
 - Aucun outil n'a été exécuté contre un réseau ou une machine.
 - Les endpoints sont prévus pour le serveur local. Garde le serveur lié à `127.0.0.1`.
 - Le prompt spécialisé améliore l'orientation des réponses mais ne remplace pas un entraînement ni une évaluation sérieuse.
