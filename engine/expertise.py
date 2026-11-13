@@ -135,16 +135,17 @@ def search_cases(query: str, limit: int = 3) -> list[dict]:
     lexical = _lexical_scores(query, cases)
     semantic_available = _load_semantic_index(cases)
     semantic_scores = [0.0] * len(cases)
+    raw_semantic_scores = [0.0] * len(cases)
 
     if semantic_available and _MODEL is not None and _VECTORS is not None:
         try:
             query_vector = next(_MODEL.embed([query])).tolist()
-            semantic_scores = [
+            raw_semantic_scores = [
                 max(-1.0, min(1.0, _cosine(query_vector, vector)))
                 for vector in _VECTORS
             ]
             # Normalize cosine similarities to [0, 1] before hybrid ranking.
-            semantic_scores = [(score + 1.0) / 2.0 for score in semantic_scores]
+            semantic_scores = [(score + 1.0) / 2.0 for score in raw_semantic_scores]
             combined = [
                 0.78 * semantic_scores[index] + 0.22 * lexical[index]
                 for index in range(len(cases))
@@ -164,6 +165,11 @@ def search_cases(query: str, limit: int = 3) -> list[dict]:
         key=lambda index: combined[index],
         reverse=True,
     )
+    if method.startswith("hybrid"):
+        ranked = [
+            index for index in ranked
+            if lexical[index] > 0 or raw_semantic_scores[index] >= 0.30
+        ]
     results = []
     for index in ranked[:max(1, min(limit, 5))]:
         if combined[index] <= 0:
@@ -174,7 +180,7 @@ def search_cases(query: str, limit: int = 3) -> list[dict]:
             "question": case["question"],
             "answer": case["answer"],
             "score": round(combined[index], 4),
-            "semantic_score": round(semantic_scores[index], 4) if method.startswith("hybrid") else None,
+            "semantic_score": round(raw_semantic_scores[index], 4) if method.startswith("hybrid") else None,
             "retrieval": method,
         })
     return results
