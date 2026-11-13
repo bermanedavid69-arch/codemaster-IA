@@ -15,7 +15,7 @@ class ExpertiseTests(unittest.TestCase):
     def test_case_corpus_is_loaded(self):
         profile = expertise_profile()
         self.assertGreaterEqual(profile["case_count"], 20)
-        self.assertIn("multilingual-e5-small", profile["semantic_model"])
+        self.assertIn("paraphrase-multilingual-MiniLM-L12-v2", profile["semantic_model"])
 
     def test_search_finds_relevant_technical_case(self):
         results = search_cases("facture IDOR accès utilisateur contrôle accès objet", limit=3)
@@ -44,7 +44,7 @@ class ExpertiseTests(unittest.TestCase):
             expertise, "_VECTORS", [[1.0, 0.0] if item["id"] == "idor" else [0.0, 1.0] for item in cases]
         ), patch.object(expertise, "_SEMANTIC_ERROR", None):
             results = search_cases("un utilisateur lit la facture d'un autre compte", limit=1)
-        self.assertEqual(results[0]["retrieval"], "hybrid_semantic_e5_multilingual_plus_lexical")
+        self.assertEqual(results[0]["retrieval"], "hybrid_semantic_multilingual_minilm_plus_lexical")
 
 
 if __name__ == "__main__":
