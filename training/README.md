@@ -37,7 +37,7 @@ python training/train_qlora.py
 
 Le validateur et le script QLoRA chargent les trois corpus d'entraînement (conversation générale, cybersécurité et études de cas). Le jeu eval reste séparé. Le script vérifie la présence d'un GPU CUDA et s'arrête proprement si aucun GPU n'est disponible. Les paramètres sont volontairement prudents : séquence 1024, batch 1, accumulation 8, gradient checkpointing.
 
-Le temps, le coût et la disponibilité d'un GPU dépendent de la plateforme. Ne pas lancer l'entraînement sur le PC Windows 4 Go.
+Chaque session d'entraînement est plafonnée à 3 heures (10 800 secondes maximum), sauvegarde un checkpoint toutes les 25 étapes et peut reprendre depuis le dernier checkpoint trouvé. La limite protège la durée d'une session, elle ne planifie pas à elle seule les prochaines journées. Ne pas lancer l'entraînement sur le PC Windows 4 Go.\n\nVoir `training/CLOUD_GPU_AUTOMATION.md` pour la cible gratuite de 3 h/jour et les limites actuelles des fournisseurs.
 
 ## 4. Après l'entraînement
 
