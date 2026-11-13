@@ -20,7 +20,7 @@ from transformers import (
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
-TRAIN_FILES = [DATA_DIR / "train_1000.jsonl", DATA_DIR / "cybersecurity.jsonl", DATA_DIR / "cybersecurity_cases.jsonl"]
+TRAIN_FILES = [DATA_DIR / "merged_training.jsonl"]
 OUTPUT_DIR = Path(os.getenv("CODEMASTER_OUTPUT_DIR", str(ROOT / "outputs" / "codemaster-lora")))
 BASE_MODEL = os.getenv("CODEMASTER_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
 MAX_LENGTH = 1024
