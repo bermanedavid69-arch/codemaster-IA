@@ -88,6 +88,11 @@ jobs:
           }
           with open("training/kaggle_kernel/kernel-metadata.json", "w", encoding="utf-8") as f:
               json.dump(metadata, f, indent=2)
+          script_path = "training/kaggle_kernel/train.py"
+          script = open(script_path, encoding="utf-8").read()
+          seconds = int(os.environ["CODEMASTER_MAX_TRAINING_SECONDS"])
+          script = script.replace("MAX_TRAINING_SECONDS = 10800", f"MAX_TRAINING_SECONDS = {seconds}")
+          open(script_path, "w", encoding="utf-8").write(script)
           PY
 
       - name: Submit GPU training to Kaggle
