@@ -1,6 +1,6 @@
 # Règles de préparation du jeu de données
 
-Les fichiers `train.jsonl` et `eval.jsonl` sont des données d'entraînement et de test. Chaque ligne doit être un objet JSON valide contenant `messages`.
+Les fichiers `train.jsonl` et `deep_dark_web_navigation_enriched_100.jsonl` sont des sources d’entraînement; `merged_training_01.jsonl` à `merged_training_04.jsonl` constituent le corpus consolidé de 1 377 conversations. `deep_dark_web_navigation_series_011_020.jsonl` est conservé comme archive brute et ne doit pas être fusionné directement. `eval.jsonl` reste un jeu de test distinct. Chaque ligne doit être un objet JSON valide contenant `messages`.
 
 ## Qualité attendue
 
