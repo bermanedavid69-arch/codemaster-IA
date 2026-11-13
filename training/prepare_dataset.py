@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from merge_training_data import merge
+
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 ALLOWED_ROLES = {"user", "assistant"}
@@ -41,21 +43,19 @@ def validate_file(path: Path) -> int:
             except (json.JSONDecodeError, AttributeError, ValueError) as exc:
                 errors.append(f"{path.name}:{line_number}: {exc}")
     if errors:
-        raise ValueError("\n".join(errors))
+        raise ValueError("\\n".join(errors))
     return valid
 
 
 def main() -> None:
-    training_total = 0
-    for filename in ("train_1000.jsonl", "cybersecurity.jsonl", "cybersecurity_cases.jsonl"):
-        count = validate_file(DATA_DIR / filename)
-        training_total += count
-        print(f"OK — {filename}: {count} conversations valides")
+    merge()
+    training_count = validate_file(DATA_DIR / "merged_training.jsonl")
     eval_count = validate_file(DATA_DIR / "eval.jsonl")
+    print(f"OK — merged_training.jsonl: {training_count} conversations valides")
     print(f"OK — eval.jsonl: {eval_count} conversations valides (hors entraînement)")
-    if training_total < 200:
-        raise ValueError(f"Corpus d'entraînement insuffisant : {training_total}/200")
-    print(f"Corpus total : {training_total} conversations. Aucun poids de modèle n'a été modifié.")
+    if training_count < 200:
+        raise ValueError(f"Corpus d'entraînement insuffisant : {training_count}/200")
+    print(f"Corpus fusionné : {training_count} conversations. Aucun poids de modèle n'a été modifié.")
 
 
 if __name__ == "__main__":
