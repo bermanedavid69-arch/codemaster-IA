@@ -1,0 +1,154 @@
+name: CodeMaster private GPU training (Kaggle)
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_minutes:
+        description: "Durée maximale de la session GPU"
+        required: true
+        type: choice
+        options:
+          - "60"
+          - "120"
+          - "180"
+        default: "180"
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 230
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      CODEMASTER_MAX_TRAINING_SECONDS: ${{ inputs.max_minutes == '60' && '3600' || inputs.max_minutes == '120' && '7200' || '10800' }}
+    steps:
+      - name: Checkout CodeMaster
+        uses: actions/checkout@v4
+
+      - name: Check Kaggle credentials
+        shell: bash
+        run: |
+          if [ -z "$KAGGLE_USERNAME" ] || [ -z "$KAGGLE_KEY" ]; then
+            echo "::error::Ajoute KAGGLE_USERNAME et KAGGLE_KEY dans Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Install Kaggle CLI
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install kaggle
+
+      - name: Configure ephemeral Kaggle credentials
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.kaggle"
+          python - <<'PY'
+          import json, os
+          with open(os.path.expanduser("~/.kaggle/kaggle.json"), "w", encoding="utf-8") as f:
+              json.dump({"username": os.environ["KAGGLE_USERNAME"], "key": os.environ["KAGGLE_KEY"]}, f)
+          PY
+          chmod 600 "$HOME/.kaggle/kaggle.json"
+
+      - name: Validate training conversation structure
+        run: python training/prepare_dataset.py
+
+      - name: Validate training corpus quality
+        run: python training/check_dataset_quality.py
+
+      - name: Prepare private Kaggle dataset payload
+        run: |
+          python training/prepare_kaggle_payload.py \
+            --username "$KAGGLE_USERNAME" \
+            --output "$RUNNER_TEMP/codemaster-training-data"
+
+      - name: Upload or version private Kaggle dataset
+        shell: bash
+        run: |
+          DATASET_ID="$KAGGLE_USERNAME/codemaster-training-data"
+          if kaggle datasets status "$DATASET_ID" >/dev/null 2>&1; then
+            kaggle datasets version \
+              -p "$RUNNER_TEMP/codemaster-training-data" \
+              -m "CodeMaster training corpus $GITHUB_SHA" \
+              -q -t -r zip
+          else
+            kaggle datasets create \
+              -p "$RUNNER_TEMP/codemaster-training-data" \
+              -q -t -r zip
+          fi
+
+      - name: Configure private GPU kernel
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os
+          username = os.environ["KAGGLE_USERNAME"]
+          metadata = {
+              "id": f"{username}/codemaster-private-training",
+              "title": "CodeMaster Private Training",
+              "code_file": "train.py",
+              "language": "python",
+              "kernel_type": "script",
+              "is_private": True,
+              "enable_gpu": True,
+              "enable_internet": True,
+              "machine_shape": "NvidiaTeslaT4",
+              "dataset_sources": [f"{username}/codemaster-training-data"],
+              "competition_sources": [],
+              "kernel_sources": [],
+              "model_sources": []
+          }
+          with open("training/kaggle_kernel/kernel-metadata.json", "w", encoding="utf-8") as f:
+              json.dump(metadata, f, indent=2)
+          script_path = "training/kaggle_kernel/train.py"
+          script = open(script_path, encoding="utf-8").read()
+          seconds = int(os.environ["CODEMASTER_MAX_TRAINING_SECONDS"])
+          script = script.replace("MAX_TRAINING_SECONDS = 10800", f"MAX_TRAINING_SECONDS = {seconds}")
+          open(script_path, "w", encoding="utf-8").write(script)
+          PY
+
+      - name: Submit GPU training to Kaggle
+        run: |
+          KAGGLE_TIMEOUT_SECONDS="$((CODEMASTER_MAX_TRAINING_SECONDS + 900))"
+          kaggle kernels push -p training/kaggle_kernel \
+            --accelerator NvidiaTeslaT4 \
+            --timeout "$KAGGLE_TIMEOUT_SECONDS"
+
+      - name: Wait for Kaggle training
+        shell: bash
+        run: |
+          KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
+          LIMIT_MINUTES="$((CODEMASTER_MAX_TRAINING_SECONDS / 60 + 35))"
+          for ((minute=0; minute<LIMIT_MINUTES; minute++)); do
+            STATUS="$(kaggle kernels status "$KERNEL_ID" 2>&1 || true)"
+            echo "$STATUS"
+            LOWER_STATUS="$(printf '%s' "$STATUS" | tr '[:upper:]' '[:lower:]')"
+            if [[ "$LOWER_STATUS" == *"complete"* ]]; then
+              exit 0
+            fi
+            if [[ "$LOWER_STATUS" == *"error"* || "$LOWER_STATUS" == *"failed"* || "$LOWER_STATUS" == *"cancel"* ]]; then
+              echo "::error::Kaggle a signalé un échec de l'entraînement."
+              kaggle kernels logs "$KERNEL_ID" || true
+              exit 1
+            fi
+            sleep 60
+          done
+          echo "::error::Délai d'attente dépassé. Consulte le statut du kernel Kaggle."
+          exit 1
+
+      - name: Download model artifacts
+        run: |
+          mkdir -p "$RUNNER_TEMP/codemaster-artifacts"
+          kaggle kernels output "$KAGGLE_USERNAME/codemaster-private-training" \
+            -p "$RUNNER_TEMP/codemaster-artifacts" --force
+          test -d "$RUNNER_TEMP/codemaster-artifacts/codemaster-merged"
+
+      - name: Publish trained model artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: codemaster-private-model
+          path: ${{ runner.temp }}/codemaster-artifacts/
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,9 @@
+{
+  "web_learning_enabled": false,
+  "ask_before_each_fetch": true,
+  "approved_domains": [],
+  "max_page_bytes": 2097152,
+  "max_text_characters": 50000,
+  "automatic_weight_training": false,
+  "require_human_review_before_knowledge_use": true
+}
