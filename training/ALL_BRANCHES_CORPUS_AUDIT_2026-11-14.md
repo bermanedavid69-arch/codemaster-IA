@@ -64,12 +64,12 @@ Aucun entraînement Kaggle n'a été lancé par cet audit. Aucun poids n'a été
 
 ## Corpus pilote construit et pipeline corrigé
 
-Le workflows GitHub Actions `43526144678` et `43526264384` ont réussi (le second valide le commit final de cette branche) :
+Le workflows GitHub Actions `43526144678`, `43526264384` et `43526424984` ont réussi (le second valide le commit final de cette branche) :
 - compilation de tous les modules Python de `training/` ;
 - tests unitaires de construction du corpus et de qualité ;
 - génération non destructive du corpus pilote ;
 - validation du train et de l'évaluation ;
-- téléversement de l'artefact `codemaster-pilot-dataset` (ID `14084962906`).
+- téléversement de l'artefact `codemaster-pilot-dataset` (dernier ID `14084823999`).
 
 Résultat mesuré du builder :
 - 1 708 enregistrements candidats lus depuis la liste blanche ;
