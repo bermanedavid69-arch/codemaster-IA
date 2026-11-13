@@ -31,3 +31,10 @@ Thumbs.db
 # Journaux et fichiers temporaires
 *.log
 *.tmp
+
+# Donnees locales CodeMaster
+/data/
+/workspace/
+*.db
+*.sqlite
+*.sqlite3

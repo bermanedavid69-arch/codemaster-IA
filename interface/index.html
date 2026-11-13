@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>CodeMaster AI</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2c;--panel2:#182238;--line:#26334c;--text:#e8eef9;--muted:#94a3b8;--accent:#69a7ff;--green:#3dd598;--red:#ff7474}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172642 0,#0b1020 55%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.shell{max-width:980px;margin:auto;padding:22px 16px 30px;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 2px 20px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#3478ed,#845bdb);display:grid;place-items:center;font-weight:800;font-size:19px}.brand h1{font-size:18px;margin:0}.brand p{margin:1px 0 0;color:var(--muted);font-size:12px}
+.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;padding:7px 10px;border:1px solid var(--line);border-radius:999px}.dot{width:8px;height:8px;border-radius:50%;background:#f0b44d}.dot.online{background:var(--green)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}.toolbar label{font-size:12px;color:var(--muted)}select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 10px;max-width:240px}
+#messages{flex:1;display:flex;flex-direction:column;gap:14px;padding:10px 0 20px}
+.welcome{margin:auto;text-align:center;max-width:520px;padding:35px 18px;color:var(--muted)}.welcome h2{color:var(--text);font-size:25px;margin:0 0 8px}.welcome p{margin:0}
+.message{max-width:86%;padding:13px 15px;border:1px solid var(--line);border-radius:15px;background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere}.message.user{align-self:flex-end;background:#1b3154;border-color:#2c4d79}.message.assistant{align-self:flex-start}.message .who{font-size:11px;color:var(--muted);margin-bottom:5px}
+.action{border:1px solid #6b5a2a;background:#211e17;border-radius:13px;padding:14px;margin:0 0 4px}.action h3{margin:0 0 5px;font-size:14px}.action p{color:var(--muted);font-size:12px;margin:0 0 10px}.action pre{white-space:pre-wrap;overflow:auto;max-height:260px;background:#0a0d14;border:1px solid #34302a;border-radius:8px;padding:10px;font:12px/1.45 ui-monospace,monospace;color:#e9dfc9}
+button{border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer;background:var(--accent);color:#071426}button:disabled{opacity:.5;cursor:wait}.secondary{background:#29364d;color:var(--text)}.success{color:var(--green);font-size:13px}.error{color:var(--red);font-size:13px}
+.composer{position:sticky;bottom:0;padding:13px;background:rgba(11,16,32,.92);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:15px;display:flex;gap:10px;align-items:flex-end}
+textarea{flex:1;resize:vertical;min-height:48px;max-height:180px;background:transparent;border:0;outline:0;color:var(--text);font:inherit;padding:10px 4px}
+.hint{font-size:11px;color:var(--muted);padding:8px 4px 0}
+@media(max-width:600px){.shell{padding:12px 10px 18px}.message{max-width:95%}.brand h1{font-size:16px}.status{font-size:10px}.composer{gap:6px}.composer button{padding:10px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+  <div class="brand"><div class="logo">CM</div><div><h1>CodeMaster AI</h1><p>Assistant local · actions supervisées</p></div></div>
+  <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">Vérification du modèle…</span></div>
+</header>
+<div class="toolbar"><div><label for="project">Projet actif</label><br><select id="project"><option value="">Contexte général</option></select></div><button class="secondary" id="newChat" type="button">Nouvelle conversation</button></div>
+<section class="action" style="margin-bottom:12px">
+  <h3>Outils contrôlés</h3>
+  <p>Chaque commande nécessite une confirmation distincte. Aucun terminal libre n'est exposé au modèle.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="secondary toolCommand" data-command="python_version" type="button">Python</button>
+    <button class="secondary toolCommand" data-command="ollama_models" type="button">Modèles Ollama</button>
+    <button class="secondary toolCommand" data-command="git_status" type="button">État Git</button>
+    <button class="secondary toolCommand" data-command="python_tests" type="button">Tests du projet</button>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <input id="packageName" placeholder="Paquet Python (ex. requests)" style="min-width:0;flex:1;background:#0b1020;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px">
+    <button id="installPackage" type="button">Préparer installation</button>
+  </div>
+  <div id="toolFeedback" class="hint" aria-live="polite"></div>
+</section>
+<section class="action" style="margin-bottom:12px">
+  <h3>Tâches de CodeMaster</h3>
+  <div style="display:grid;gap:8px">
+    <input id="taskTitle" placeholder="Titre de la tâche" style="background:#0b1020;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px">
+    <input id="taskGoal" placeholder="Objectif" style="background:#0b1020;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px">
+    <textarea id="taskSteps" rows="2" placeholder="Étapes séparées par des retours à la ligne"></textarea>
+    <button id="createTask" type="button">Créer le plan de tâche</button>
+  </div>
+  <div id="taskList" class="hint"></div>
+</section>
+<main id="messages"><div class="welcome" id="welcome"><h2>Que veux-tu construire ?</h2><p>Décris ton besoin. CodeMaster peut explorer les fichiers autorisés, lancer des diagnostics limités et préparer des modifications à valider.</p></div></main>
+<form id="chatForm" class="composer"><textarea id="prompt" placeholder="Écris un message à CodeMaster…" required></textarea><button class="secondary" id="voiceInput" type="button" title="Dicter un message">🎙</button><button id="send" type="submit">Envoyer</button></form>
+<div class="hint">Les fichiers ne sont modifiés qu'après ta confirmation explicite. CodeMaster peut proposer des actions Windows, des clics UI Automation et des saisies ; une seule action attend ton approbation à la fois. La dictée utilise la reconnaissance vocale disponible dans ton navigateur.</div>
+</div>
+<script>
+const messages=document.getElementById("messages");
+const form=document.getElementById("chatForm");
+const promptBox=document.getElementById("prompt");
+const sendButton=document.getElementById("send");
+const projectSelect=document.getElementById("project");
+let conversationId=null;
+let speechRecognition=null;
+
+function addMessage(role,text){
+  document.getElementById("welcome")?.remove();
+  const el=document.createElement("div");
+  el.className="message "+role;
+  const who=document.createElement("div");who.className="who";who.textContent=role==="user"?"Vous":"CodeMaster AI";
+  const body=document.createElement("div");body.textContent=text;
+  el.append(who,body);
+  if(role==="assistant" && "speechSynthesis" in window){
+    const speak=document.createElement("button");speak.type="button";speak.className="secondary";speak.style.marginTop="8px";speak.textContent="🔊 Lire";
+    speak.addEventListener("click",()=>{window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="fr-FR";window.speechSynthesis.speak(utterance);});
+    el.append(speak);
+  }
+  messages.append(el);el.scrollIntoView({behavior:"smooth",block:"end"});
+}
+function addAction(action){
+  const card=document.createElement("section");card.className="action";
+  const title=document.createElement("h3");title.textContent=(action.operation==="create"?"Création proposée : ":"Modification proposée : ")+action.path;
+  const desc=document.createElement("p");desc.textContent="Aucune modification n'a encore été appliquée. Vérifie le diff avant de confirmer.";
+  const diff=document.createElement("pre");diff.textContent=action.diff||"Aucun diff disponible.";
+  const confirm=document.createElement("button");confirm.type="button";confirm.textContent="Confirmer cette modification";
+  const feedback=document.createElement("div");feedback.className="hint";feedback.textContent="Confirmation valable jusqu'à "+new Date(action.expires_at).toLocaleTimeString();
+  confirm.addEventListener("click",async()=>{
+    confirm.disabled=true;feedback.textContent="Application en cours…";
+    try{
+      const response=await fetch("/actions/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation_token:action.confirmation_token})});
+      const data=await response.json();if(!response.ok)throw new Error(data.detail||"Action refusée");
+      feedback.className="success";feedback.textContent="Modification appliquée. Sauvegarde : "+(data.backup_created?"créée":"non nécessaire")+".";
+      const rollback=document.createElement("button");rollback.type="button";rollback.className="secondary";rollback.textContent="Annuler et restaurer";
+      rollback.addEventListener("click",async()=>{
+        rollback.disabled=true;
+        try{const rr=await fetch("/actions/"+encodeURIComponent(action.action_id)+"/rollback",{method:"POST"});const rd=await rr.json();if(!rr.ok)throw new Error(rd.detail||"Restauration refusée");feedback.textContent="Restauration effectuée.";rollback.remove();}
+        catch(e){feedback.className="error";feedback.textContent=e.message;rollback.disabled=false;}
+      });
+      card.append(rollback);
+    }catch(e){feedback.className="error";feedback.textContent=e.message;confirm.disabled=false;}
+  });
+  card.append(title,desc,diff,confirm,feedback);messages.append(card);card.scrollIntoView({behavior:"smooth",block:"end"});
+}
+
+function savePendingWindowsAction(action){
+  try{const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingWindows")||"{}");saved[action.plan_id]=action.confirmation_token;sessionStorage.setItem("codemaster.pendingWindows",JSON.stringify(saved));}catch(e){}
+}
+function forgetPendingWindowsAction(planId){
+  try{const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingWindows")||"{}");delete saved[planId];sessionStorage.setItem("codemaster.pendingWindows",JSON.stringify(saved));}catch(e){}
+}
+function addWindowsAction(action){
+  if(action.confirmation_token)savePendingWindowsAction(action);
+  const card=document.createElement("section");card.className="action";
+  const title=document.createElement("h3");title.textContent="Action Windows à approuver";
+  const desc=document.createElement("p");desc.textContent=action.description;
+  const risk=document.createElement("p");risk.className="hint";risk.textContent="Risque : "+action.risk+" · Expire à "+new Date(action.expires_at).toLocaleTimeString();
+  const approve=document.createElement("button");approve.type="button";approve.textContent="Approuver et exécuter";
+  const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="Refuser";
+  const feedback=document.createElement("div");feedback.className="hint";feedback.textContent=action.confirmation_token?"Aucune action n'a encore été exécutée.":"Jeton absent de cette session : demande à CodeMaster de préparer à nouveau cette action.";
+  if(!action.confirmation_token)approve.disabled=true;
+  approve.addEventListener("click",async()=>{
+    if(!window.confirm("Confirmer cette action sur Windows ?\n\n"+action.description))return;
+    approve.disabled=true;reject.disabled=true;feedback.textContent="Exécution après approbation…";
+    try{
+      const r=await fetch("/windows/actions/approve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation_token:action.confirmation_token})});
+      const d=await r.json();if(!r.ok)throw new Error(d.detail||"Action refusée");
+      forgetPendingWindowsAction(action.plan_id);
+      feedback.className=d.status==="completed"?"success":"error";
+      feedback.textContent=d.status==="completed"?"Action exécutée : "+JSON.stringify(d.result):"Échec : "+JSON.stringify(d.result);
+      if(d.status==="completed"){
+        const next=document.createElement("button");next.type="button";next.className="secondary";next.textContent="Continuer le plan";
+        next.addEventListener("click",()=>{promptBox.value="Poursuis le plan demandé précédemment à partir du résultat de la dernière action approuvée. Analyse ce résultat, puis propose uniquement la prochaine action nécessaire. N'exécute rien sans une nouvelle approbation.";form.requestSubmit();next.disabled=true;});
+        card.append(next);
+      }
+    }catch(e){feedback.className="error";feedback.textContent=e.message;approve.disabled=false;reject.disabled=false;}
+  });
+  reject.addEventListener("click",async()=>{
+    reject.disabled=true;approve.disabled=true;
+    try{
+      const r=await fetch("/windows/actions/reject",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan_id:action.plan_id})});
+      const d=await r.json();if(!r.ok)throw new Error(d.detail||"Refus impossible");
+      forgetPendingWindowsAction(action.plan_id);
+      feedback.textContent="Action refusée. Elle ne sera pas exécutée.";
+    }catch(e){feedback.className="error";feedback.textContent=e.message;reject.disabled=false;approve.disabled=false;}
+  });
+  card.append(title,desc,risk,approve,reject,feedback);messages.append(card);card.scrollIntoView({behavior:"smooth",block:"end"});
+}
+async function restorePendingWindowsActions(){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem("codemaster.pendingWindows")||"{}");
+    const r=await fetch("/windows/actions/pending");const data=await r.json();
+    for(const item of data.actions||[]){
+      addWindowsAction({...item,plan_id:item.id,confirmation_token:saved[item.id]||""});
+    }
+  }catch(e){}
+}
+async function refreshStatus(){
+  try{
+    const r=await fetch("/model/status");const d=await r.json();
+    const online=d.connected&&d.model_installed;
+    document.getElementById("statusDot").classList.toggle("online",!!online);
+    document.getElementById("statusText").textContent=online?(d.model||"Modèle connecté"):(d.connected?"Modèle absent":"Ollama indisponible");
+  }catch(e){document.getElementById("statusText").textContent="Moteur indisponible";}
+}
+async function loadProjects(){
+  try{const r=await fetch("/projects");const d=await r.json();for(const p of d.projects||[]){const o=document.createElement("option");o.value=p.id;o.textContent=p.name;projectSelect.append(o);}}
+  catch(e){}
+}
+form.addEventListener("submit",async(event)=>{
+  event.preventDefault();const text=promptBox.value.trim();if(!text)return;
+  addMessage("user",text);promptBox.value="";sendButton.disabled=true;sendButton.textContent="Réflexion…";
+  try{
+    const payload={message:text};if(conversationId)payload.conversation_id=conversationId;if(projectSelect.value)payload.project_id=projectSelect.value;
+    const r=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const d=await r.json();if(!r.ok)throw new Error(d.detail||"Erreur du moteur");
+    conversationId=d.conversation_id;addMessage("assistant",d.reply||"");
+    for(const action of d.pending_actions||[]){if(action.action_type)addWindowsAction(action);else addAction(action);}
+  }catch(e){addMessage("assistant","Erreur : "+e.message);}
+  finally{sendButton.disabled=false;sendButton.textContent="Envoyer";promptBox.focus();}
+});
+document.getElementById("newChat").addEventListener("click",()=>{conversationId=null;messages.innerHTML='<div class="welcome" id="welcome"><h2>Nouvelle conversation</h2><p>De quoi as-tu besoin ?</p></div>';});
+promptBox.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();form.requestSubmit();}});
+
+async function runCommand(command,packageName=""){
+  const feedback=document.getElementById("toolFeedback");
+  feedback.className="hint";feedback.textContent="Préparation de la commande…";
+  try{
+    const r=await fetch("/commands/preview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({command,package_name:packageName})});
+    const plan=await r.json();if(!r.ok)throw new Error(plan.detail||"Commande refusée");
+    if(!window.confirm(plan.description+"\n\nCette opération va être exécutée sur cet ordinateur. Confirmer ?")){
+      feedback.textContent="Commande annulée.";return;
+    }
+    feedback.textContent="Exécution approuvée…";
+    const er=await fetch("/commands/execute",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation_token:plan.confirmation_token})});
+    const result=await er.json();if(!er.ok)throw new Error(result.detail||"Échec de la commande");
+    feedback.className=result.status==="success"?"success":"error";
+    feedback.textContent=result.status+" · "+result.command+"\n"+(result.output||"Aucune sortie.");
+  }catch(e){feedback.className="error";feedback.textContent=e.message;}
+}
+document.querySelectorAll(".toolCommand").forEach(button=>button.addEventListener("click",()=>runCommand(button.dataset.command)));
+document.getElementById("installPackage").addEventListener("click",()=>{
+  const name=document.getElementById("packageName").value.trim();
+  if(!name){document.getElementById("toolFeedback").textContent="Indique le nom exact du paquet.";return;}
+  runCommand("install_python_package",name);
+});
+async function refreshTasks(){
+  const target=document.getElementById("taskList");
+  try{
+    const r=await fetch("/tasks");const data=await r.json();
+    target.replaceChildren();
+    for(const task of data.tasks||[]){
+      const card=document.createElement("div");card.style.cssText="padding:9px;margin-top:8px;border:1px solid var(--line);border-radius:8px";
+      const heading=document.createElement("strong");heading.textContent=task.title+" · "+task.status;
+      const goal=document.createElement("div");goal.textContent=task.goal;
+      card.append(heading,goal);
+      for(const step of task.steps){
+        const line=document.createElement("div");line.style.cssText="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:5px";
+        const label=document.createElement("span");label.textContent=step.step_order+". "+step.description+" — "+step.status;
+        line.append(label);
+        if(step.status!=="completed"){
+          const done=document.createElement("button");done.type="button";done.className="secondary";done.textContent="Terminé";
+          done.addEventListener("click",async()=>{
+            done.disabled=true;
+            try{const u=await fetch("/tasks/"+encodeURIComponent(task.id)+"/steps/"+step.step_order,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"completed",result:"Marquée comme terminée depuis l'interface."})});if(!u.ok)throw new Error("Mise à jour impossible");refreshTasks();}
+            catch(e){done.disabled=false;target.append(document.createTextNode(e.message));}
+          });
+          line.append(done);
+        }
+        card.append(line);
+      }
+      target.append(card);
+    }
+    if(!(data.tasks||[]).length)target.textContent="Aucune tâche enregistrée.";
+  }catch(e){target.textContent="Impossible de charger les tâches.";}
+}
+document.getElementById("createTask").addEventListener("click",async()=>{
+  const title=document.getElementById("taskTitle").value.trim();
+  const goal=document.getElementById("taskGoal").value.trim();
+  const steps=document.getElementById("taskSteps").value.split("\n").map(x=>x.trim()).filter(Boolean);
+  const target=document.getElementById("taskList");
+  try{
+    const r=await fetch("/tasks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,goal,steps})});
+    const data=await r.json();if(!r.ok)throw new Error(data.detail||"Création impossible");
+    document.getElementById("taskTitle").value="";document.getElementById("taskGoal").value="";document.getElementById("taskSteps").value="";
+    refreshTasks();
+  }catch(e){target.textContent=e.message;}
+});
+document.getElementById("voiceInput").addEventListener("click",()=>{
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRecognition){alert("La reconnaissance vocale n'est pas prise en charge par ce navigateur.");return;}
+  if(speechRecognition){speechRecognition.stop();speechRecognition=null;return;}
+  speechRecognition=new SpeechRecognition();speechRecognition.lang="fr-FR";speechRecognition.interimResults=true;
+  speechRecognition.onresult=event=>{let text="";for(let i=event.resultIndex;i<event.results.length;i++)text+=event.results[i][0].transcript;promptBox.value=text;};
+  speechRecognition.onerror=event=>{document.getElementById("toolFeedback").textContent="Dictée : "+event.error;};
+  speechRecognition.onend=()=>{speechRecognition=null;};
+  speechRecognition.start();
+});
+
+refreshStatus();loadProjects();refreshTasks();restorePendingWindowsActions();setInterval(refreshStatus,15000);
+</script>
+</body>
+</html>
