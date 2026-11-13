@@ -18,7 +18,7 @@ from config import DB_PATH
 DEFAULT_SETTINGS = {
     "enabled": True,
     "interval_seconds": 43200,
-    "topics": ["intelligence artificielle", "programmation Python", "sciences et technologies"],
+    "topics": ["cybersécurité défensive", "OWASP et sécurité des applications", "sécurité réseau TCP/IP", "Linux et Windows hardening", "réponse à incident et analyse de journaux", "cryptographie et TLS", "sécurité cloud et API", "programmation Python pour la sécurité"],
     "max_results_per_topic": 3,
     "fetch_full_pages": True,
 }
