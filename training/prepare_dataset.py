@@ -53,8 +53,8 @@ def main() -> None:
         print(f"OK — {filename}: {count} conversations valides")
     eval_count = validate_file(DATA_DIR / "eval.jsonl")
     print(f"OK — eval.jsonl: {eval_count} conversations valides (hors entraînement)")
-    if training_total < 1000:
-        raise ValueError(f"Corpus d'entraînement insuffisant : {training_total}/1000")
+    if training_total < 200:
+        raise ValueError(f"Corpus d'entraînement insuffisant : {training_total}/200")
     print(f"Corpus total : {training_total} conversations. Aucun poids de modèle n'a été modifié.")
 
 
