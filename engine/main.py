@@ -62,7 +62,7 @@ class ResearchRequest(BaseModel):
 
 class GPUTrainingSettings(BaseModel):
     daily_target_hours: int = Field(default=3, ge=1, le=3)
-    automatic_discovery: bool = True
+    provider_readiness_checks: bool = True
     automatic_launch: bool = False
     automatic_paid_fallback: bool = False
     providers: list[str] = Field(default_factory=lambda: ["kaggle", "google_colab"], min_length=1, max_length=2)
