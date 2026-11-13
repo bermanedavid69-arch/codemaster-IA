@@ -8,6 +8,7 @@ from provider import generate_reply, provider_health, ModelUnavailable
 from cybersecurity import CYBERSECURITY_SYSTEM_PROMPT, ROADMAP, cybersecurity_profile, analyze_security_log
 from expertise import build_expertise_context, expertise_profile, search_cases
 from gpu_training import gpu_training_status, read_gpu_config, save_gpu_config
+from diagnostics import local_system_diagnostics
 from learning import (
     initialize_learning, start_background_learning, get_config, set_config,
     run_research, retrieve_knowledge, build_knowledge_context,
@@ -163,6 +164,11 @@ def cybersecurity_expertise_search(query: str, limit: int = 3):
     if not query.strip():
         raise HTTPException(status_code=400, detail="La requête ne peut pas être vide.")
     return {"results": search_cases(query, max(1, min(limit, 5)))}
+
+
+@app.get("/diagnostics/local")
+def local_diagnostics():
+    return local_system_diagnostics()
 
 
 @app.get("/training/gpu/status")
