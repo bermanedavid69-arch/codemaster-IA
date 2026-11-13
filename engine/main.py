@@ -15,7 +15,7 @@ from learning import (
     run_research, retrieve_knowledge, build_knowledge_context,
     owner_policy_prompt, DEFAULT_SETTINGS, DEFAULT_OWNER_POLICY,
 )
-from study import initialize_study, create_study, get_study, list_studies, build_study_context
+from study import initialize_study, create_study, get_study, list_studies, build_study_context, extract_study_topic
 
 app = FastAPI(
     title="CodeMaster AI Engine",
@@ -253,6 +253,21 @@ def chat(request: ChatRequest) -> ChatResponse:
     if action_reply is not None:
         save_message(conversation_id, "assistant", action_reply)
         return ChatResponse(conversation_id=conversation_id, reply=action_reply, mode="action")
+
+    requested_topic = extract_study_topic(request.message)
+    if requested_topic:
+        try:
+            project = create_study(requested_topic, "expert")
+            reply = (
+                f"J'ai lancé l'étude approfondie de « {requested_topic} ». "
+                f"Je vais rechercher des sources, préparer un parcours structuré et conserver le cours. "
+                f"Identifiant du projet : {project['id']}. "
+                f"Tu peux suivre son avancement dans l'onglet Apprentissage."
+            )
+            save_message(conversation_id, "assistant", reply)
+            return ChatResponse(conversation_id=conversation_id, reply=reply, mode="learning")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     messages = build_messages(history)
     messages[0]["content"] += "\n\n" + CYBERSECURITY_SYSTEM_PROMPT + "\n\n" + owner_policy_prompt()
