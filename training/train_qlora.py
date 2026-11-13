@@ -17,7 +17,7 @@ from transformers import (
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
-TRAIN_FILES = [DATA_DIR / "train_1000.jsonl", DATA_DIR / "cybersecurity.jsonl"]
+TRAIN_FILES = [DATA_DIR / "train_1000.jsonl", DATA_DIR / "cybersecurity.jsonl", DATA_DIR / "cybersecurity_cases.jsonl"]
 OUTPUT_DIR = ROOT / "outputs" / "codemaster-lora"
 BASE_MODEL = "mylesgoose/Llama-3.2-1B-Instruct-abliterated"
 MAX_LENGTH = 1024
