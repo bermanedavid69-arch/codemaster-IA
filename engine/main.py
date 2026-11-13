@@ -15,7 +15,7 @@ from learning import (
     run_research, retrieve_knowledge, build_knowledge_context,
     owner_policy_prompt, DEFAULT_SETTINGS, DEFAULT_OWNER_POLICY,
 )
-from study import (initialize_study, create_study, get_study, list_studies, build_study_context, extract_study_topic, resume_pending_studies, submit_study_attempt)
+from study import (initialize_study, create_study, get_study, list_studies, build_study_context, extract_study_topic, resume_pending_studies, submit_study_attempt, list_study_attempts)
 
 app = FastAPI(
     title="CodeMaster AI Engine",
@@ -177,6 +177,13 @@ def read_study(study_id: str):
     if result is None:
         raise HTTPException(status_code=404, detail="Projet d'étude introuvable.")
     return result
+
+
+@app.get("/learning/studies/{study_id}/attempts")
+def read_study_attempts(study_id: str):
+    if get_study(study_id) is None:
+        raise HTTPException(status_code=404, detail="Projet d'étude introuvable.")
+    return {"attempts": list_study_attempts(study_id)}
 
 
 @app.post("/learning/studies/{study_id}/attempt")
