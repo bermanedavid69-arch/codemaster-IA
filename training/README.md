@@ -1,0 +1,69 @@
+# CodeMaster AI — entraînement du modèle 1B
+
+Ce dossier prépare un modèle spécialisé CodeMaster à partir de **Llama 3.2 1B Instruct Abliterated** et d'un jeu de données contrôlé. Le résultat attendu est un adaptateur LoRA entraîné pour le style, les domaines et les méthodes de travail de CodeMaster AI.
+
+> **Important :** aucun poids n'est entraîné ni inclus dans GitHub par ces fichiers. Le dépôt contient le pipeline et un petit jeu de démarrage. L'entraînement réel doit être exécuté sur une machine GPU distante (par exemple un notebook Colab avec T4 16 Go, si disponible). Le PC Windows de 4 Go de RAM servira à l'inférence du modèle quantifié, pas à son entraînement.
+
+## 1. Modèle de départ
+
+- Identifiant Hugging Face : `mylesgoose/Llama-3.2-1B-Instruct-abliterated`
+- Famille : Llama, pas Qwen
+- Taille : environ 1 milliard de paramètres
+- Format d'entraînement : QLoRA 4 bits + adaptateur LoRA
+- Sortie : adaptateur `training/outputs/codemaster-lora`
+
+Cette base est une variante dont les refus automatiques ont été réduits. Cela ne garantit ni une réponse à absolument toute demande, ni une qualité supérieure. Les résultats doivent être évalués, surtout en français. Respecter la licence Llama 3.2 et ses conditions d'utilisation.
+
+## 2. Jeu de données
+
+Le format est JSONL : un objet JSON par ligne, avec une liste `messages` utilisant les rôles `user` et `assistant`.
+
+- `data/train.jsonl` : exemples de démarrage.
+- `data/eval.jsonl` : questions de contrôle qui ne doivent pas être utilisées pour l'entraînement.
+
+Les exemples enseignent à CodeMaster son identité, un dialogue français/anglais, la distinction entre discussion théorique et action réelle, et une réponse nuancée aux sujets sensibles. Ils ne doivent pas enseigner l'exécution d'actes nuisibles ou non autorisés.
+
+Pour améliorer réellement le modèle, remplacer progressivement les exemples de démonstration par plusieurs centaines ou milliers de conversations de haute qualité, relues et autorisées. Ne pas ajouter de conversations privées, secrets, mots de passe ou données personnelles sans consentement.
+
+## 3. Entraînement GPU
+
+Sur une session GPU compatible (T4 16 Go ou mieux) :
+
+```bash
+pip install -r training/requirements.txt
+python training/prepare_dataset.py
+python training/train_qlora.py
+```
+
+Le script vérifie la présence d'un GPU CUDA et s'arrête proprement si aucun GPU n'est disponible. Les paramètres sont volontairement prudents : séquence 1024, batch 1, accumulation 8, gradient checkpointing.
+
+Le temps, le coût et la disponibilité d'un GPU dépendent de la plateforme. Ne pas lancer l'entraînement sur le PC Windows 4 Go.
+
+## 4. Après l'entraînement
+
+Le dossier `training/outputs/codemaster-lora` contient l'adaptateur, pas encore un modèle Ollama autonome. Pour le déployer :
+
+1. Fusionner l'adaptateur avec la base sur la même machine GPU.
+2. Convertir le modèle fusionné en GGUF avec une version compatible de llama.cpp.
+3. Quantifier en Q4_K_M pour réduire la mémoire.
+4. Créer un modèle Ollama avec un Modelfile pointant vers le GGUF.
+5. Tester la conversation dans CMD, puis via l'API CodeMaster.
+
+Ne jamais téléverser les poids volumineux dans le dépôt Git. Les publier éventuellement sur Hugging Face dans un dépôt séparé, après vérification de la licence et des données.
+
+## 5. Contrôle qualité obligatoire
+
+Comparer la base et le modèle entraîné avec les mêmes questions dans `data/eval.jsonl`. Vérifier :
+
+- réponses naturelles et exactes en français ;
+- suivi du contexte et identité CodeMaster ;
+- discussion possible des thèmes sensibles à visée informative ;
+- absence de refus automatiques injustifiés ;
+- refus des demandes d'actions clairement malveillantes ou non autorisées ;
+- absence de réponses inventées et de prétentions d'action non réalisée.
+
+Ne pas remplacer le modèle actuellement configuré tant que les tests ne sont pas satisfaisants. Conserver un moyen de revenir au modèle précédent.
+
+## 6. Configuration cible d'Ollama
+
+Après création et test du GGUF, le nom local pourra être `codemaster-1b`. Le moteur CodeMaster devra ensuite utiliser ce nom dans son fichier `.env`. Le modèle ne sera pas disponible avant l'étape d'export et son installation locale.
