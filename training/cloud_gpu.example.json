@@ -1,0 +1,14 @@
+{
+  "daily_target_hours": 3,
+  "max_daily_hours": 3,
+  "max_cost": 0,
+  "automatic_discovery": true,
+  "automatic_launch": false,
+  "automatic_paid_fallback": false,
+  "providers": [
+    "kaggle",
+    "google_colab"
+  ],
+  "checkpoint_before_session_end": true,
+  "require_account_authorization": true
+}
