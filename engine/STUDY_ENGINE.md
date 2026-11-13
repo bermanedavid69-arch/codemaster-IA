@@ -21,3 +21,14 @@ Niveaux acceptés : introductory, intermediate, advanced, expert.
 - Aucun outil Windows, terminal ou entraînement GPU n'est déclenché.
 - Le travail requiert Internet pour les sources et Ollama pour la synthèse.
 - Les projets et cours restent dans la base SQLite locale (CODEMASTER_DB).
+
+## Progression et validation
+- Chaque étude conserve son cours, ses sources, son état et son avancement dans SQLite.
+- Après la synthèse, un second appel au modèle produit une évaluation séparée de 5 à 10 QCM ; les bonnes réponses ne sont pas exposées avant la soumission.
+- La correction est déterministe à partir du corrigé enregistré. Chaque tentative et son score sont conservés.
+- Le seuil de validation du parcours est fixé à 80 %. En dessous, l'étude reste au statut « learning » et les corrections sont affichées ; à partir de 80 %, elle passe à « mastered ».
+- Les projets interrompus pendant la génération sont repris au redémarrage.
+- Les connaissances des cours au statut ready_for_assessment, learning ou mastered sont réinjectées dans le contexte de conversation par recherche lexicale sur le sujet et le contenu.
+
+## Limite de preuve
+L'évaluation est générée séparément par le même modèle local que celui qui produit le cours. La correction du QCM est déterministe, mais cela ne constitue pas une validation externe indépendante de la vérité du contenu. Les scores mesurent la réussite à cette évaluation, pas une certification professionnelle ni une preuve universelle de maîtrise.
