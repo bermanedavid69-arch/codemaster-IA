@@ -1,0 +1,60 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import study
+
+
+class StudyEngineTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.temp.name) / "study-test.sqlite3"
+        self.db_patch = patch.object(study, "DB_PATH", self.db_path)
+        self.db_patch.start()
+        study.initialize_study()
+
+    def tearDown(self):
+        self.db_patch.stop()
+        self.temp.cleanup()
+
+    def test_rejects_empty_or_oversized_topic(self):
+        with self.assertRaises(ValueError):
+            study.create_study("   ")
+        with self.assertRaises(ValueError):
+            study.create_study("x" * 181)
+
+    def test_rejects_unknown_depth(self):
+        with self.assertRaises(ValueError):
+            study.create_study("Cryptographie", "guru")
+
+    def test_persists_study_and_lists_it(self):
+        with patch.object(study.threading, "Thread") as thread:
+            thread.return_value.start.return_value = None
+            item = study.create_study("Cryptographie moderne", "advanced")
+        self.assertEqual(item["topic"], "Cryptographie moderne")
+        self.assertIn(item["status"], {"queued", "researching"})
+        listed = study.list_studies()
+        self.assertEqual(len(listed), 1)
+        self.assertEqual(listed[0]["id"], item["id"])
+
+    def test_completed_study_is_available_as_context(self):
+        item_id = "test-study"
+        with study._connect() as db:
+            db.execute(
+                "INSERT INTO study_projects(id,topic,depth,status,plan,created_at,updated_at) "
+                "VALUES(?,?,?,?,?,?,?)",
+                (item_id, "Cryptographie moderne", "expert", "completed",
+                 "Un cours de cryptographie avec concepts, preuves et exemples.",
+                 "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00"),
+            )
+        context = study.build_study_context("Explique la cryptographie moderne")
+        self.assertIn("Cryptographie moderne", context)
+        self.assertIn("cours de cryptographie", context)
+
+    def test_missing_study_returns_none(self):
+        self.assertIsNone(study.get_study("does-not-exist"))
+
+
+if __name__ == "__main__":
+    unittest.main()
