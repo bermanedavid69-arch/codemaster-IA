@@ -9,7 +9,7 @@ from provider import generate_reply, provider_health, ModelUnavailable
 app = FastAPI(
     title="CodeMaster AI Engine",
     description="Assistant conversationnel local-first. Les actions sur l'ordinateur restent désactivées tant qu'elles ne sont pas explicitement implémentées et autorisées.",
-    version="0.2.0",
+    version="0.2.1",
 )
 
 
@@ -43,7 +43,7 @@ def health() -> dict:
     return {
         "status": "ok",
         "application": "CodeMaster AI",
-        "version": "0.2.0",
+        "version": "0.2.1",
         "conversation": "ready",
         "provider": model,
     }
@@ -55,10 +55,12 @@ def chat(request: ChatRequest) -> ChatResponse:
     history = get_history(conversation_id)
     history.append({"role": "user", "content": request.message})
     messages = build_messages(history)
+    save_message(conversation_id, "user", request.message)
 
     try:
         reply = generate_reply(messages)
         mode = "local"
+        save_message(conversation_id, "assistant", reply)
     except ModelUnavailable as exc:
         reply = (
             "Je ne peux pas générer de réponse pour le moment : le modèle local n'est pas disponible. "
@@ -66,8 +68,6 @@ def chat(request: ChatRequest) -> ChatResponse:
         )
         mode = "setup"
 
-    save_message(conversation_id, "user", request.message)
-    save_message(conversation_id, "assistant", reply)
     return ChatResponse(conversation_id=conversation_id, reply=reply, mode=mode)
 
 
