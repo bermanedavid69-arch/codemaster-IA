@@ -16,6 +16,8 @@ Cette base est une variante dont les refus automatiques ont été réduits. Cela
 
 ## 2. Jeu de données
 
+État consolidé au 13 novembre 2026 : `data/merged_training_01.jsonl` à `data/merged_training_04.jsonl` contiennent 1 377 conversations uniques. Le corpus comprend les 1 264 conversations déjà fusionnées, 13 conversations générales auparavant omises et 100 scénarios Deep Web/Dark Web enrichis avec des réponses contextualisées. Le fichier Deep Web brut reste une archive et n’est pas utilisé directement, car ses réponses étaient trop répétitives. `data/eval.jsonl` (6 exemples) reste séparé. Le manifeste `data/corpus_manifest.json` décrit les sources et les comptes.
+
 Le format est JSONL : un objet JSON par ligne, avec une liste `messages` utilisant les rôles `user` et `assistant`.
 
 - `data/train_1000.jsonl` : 1 000 exemples de conversation courante.
@@ -36,7 +38,7 @@ python training/prepare_dataset.py
 python training/train_qlora.py
 ```
 
-Le validateur et le script QLoRA chargent les trois corpus d'entraînement (conversation générale, cybersécurité et études de cas). Le jeu eval reste séparé. Le script vérifie la présence d'un GPU CUDA et s'arrête proprement si aucun GPU n'est disponible. Les paramètres sont volontairement prudents : séquence 1024, batch 1, accumulation 8, gradient checkpointing.
+Le script de préparation reconstruit les fragments à partir des sources conservées; le script QLoRA charge automatiquement tous les fichiers `merged_training_*.jsonl`. Le jeu eval reste séparé. Le script vérifie la présence d'un GPU CUDA et s'arrête proprement si aucun GPU n'est disponible. Les paramètres sont volontairement prudents : séquence 1024, batch 1, accumulation 8, gradient checkpointing.
 
 Chaque session d'entraînement est plafonnée à 3 heures (10 800 secondes maximum), sauvegarde un checkpoint toutes les 25 étapes et peut reprendre depuis le dernier checkpoint trouvé. La limite protège la durée d'une session, elle ne planifie pas à elle seule les prochaines journées. Ne pas lancer l'entraînement sur le PC Windows 4 Go.
 
