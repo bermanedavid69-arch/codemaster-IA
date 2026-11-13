@@ -32,9 +32,9 @@ Le workflow est manuel, pas planifié automatiquement. Il ne bascule jamais vers
 
 ## Blocage actuel : qualité des données
 
-Le corpus de démonstration actuel contient 1 073 exemples d'entraînement et 123 réponses assistant distinctes (11,5 %). Un entraînement sur ce corpus risquerait d'apprendre des réponses répétitives plutôt qu'un dialogue fluide.
+Le corpus révisé contient 264 conversations d'entraînement : 191 exemples généralistes sélectionnés et rédigés, 50 exemples de cybersécurité et 23 cas pratiques. Le contrôle actuel relève 264 textes de réponse distincts, soit 100 % d'unicité textuelle exacte.
 
-Le nouveau contrôle exige au moins 20 % de réponses assistant distinctes. Le workflow s'arrêtera avant tout transfert vers Kaggle tant que le corpus ne respecte pas ce seuil. Il faut enrichir les données avec des conversations rédigées et relues, pas générer artificiellement des variantes de la même réponse.
+Le contrôle qualité exige désormais strictement plus de 50 % de réponses assistant distinctes et au moins 200 conversations. Attention : cette mesure détecte les doublons textuels exacts, pas les paraphrases sémantiquement proches. La variété thématique et l'exactitude doivent donc encore être évaluées humainement avant de considérer le corpus comme prêt à produire un bon modèle.
 
 ## Limites et vérifications restantes
 
