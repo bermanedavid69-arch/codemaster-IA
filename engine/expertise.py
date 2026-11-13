@@ -94,6 +94,10 @@ def _lexical_scores(query: str, cases: list[dict]) -> list[float]:
     return [score / maximum if maximum else 0.0 for score in raw_scores]
 
 
+def _as_vector_list(vector) -> list[float]:
+    return vector.tolist() if hasattr(vector, "tolist") else list(vector)
+
+
 def _load_semantic_index(cases: list[dict]) -> bool:
     global _MODEL, _VECTORS, _SEMANTIC_ERROR
     if _VECTORS is not None and _MODEL is not None:
@@ -109,7 +113,7 @@ def _load_semantic_index(cases: list[dict]) -> bool:
             from fastembed import TextEmbedding
             _MODEL = TextEmbedding(model_name=MODEL_NAME)
             texts = [case["search_text"] for case in cases]
-            _VECTORS = [vector.tolist() for vector in _MODEL.embed(texts)]
+            _VECTORS = [_as_vector_list(vector) for vector in _MODEL.embed(texts)]
             return True
         except Exception as exc:
             _SEMANTIC_ERROR = f"{type(exc).__name__}: {exc}"
@@ -139,7 +143,7 @@ def search_cases(query: str, limit: int = 3) -> list[dict]:
 
     if semantic_available and _MODEL is not None and _VECTORS is not None:
         try:
-            query_vector = next(_MODEL.embed([query])).tolist()
+            query_vector = _as_vector_list(next(_MODEL.embed([query])))
             raw_semantic_scores = [
                 max(-1.0, min(1.0, _cosine(query_vector, vector)))
                 for vector in _VECTORS
