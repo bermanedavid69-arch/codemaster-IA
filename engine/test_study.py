@@ -128,11 +128,11 @@ class StudyEngineTests(unittest.TestCase):
              "correct_index": 2, "explanation": "La réponse C découle du principe étudié."}
             for i in range(10)
         ]}
-        with patch.object(study, "research_topic", return_value=3), \\
+        with patch.object(study, "research_topic", return_value=3), \
              patch.object(study, "retrieve_knowledge", return_value=[
                  {"title": "Documentation officielle", "url": "https://example.org/docs",
                   "topic": "Cryptographie moderne", "content": "Principes de cryptographie et preuves."}
-             ]), \\
+             ]), \
              patch.object(study, "generate_reply", side_effect=[
                  "Cours complet : " + ("principes cryptographiques, preuves, exemples et limites. " * 30),
                  __import__("json").dumps(quiz),
@@ -157,11 +157,11 @@ class StudyEngineTests(unittest.TestCase):
                 (item_id, "Linux", "advanced", "queued",
                  "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00"),
             )
-        with patch.object(study, "research_topic", return_value=1), \\
+        with patch.object(study, "research_topic", return_value=1), \
              patch.object(study, "retrieve_knowledge", return_value=[
                  {"title": "Linux docs", "url": "https://example.org/linux",
                   "topic": "Linux", "content": "Linux kernel administration and security."}
-             ]), \\
+             ]), \
              patch.object(study, "generate_reply", side_effect=[
                  "Cours complet : " + ("Administration Linux, processus, permissions et sécurité. " * 20),
                  "ceci n'est pas du JSON",
