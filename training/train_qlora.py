@@ -16,11 +16,11 @@ from transformers import (
 )
 
 ROOT = Path(__file__).resolve().parent
-TRAIN_FILE = ROOT / "data" / "train.jsonl"
+TRAIN_FILE = ROOT / "data" / "train_1000.jsonl"
 OUTPUT_DIR = ROOT / "outputs" / "codemaster-lora"
 BASE_MODEL = "mylesgoose/Llama-3.2-1B-Instruct-abliterated"
 MAX_LENGTH = 1024
-MIN_TRAIN_EXAMPLES = 100
+MIN_TRAIN_EXAMPLES = 1000
 
 
 def load_conversations() -> list[dict]:
