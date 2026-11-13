@@ -15,9 +15,13 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile Python modules
-        run: python -m compileall -q engine training
+        run: python -m compileall -q engine desktop training
       - name: Validate training datasets
         run: python training/prepare_dataset.py
       - name: Run cybersecurity tests
         working-directory: engine
+        run: python -m unittest discover -s . -p "test_*.py" -v
+
+      - name: Test Windows desktop API client
+        working-directory: desktop
         run: python -m unittest discover -s . -p "test_*.py" -v
