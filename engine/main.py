@@ -1,20 +1,29 @@
 from uuid import uuid4
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import FastAPI
+from pydantic import BaseModel, Field, field_validator
 from config import HOST, PORT
 from memory import initialize, save_message, get_history
-from provider import generate_reply, ModelUnavailable
+from conversation import build_messages
+from provider import generate_reply, provider_health, ModelUnavailable
 
 app = FastAPI(
     title="CodeMaster AI Engine",
-    description="Moteur local-first de CodeMaster AI. Les modifications de fichiers et l'exécution de code ne sont pas encore activées.",
-    version="0.1.0",
+    description="Assistant conversationnel local-first. Les actions sur l'ordinateur restent désactivées tant qu'elles ne sont pas explicitement implémentées et autorisées.",
+    version="0.2.0",
 )
 
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=12000)
     conversation_id: str | None = None
+
+    @field_validator("message")
+    @classmethod
+    def message_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Le message ne peut pas être vide.")
+        return value
 
 
 class ChatResponse(BaseModel):
@@ -29,25 +38,35 @@ def startup() -> None:
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok", "application": "CodeMaster AI", "version": "0.1.0"}
+def health() -> dict:
+    model = provider_health()
+    return {
+        "status": "ok",
+        "application": "CodeMaster AI",
+        "version": "0.2.0",
+        "conversation": "ready",
+        "provider": model,
+    }
 
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest) -> ChatResponse:
     conversation_id = request.conversation_id or str(uuid4())
     history = get_history(conversation_id)
-    save_message(conversation_id, "user", request.message)
     history.append({"role": "user", "content": request.message})
+    messages = build_messages(history)
+
     try:
-        reply = generate_reply(history)
+        reply = generate_reply(messages)
         mode = "local"
     except ModelUnavailable as exc:
         reply = (
-            "Le moteur CodeMaster AI fonctionne, mais aucun modèle de langage n'est encore connecté. "
-            f"Détail : {exc}"
+            "Je ne peux pas générer de réponse pour le moment : le modèle local n'est pas disponible. "
+            f"{exc}"
         )
         mode = "setup"
+
+    save_message(conversation_id, "user", request.message)
     save_message(conversation_id, "assistant", reply)
     return ChatResponse(conversation_id=conversation_id, reply=reply, mode=mode)
 
