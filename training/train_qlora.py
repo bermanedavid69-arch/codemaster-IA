@@ -20,6 +20,7 @@ TRAIN_FILE = ROOT / "data" / "train.jsonl"
 OUTPUT_DIR = ROOT / "outputs" / "codemaster-lora"
 BASE_MODEL = "mylesgoose/Llama-3.2-1B-Instruct-abliterated"
 MAX_LENGTH = 1024
+MIN_TRAIN_EXAMPLES = 100
 
 
 def load_conversations() -> list[dict]:
@@ -33,12 +34,18 @@ def load_conversations() -> list[dict]:
             if not messages or messages[0]["role"] != "user" or messages[-1]["role"] != "assistant":
                 raise ValueError(f"Conversation invalide à la ligne {line_number}")
             rows.append({"messages": messages})
-    if not rows:
-        raise ValueError("Le jeu d'entraînement est vide.")
+    if len(rows) < MIN_TRAIN_EXAMPLES:
+        raise ValueError(
+            f"Corpus trop petit : {len(rows)} conversations. Ajoute au moins "
+            f"{MIN_TRAIN_EXAMPLES} conversations relues avant tout entraînement."
+        )
     return rows
 
 
 def main() -> None:
+    rows = load_conversations()
+    print(f"Conversations validées : {len(rows)}")
+
     if not torch.cuda.is_available():
         raise RuntimeError(
             "Aucun GPU CUDA détecté. L'entraînement QLoRA n'est pas prévu sur ce PC "
@@ -76,8 +83,6 @@ def main() -> None:
     )
     model = get_peft_model(model, lora)
     model.print_trainable_parameters()
-
-    rows = load_conversations()
 
     def format_example(example: dict) -> dict:
         text = tokenizer.apply_chat_template(
