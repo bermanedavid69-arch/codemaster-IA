@@ -20,7 +20,7 @@ class DatasetQualityTests(unittest.TestCase):
                 ]
             })
         (data_dir / TRAIN_FILES[0]).write_text(
-            "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
             encoding="utf-8",
         )
         for filename in TRAIN_FILES[1:]:
