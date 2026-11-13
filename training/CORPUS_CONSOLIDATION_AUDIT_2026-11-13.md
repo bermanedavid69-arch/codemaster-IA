@@ -95,7 +95,7 @@ Aucun entraînement n'a été lancé.
 L'audit en lecture seule a terminé avec succès le 2026-11-13 sur le contenu de `training/data` de cette branche. Le rapport JSON a été téléversé dans l'artefact `codemaster-corpus-audit-report` (ID 14083118094 ; conservation jusqu'au 2026-11-27).
 
 - 61 fichiers JSONL analysés ; 22 860 lignes non vides ; 22 860 structures conversationnelles valides ; 0 ligne invalide ; 0 ligne vide.
-- 20 paires de fichiers sont des copies binaires exactes. Dans 19 cas, les fichiers `cybersecurity_hacking_series_*` sont recopiés à l'identique dans `merged_training_05.jsonl` à `merged_training_24.jsonl` (10 000 lignes redondantes). La 20e paire est également signalée par SHA-256 et doit être conservée dans le rapport d'exclusion avant toute consolidation.
+- 20 paires de fichiers sont des copies binaires exactes : les 20 fichiers `cybersecurity_hacking_series_*` (10 séries × 2 parties) sont recopiés à l'identique dans `merged_training_05.jsonl` à `merged_training_24.jsonl`, soit 10 000 lignes redondantes.
 - 11 354 groupes de conversations exactement dupliquées (11 354 occurrences excédentaires ; groupes de 2), soit environ 11 506 conversations uniques au niveau de l'empreinte complète sur ce seul dossier.
 - 11 377 groupes de prompts identiques ; 11 387 groupes de réponses répétées ; 381 candidats de prompts quasi identiques détectés avant la limite de comparaison.
 - Le comparateur de quasi-doublons a atteint sa limite opérationnelle de 50 000 comparaisons (le compteur final affiche 50 001 en raison du contrôle après incrément) : la liste de 381 candidats n'est donc pas exhaustive.
