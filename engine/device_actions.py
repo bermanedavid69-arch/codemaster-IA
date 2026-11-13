@@ -17,6 +17,7 @@ _YES = {
     "confirme", "ok", "okay", "yes", "go", "fais le", "fais-le",
 }
 _NO = {"non", "annule", "annuler", "pas maintenant", "stop", "no"}
+BRIDGE_COMPONENT = "com.codemaster.bridge/.MainActivity"
 
 
 def _normalize(value: str) -> str:
@@ -45,7 +46,7 @@ def _find_adb() -> str | None:
 
 
 def wake_android_screen() -> str:
-    """Wake one explicitly connected Android device; never bypass its lock screen."""
+    """Wake one authorized Android phone and request its native authentication UI."""
     adb = _find_adb()
     if not adb:
         return (
@@ -80,14 +81,31 @@ def wake_android_screen() -> str:
                 "Plusieurs appareils Android sont connectés. Débranche les autres pour "
                 "éviter toute action sur le mauvais téléphone."
             )
+
+        serial = devices[0]
         subprocess.run(
-            [adb, "-s", devices[0], "shell", "input", "keyevent", "KEYCODE_WAKEUP"],
+            [adb, "-s", serial, "shell", "input", "keyevent", "KEYCODE_WAKEUP"],
             capture_output=True, text=True, timeout=10, check=True,
         )
+        installed = subprocess.run(
+            [adb, "-s", serial, "shell", "pm", "path", "com.codemaster.bridge"],
+            capture_output=True, text=True, timeout=10, check=True,
+        )
+        if installed.stdout.strip():
+            subprocess.run(
+                [adb, "-s", serial, "shell", "am", "start", "-n", BRIDGE_COMPONENT],
+                capture_output=True, text=True, timeout=10, check=True,
+            )
+            return (
+                "J'ai réveillé ton téléphone et lancé CodeMaster Bridge. Android affiche "
+                "maintenant sa demande d'authentification sécurisée. Confirme avec ton "
+                "empreinte, ton visage, ton PIN, ton schéma ou ton mot de passe. "
+                "CodeMaster ne connaît et ne contourne aucun de ces éléments."
+            )
         return (
-            "J'ai envoyé la commande de réveil à ton téléphone. Son écran doit s'allumer "
-            "et afficher l'écran de verrouillage. Termine le déverrouillage avec ton PIN, "
-            "ton schéma, ton mot de passe ou ta biométrie. Je ne contourne pas cette protection."
+            "J'ai réveillé l'écran du téléphone. Pour afficher directement la demande "
+            "d'authentification Android, installe d'abord l'application compagnon "
+            "CodeMaster Bridge. Tu peux aussi déverrouiller manuellement l'écran."
         )
     except subprocess.TimeoutExpired:
         return "La commande ADB a expiré. Vérifie la connexion USB et réessaie."
@@ -97,7 +115,7 @@ def wake_android_screen() -> str:
 
 
 def handle_device_action(conversation_id: str, message: str) -> str | None:
-    """Two-step, conversation-bound confirmation for waking an Android phone."""
+    """Two-step, conversation-bound confirmation for Android unlock requests."""
     pending = get_pending_action(conversation_id)
     normalized = _normalize(message)
 
@@ -109,16 +127,16 @@ def handle_device_action(conversation_id: str, message: str) -> str | None:
             clear_pending_action(conversation_id)
             return "D'accord, je n'ai rien fait. Le téléphone reste dans son état actuel."
         return (
-            "J'attends ta confirmation pour réveiller l'écran du téléphone. "
-            "Réponds « oui » pour continuer ou « non » pour annuler."
+            "J'attends ta confirmation pour réveiller le téléphone et demander à Android "
+            "d'afficher son authentification. Réponds « oui » pour continuer ou « non » pour annuler."
         )
 
     if _UNLOCK_REQUEST.search(message):
         set_pending_action(conversation_id, "wake_android_screen")
         return (
-            "Je peux réveiller l'écran du téléphone Android connecté et afficher son écran "
-            "de verrouillage. Je ne peux pas contourner le PIN, le schéma, le mot de passe "
-            "ou la biométrie : tu devras terminer l'authentification toi-même. "
-            "Veux-tu que je réveille l'écran maintenant ?"
+            "Oui, je peux déclencher le parcours de déverrouillage sécurisé : réveiller "
+            "le téléphone et demander à Android d'afficher son authentification, si "
+            "CodeMaster Bridge est installé. Je ne peux pas contourner ton PIN, ton "
+            "schéma, ton mot de passe ou ta biométrie. Veux-tu que je le fasse maintenant ?"
         )
     return None
