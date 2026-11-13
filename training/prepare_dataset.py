@@ -48,18 +48,21 @@ def validate_file(path: Path) -> int:
 
 
 def main() -> None:
-    source_paths = [DATA_DIR / name for name in ("train_1000.jsonl", "cybersecurity.jsonl", "cybersecurity_cases.jsonl", "cybersecurity_osint_01.jsonl", "cybersecurity_osint_02.jsonl", "cybersecurity_osint_03.jsonl", "cybersecurity_osint_04.jsonl", "cybersecurity_osint_05.jsonl", "cybersecurity_osint_06.jsonl", "cybersecurity_osint_07.jsonl", "cybersecurity_osint_08.jsonl", "cybersecurity_osint_09.jsonl", "cybersecurity_osint_10.jsonl")]
+    source_paths = [DATA_DIR / name for name in ["train_1000.jsonl","cybersecurity.jsonl","cybersecurity_cases.jsonl","cybersecurity_osint_01.jsonl","cybersecurity_osint_02.jsonl","cybersecurity_osint_03.jsonl","cybersecurity_osint_04.jsonl","cybersecurity_osint_05.jsonl","cybersecurity_osint_06.jsonl","cybersecurity_osint_07.jsonl","cybersecurity_osint_08.jsonl","cybersecurity_osint_09.jsonl","cybersecurity_osint_10.jsonl"]]
+    shard_paths = sorted(DATA_DIR.glob("merged_training_*.jsonl"))
     if all(path.is_file() for path in source_paths):
         merge()
-    elif not (DATA_DIR / "merged_training.jsonl").is_file():
-        raise FileNotFoundError("Sources et corpus fusionné absents : impossible de préparer l'entraînement.")
-    training_count = validate_file(DATA_DIR / "merged_training.jsonl")
+        shard_paths = sorted(DATA_DIR.glob("merged_training_*.jsonl"))
+    elif not shard_paths:
+        raise FileNotFoundError("Sources et fragments fusionnés absents : impossible de préparer l'entraînement.")
+    training_count = sum(validate_file(path) for path in shard_paths)
     eval_count = validate_file(DATA_DIR / "eval.jsonl")
-    print(f"OK — merged_training.jsonl: {training_count} conversations valides")
+    print(f"Fragments fusionnés : {len(shard_paths)}")
+    print(f"Corpus fusionné : {training_count} conversations valides")
     print(f"OK — eval.jsonl: {eval_count} conversations valides (hors entraînement)")
     if training_count < 200:
         raise ValueError(f"Corpus d'entraînement insuffisant : {training_count}/200")
-    print(f"Corpus fusionné : {training_count} conversations. Aucun poids de modèle n'a été modifié.")
+    print(f"Aucun poids de modèle n'a été modifié.")
 
 
 if __name__ == "__main__":
