@@ -127,10 +127,19 @@ def initialize_learning():
             value TEXT NOT NULL
         )""")
         for key, value in (("settings", DEFAULT_SETTINGS), ("owner_policy", DEFAULT_OWNER_POLICY)):
-            exists = db.execute("SELECT 1 FROM learning_config WHERE key=?", (key,)).fetchone()
-            if not exists:
+            row = db.execute("SELECT value FROM learning_config WHERE key=?", (key,)).fetchone()
+            if row is None:
                 db.execute("INSERT INTO learning_config(key,value) VALUES(?,?)",
                            (key, json.dumps(value, ensure_ascii=False)))
+            elif key == "settings":
+                try:
+                    current = json.loads(row["value"])
+                    if current.get("topics") == ["intelligence artificielle", "programmation Python", "sciences et technologies"]:
+                        current["topics"] = list(DEFAULT_SETTINGS["topics"])
+                        db.execute("UPDATE learning_config SET value=? WHERE key=?",
+                                   (json.dumps(current, ensure_ascii=False), key))
+                except (TypeError, ValueError):
+                    pass
 
 
 def get_config(key, defaults):
