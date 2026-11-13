@@ -1,0 +1,42 @@
+name: CodeMaster pilot dataset build and validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - training/canonical-dataset-2026-11-14
+    paths:
+      - "training/build_pilot_dataset.py"
+      - "training/test_build_pilot_dataset.py"
+      - ".github/workflows/build-pilot-dataset.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Fetch repository branches
+        run: git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+      - name: Compile and test builder
+        working-directory: training
+        run: |
+          python -m py_compile build_pilot_dataset.py test_build_pilot_dataset.py
+          python -m unittest -v test_build_pilot_dataset.py
+      - name: Build pilot dataset (non-destructive)
+        run: python training/build_pilot_dataset.py --output-dir training/data/pilot
+      - name: Upload pilot dataset and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: codemaster-pilot-dataset
+          path: training/data/pilot/
+          if-no-files-found: error
+          retention-days: 14
