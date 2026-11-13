@@ -41,6 +41,20 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install kaggle
 
+      - name: Configure ephemeral Kaggle credentials
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.kaggle"
+          python - <<'PY'
+          import json, os
+          with open(os.path.expanduser("~/.kaggle/kaggle.json"), "w", encoding="utf-8") as f:
+              json.dump({"username": os.environ["KAGGLE_USERNAME"], "key": os.environ["KAGGLE_KEY"]}, f)
+          PY
+          chmod 600 "$HOME/.kaggle/kaggle.json"
+
+      - name: Validate training conversation structure
+        run: python training/prepare_dataset.py
+
       - name: Validate training corpus quality
         run: python training/check_dataset_quality.py
 
@@ -97,15 +111,16 @@ jobs:
 
       - name: Submit GPU training to Kaggle
         run: |
+          KAGGLE_TIMEOUT_SECONDS="$((CODEMASTER_MAX_TRAINING_SECONDS + 900))"
           kaggle kernels push -p training/kaggle_kernel \
             --accelerator NvidiaTeslaT4 \
-            --timeout "$CODEMASTER_MAX_TRAINING_SECONDS"
+            --timeout "$KAGGLE_TIMEOUT_SECONDS"
 
       - name: Wait for Kaggle training
         shell: bash
         run: |
           KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
-          LIMIT_MINUTES="$((CODEMASTER_MAX_TRAINING_SECONDS / 60 + 20))"
+          LIMIT_MINUTES="$((CODEMASTER_MAX_TRAINING_SECONDS / 60 + 35))"
           for ((minute=0; minute<LIMIT_MINUTES; minute++)); do
             STATUS="$(kaggle kernels status "$KERNEL_ID" 2>&1 || true)"
             echo "$STATUS"
