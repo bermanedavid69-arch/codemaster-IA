@@ -18,7 +18,7 @@ Cette base est une variante dont les refus automatiques ont été réduits. Cela
 
 Le format est JSONL : un objet JSON par ligne, avec une liste `messages` utilisant les rôles `user` et `assistant`.
 
-- `data/train_1000.jsonl` : 1 000 exemples bilingues de conversation courante.
+- `data/train_1000.jsonl` : 1 000 exemples de conversation courante.\n- `data/cybersecurity.jsonl` : questions/réponses de cybersécurité pour donner une priorité technique au domaine.
 - `data/eval.jsonl` : questions de contrôle qui ne doivent pas être utilisées pour l'entraînement.
 
 Les exemples enseignent à CodeMaster son identité, un dialogue français/anglais, la distinction entre discussion théorique et action réelle, et une réponse nuancée aux sujets sensibles. Ils ne doivent pas enseigner l'exécution d'actes nuisibles ou non autorisés.
