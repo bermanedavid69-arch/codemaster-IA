@@ -1,48 +1,134 @@
 {
   "project": "CodeMaster AI",
-  "corpus_version": "2026-11-13-consolidated-cybersecurity-v2",
+  "corpus_version": "2026-11-13-cybersecurity-10000-v3",
   "format": "JSONL chat messages",
-  "schema": {
-    "messages": [
-      {
-        "role": "user",
-        "content": "..."
-      },
-      {
-        "role": "assistant",
-        "content": "..."
-      }
+  "scope": "Outils et méthodes de cybersécurité dans des environnements possédés ou explicitement autorisés.",
+  "safety_policy": {
+    "allowed": [
+      "OSINT passif",
+      "inventaire réseau autorisé",
+      "tests Web en laboratoire",
+      "audit hors ligne de hachages autorisés",
+      "Wi-Fi sur équipements possédés",
+      "simulation non destructive en cyber-range",
+      "rétro-ingénierie défensive",
+      "analyse de malware en bac à sable",
+      "forensique autorisée",
+      "sécurité cloud, DevSecOps et SOC"
+    ],
+    "excluded": [
+      "vol de comptes ou d'identifiants",
+      "attaque de tiers sans autorisation",
+      "malware opérationnel",
+      "exfiltration de données",
+      "contournement de DRM ou piratage de licences"
     ]
   },
   "source_inventory": [
     {
-      "file": "merged_training_01.jsonl + merged_training_02.jsonl + merged_training_03.jsonl",
-      "examples": 1264,
-      "description": "Corpus précédemment fusionné; conservé comme source de base."
+      "file": "merged_training_01.jsonl à merged_training_04.jsonl",
+      "examples": 1377,
+      "description": "Corpus consolidé antérieur conservé."
     },
     {
-      "file": "train.jsonl",
-      "examples": 13,
-      "description": "Conversations générales et de cadrage jusque-là omises."
+      "series": 1,
+      "domain": "OSINT et reconnaissance",
+      "files": [
+        "cybersecurity_hacking_series_01_1000_part1.jsonl",
+        "cybersecurity_hacking_series_01_1000_part2.jsonl"
+      ],
+      "examples": 1000
     },
     {
-      "file": "deep_dark_web_navigation_series_011_020.jsonl",
-      "examples": 100,
-      "description": "Source brute conservée comme archive; réponses répétitives non intégrées directement."
+      "series": 2,
+      "domain": "Réseau et scanners",
+      "files": [
+        "cybersecurity_hacking_series_02_1000_part1.jsonl",
+        "cybersecurity_hacking_series_02_1000_part2.jsonl"
+      ],
+      "examples": 1000
     },
     {
-      "file": "deep_dark_web_navigation_enriched_100.jsonl",
-      "examples": 100,
-      "description": "Réécriture contextualisée des 100 scénarios; chaque réponse comprend analyse, méthode, garde-fous et livrable."
+      "series": 3,
+      "domain": "Web et API",
+      "files": [
+        "cybersecurity_hacking_series_03_1000_part1.jsonl",
+        "cybersecurity_hacking_series_03_1000_part2.jsonl"
+      ],
+      "examples": 1000
+    },
+    {
+      "series": 4,
+      "domain": "Mots de passe et hachages",
+      "files": [
+        "cybersecurity_hacking_series_04_1000_part1.jsonl",
+        "cybersecurity_hacking_series_04_1000_part2.jsonl"
+      ],
+      "examples": 1000
+    },
+    {
+      "series": 5,
+      "domain": "Wi-Fi et radio",
+      "files": [
+        "cybersecurity_hacking_series_05_1000_part1.jsonl",
+        "cybersecurity_hacking_series_05_1000_part2.jsonl"
+      ],
+      "examples": 1000
+    },
+    {
+      "series": 6,
+      "domain": "Pentest et cyber-range",
+      "files": [
+        "cybersecurity_hacking_series_06_1000_part1.jsonl",
+        "cybersecurity_hacking_series_06_1000_part2.jsonl"
+      ],
+      "examples": 1000
+    },
+    {
+      "series": 7,
+      "domain": "Reverse engineering",
+      "files": [
+        "cybersecurity_hacking_series_07_1000_part1.jsonl",
+        "cybersecurity_hacking_series_07_1000_part2.jsonl"
+      ],
+      "examples": 1000
+    },
+    {
+      "series": 8,
+      "domain": "Malwares et sandbox",
+      "files": [
+        "cybersecurity_hacking_series_08_1000_part1.jsonl",
+        "cybersecurity_hacking_series_08_1000_part2.jsonl"
+      ],
+      "examples": 1000
+    },
+    {
+      "series": 9,
+      "domain": "Forensique et incident",
+      "files": [
+        "cybersecurity_hacking_series_09_1000_part1.jsonl",
+        "cybersecurity_hacking_series_09_1000_part2.jsonl"
+      ],
+      "examples": 1000
+    },
+    {
+      "series": 10,
+      "domain": "Cloud, DevSecOps et SOC",
+      "files": [
+        "cybersecurity_hacking_series_10_1000_part1.jsonl",
+        "cybersecurity_hacking_series_10_1000_part2.jsonl"
+      ],
+      "examples": 1000
     }
   ],
   "merged_training": {
-    "examples": 1377,
+    "examples": 11377,
+    "previous_examples": 1377,
+    "new_examples": 10000,
     "duplicate_prompts_removed": 0,
-    "unique_prompts": 1377,
-    "unique_assistant_answers": 1377,
+    "unique_prompts": 11377,
+    "unique_assistant_answers": 11377,
     "unique_assistant_ratio": 1,
-    "shard_size": 450,
     "shards": [
       {
         "file": "merged_training_01.jsonl",
@@ -59,21 +145,102 @@
       {
         "file": "merged_training_04.jsonl",
         "examples": 27
+      },
+      {
+        "file": "merged_training_05.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_06.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_07.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_08.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_09.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_10.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_11.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_12.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_13.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_14.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_15.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_16.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_17.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_18.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_19.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_20.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_21.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_22.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_23.jsonl",
+        "examples": 500
+      },
+      {
+        "file": "merged_training_24.jsonl",
+        "examples": 500
       }
     ],
-    "validation": "JSONL parsé; messages user/assistant non vides; rôles alternés; prompts dédupliqués après normalisation."
+    "validation": "Dix séries de 1 000 exemples; prompts construits avec combinaisons distinctes et comparés au corpus antérieur; structure JSONL user/assistant."
   },
   "evaluation_file": {
     "file": "eval.jsonl",
     "examples": 6,
     "merged_into_training": false,
-    "reason": "Jeu d'évaluation maintenu séparé pour éviter la fuite de données d'évaluation."
+    "reason": "Jeu d'évaluation conservé séparément."
   },
   "kaggle_dataset_id": "bermanedavid69/codemaster-training-data",
-  "training_status": "dataset_consolidated_training_not_started",
+  "training_status": "corpus_generated_merged_training_not_started",
   "limitations": [
-    "La validité structurelle et la diversité textuelle ne remplacent pas une revue humaine de l'exactitude factuelle.",
-    "Le corpus est synthétique et ne constitue pas une preuve de performance; les métriques doivent être mesurées après entraînement."
+    "Exemples synthétiques à relire humainement avant de les considérer comme références expertes.",
+    "L'unicité textuelle ne garantit pas l'exactitude factuelle ou pédagogique.",
+    "Entraînement et évaluation non exécutés."
   ],
   "generated_at": "2026-11-13"
 }
