@@ -17,7 +17,7 @@ def read_gpu_config() -> dict:
         "daily_target_hours": 3,
         "max_daily_hours": 3,
         "max_cost": 0,
-        "automatic_discovery": True,
+        "provider_readiness_checks": True,
         "automatic_launch": False,
         "automatic_paid_fallback": False,
         "providers": ["kaggle", "google_colab"],
