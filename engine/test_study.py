@@ -115,6 +115,62 @@ class StudyEngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             study.submit_study_attempt(item_id, [0, 0])
 
+    def test_full_learning_cycle_research_course_quiz_memory_mastery(self):
+        item_id = "full-cycle"
+        with study._connect() as db:
+            db.execute(
+                "INSERT INTO study_projects(id,topic,depth,status,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+                (item_id, "Cryptographie moderne", "expert", "queued",
+                 "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00"),
+            )
+        quiz = {"questions": [
+            {"question": f"Question de transfert {i}", "options": ["A", "B", "C", "D"],
+             "correct_index": 2, "explanation": "La réponse C découle du principe étudié."}
+            for i in range(10)
+        ]}
+        with patch.object(study, "research_topic", return_value=3), \\
+             patch.object(study, "retrieve_knowledge", return_value=[
+                 {"title": "Documentation officielle", "url": "https://example.org/docs",
+                  "topic": "Cryptographie moderne", "content": "Principes de cryptographie et preuves."}
+             ]), \\
+             patch.object(study, "generate_reply", side_effect=[
+                 "Cours complet : " + ("principes cryptographiques, preuves, exemples et limites. " * 30),
+                 __import__("json").dumps(quiz),
+             ]):
+            study._run_study(item_id)
+        result = study.get_study(item_id)
+        self.assertEqual(result["status"], "ready_for_assessment")
+        self.assertEqual(result["progress"], 85)
+        self.assertEqual(len(result["assessment"]), 10)
+        self.assertNotIn("correct_index", str(result["assessment"]))
+        self.assertIn("Cryptographie moderne", study.build_study_context("Explique la cryptographie moderne"))
+        attempt = study.submit_study_attempt(item_id, [2] * 10)
+        self.assertEqual(attempt["score"], 100)
+        self.assertTrue(attempt["mastered"])
+        self.assertEqual(study.get_study(item_id)["status"], "mastered")
+
+    def test_invalid_assessment_is_not_marked_ready(self):
+        item_id = "bad-quiz"
+        with study._connect() as db:
+            db.execute(
+                "INSERT INTO study_projects(id,topic,depth,status,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+                (item_id, "Linux", "advanced", "queued",
+                 "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00"),
+            )
+        with patch.object(study, "research_topic", return_value=1), \\
+             patch.object(study, "retrieve_knowledge", return_value=[
+                 {"title": "Linux docs", "url": "https://example.org/linux",
+                  "topic": "Linux", "content": "Linux kernel administration and security."}
+             ]), \\
+             patch.object(study, "generate_reply", side_effect=[
+                 "Cours complet : " + ("Administration Linux, processus, permissions et sécurité. " * 20),
+                 "ceci n'est pas du JSON",
+             ]):
+            study._run_study(item_id)
+        result = study.get_study(item_id)
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["progress"], 70)
+
     def test_missing_study_returns_none(self):
         self.assertIsNone(study.get_study("does-not-exist"))
 
