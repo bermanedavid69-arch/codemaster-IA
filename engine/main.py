@@ -5,7 +5,8 @@ from config import HOST, PORT
 from memory import initialize, save_message, get_history
 from conversation import build_messages
 from provider import generate_reply, provider_health, ModelUnavailable
-from cybersecurity import CYBERSECURITY_SYSTEM_PROMPT, ROADMAP, cybersecurity_profile, analyze_security_log\nfrom learning import (
+from cybersecurity import CYBERSECURITY_SYSTEM_PROMPT, ROADMAP, cybersecurity_profile, analyze_security_log
+from learning import (
     initialize_learning, start_background_learning, get_config, set_config,
     run_research, retrieve_knowledge, build_knowledge_context,
     owner_policy_prompt, DEFAULT_SETTINGS, DEFAULT_OWNER_POLICY,
@@ -149,7 +150,7 @@ def chat(request: ChatRequest) -> ChatResponse:
     history = get_history(conversation_id)
     history.append({"role": "user", "content": request.message})
     messages = build_messages(history)
-    messages[0]["content"] += "\n\n" + owner_policy_prompt()
+    messages[0]["content"] += "\n\n" + CYBERSECURITY_SYSTEM_PROMPT + "\n\n" + owner_policy_prompt()
     knowledge = build_knowledge_context(request.message)
     if knowledge:
         messages.insert(1, {"role": "system", "content": knowledge})
