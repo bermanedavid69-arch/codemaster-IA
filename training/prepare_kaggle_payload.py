@@ -26,6 +26,9 @@ def prepare(username: str, output: Path) -> Path:
     data_dir = output / "data"
     data_dir.mkdir(parents=True)
     shutil.copy2(ROOT / "data" / "eval.jsonl", data_dir / "eval.jsonl")
+    # Sources nécessaires à la reconstruction déterministe du corpus sur Kaggle.
+    for source_name in ("train.jsonl", "deep_dark_web_navigation_enriched_100.jsonl", "corpus_manifest.json"):
+        shutil.copy2(ROOT / "data" / source_name, data_dir / source_name)
     for shard in sorted((ROOT / "data").glob("merged_training_*.jsonl")):
         shutil.copy2(shard, data_dir / shard.name)
     for filename in TRAINING_FILES:
