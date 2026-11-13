@@ -42,6 +42,15 @@ Tests du contexte conversationnel :
 py -m unittest discover -s tests -v
 ```
 
+## Apprentissage autonome à la demande
+
+Consulte [STUDY_ENGINE.md](STUDY_ENGINE.md). Depuis l'interface Windows, ouvre l'onglet
+« Apprentissage », saisis un sujet et choisis un niveau. Dans la conversation, les commandes
+explicites « Apprends-moi … », « Étudie … » ou « Forme-toi sur … » lancent aussi un projet.
+Les cours et leurs sources sont conservés dans SQLite et peuvent enrichir les conversations
+ultérieures. Ce mécanisme est documentaire (RAG) : il ne modifie pas les poids du modèle et
+ne lance aucun entraînement.
+
 ## Limites actuelles
 - Un seul fournisseur : Ollama local.
 - Pas encore de réponse en streaming.

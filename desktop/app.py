@@ -96,14 +96,17 @@ class CodeMasterWindow(tk.Tk):
         self.tabs.pack(fill="both", expand=True, padx=16, pady=(0, 12))
         self.chat_tab = ttk.Frame(self.tabs, padding=14)
         self.cyber_tab = ttk.Frame(self.tabs, padding=14)
+        self.learning_tab = ttk.Frame(self.tabs, padding=14)
         self.gpu_tab = ttk.Frame(self.tabs, padding=14)
         self.diag_tab = ttk.Frame(self.tabs, padding=14)
         self.tabs.add(self.chat_tab, text="Conversation")
         self.tabs.add(self.cyber_tab, text="Expertise cyber")
+        self.tabs.add(self.learning_tab, text="Apprentissage")
         self.tabs.add(self.gpu_tab, text="Entraînement GPU")
         self.tabs.add(self.diag_tab, text="Diagnostic Windows")
         self._build_chat()
         self._build_cyber()
+        self._build_learning()
         self._build_gpu()
         self._build_diagnostics()
 
@@ -141,6 +144,102 @@ class CodeMasterWindow(tk.Tk):
         self.cyber_result = self._output_box(self.cyber_tab)
         self.cyber_result.pack(fill="both", expand=True, pady=(12, 0))
         ttk.Button(self.cyber_tab, text="Actualiser le profil", command=self.load_cyber_profile).pack(anchor="e", pady=(8, 0))
+
+    def _build_learning(self):
+        ttk.Label(self.learning_tab, text="Apprentissage autonome à la demande", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(
+            self.learning_tab,
+            text="CodeMaster recherche des sources, construit un cours et conserve les résultats dans sa mémoire locale. Aucun réentraînement n'est lancé.",
+            style="Muted.TLabel", wraplength=850,
+        ).pack(anchor="w", pady=(4, 12))
+        line = ttk.Frame(self.learning_tab)
+        line.pack(fill="x")
+        self.learning_topic = ttk.Entry(line)
+        self.learning_topic.pack(side="left", fill="x", expand=True)
+        self.learning_topic.insert(0, "Cryptographie moderne")
+        self.learning_depth = tk.StringVar(value="expert")
+        ttk.Combobox(
+            line, textvariable=self.learning_depth, state="readonly", width=16,
+            values=("introductory", "intermediate", "advanced", "expert"),
+        ).pack(side="left", padx=8)
+        ttk.Button(line, text="Étudier ce sujet", style="Accent.TButton",
+                   command=self.start_learning).pack(side="left")
+        controls = ttk.Frame(self.learning_tab)
+        controls.pack(fill="x", pady=(8, 0))
+        ttk.Button(controls, text="Actualiser les apprentissages",
+                   command=self.refresh_learning).pack(side="left")
+        answer_line = ttk.Frame(self.learning_tab)
+        answer_line.pack(fill="x", pady=(10, 0))
+        ttk.Label(answer_line, text="Réponses au test (indices 0 à 3, séparés par des virgules) :").pack(side="left")
+        self.learning_answers = ttk.Entry(answer_line)
+        self.learning_answers.pack(side="left", fill="x", expand=True, padx=8)
+        ttk.Button(answer_line, text="Valider le test", command=self.submit_learning_attempt).pack(side="left")
+        self.learning_result = self._output_box(self.learning_tab)
+        self.learning_result.pack(fill="both", expand=True, pady=(12, 0))
+
+    def start_learning(self):
+        topic = self.learning_topic.get().strip()
+        if not topic:
+            messagebox.showwarning("Sujet manquant", "Saisis le sujet que CodeMaster doit étudier.")
+            return
+        payload = {"topic": topic, "depth": self.learning_depth.get()}
+        def done(result, error):
+            if error:
+                self._set_output(self.learning_result, error)
+                return
+            self.current_study_id = result.get("id")
+            self._set_output(self.learning_result, result)
+            self.after(2500, self.refresh_current_study)
+        self._run_async("Démarrage de l'étude…",
+                        lambda: self.client.request("/learning/study", payload, timeout=15), done)
+
+    def refresh_current_study(self):
+        study_id = getattr(self, "current_study_id", None)
+        if not study_id or self.busy:
+            return
+        def done(result, error):
+            if error:
+                self._set_output(self.learning_result, error)
+                return
+            self._set_output(self.learning_result, result)
+            if result.get("status") in {"queued", "researching", "synthesizing", "generating_course", "generating_assessment"}:
+                self.after(3500, self.refresh_current_study)
+        path = "/learning/studies/" + study_id
+        self._run_async("Suivi de l'apprentissage…",
+                        lambda: self.client.request(path, timeout=15), done)
+
+    def submit_learning_attempt(self):
+        study_id = getattr(self, "current_study_id", None)
+        if not study_id:
+            messagebox.showwarning("Aucune étude", "Lance ou sélectionne d'abord une étude.")
+            return
+        try:
+            answers = [int(value.strip()) for value in self.learning_answers.get().split(",") if value.strip()]
+        except ValueError:
+            messagebox.showerror("Réponses invalides", "Utilise des indices numériques séparés par des virgules.")
+            return
+        if not answers:
+            messagebox.showwarning("Réponses manquantes", "Saisis les indices de tes réponses.")
+            return
+        def done(result, error):
+            if error:
+                self._set_output(self.learning_result, error)
+                return
+            self._set_output(self.learning_result, result)
+            self.learning_answers.delete(0, "end")
+            self.refresh_current_study()
+        self._run_async("Correction de l'évaluation…",
+                        lambda: self.client.request("/learning/studies/" + study_id + "/attempt",
+                                                    {"answers": answers}, timeout=30), done)
+
+    def refresh_learning(self):
+        def done(result, error):
+            if error:
+                self._set_output(self.learning_result, error)
+                return
+            self._set_output(self.learning_result, result)
+        self._run_async("Chargement des apprentissages…",
+                        lambda: self.client.request("/learning/studies", timeout=15), done)
 
     def _build_gpu(self):
         ttk.Label(self.gpu_tab, text="Préparation de l'entraînement distant", style="Title.TLabel").pack(anchor="w")
