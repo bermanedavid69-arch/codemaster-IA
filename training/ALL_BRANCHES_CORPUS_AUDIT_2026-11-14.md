@@ -64,7 +64,7 @@ Aucun entraînement Kaggle n'a été lancé par cet audit. Aucun poids n'a été
 
 ## Corpus pilote construit et pipeline corrigé
 
-Le workflow GitHub Actions `43526144678` a réussi :
+Le workflows GitHub Actions `43526144678` et `43526264384` ont réussi (le second valide le commit final de cette branche) :
 - compilation de tous les modules Python de `training/` ;
 - tests unitaires de construction du corpus et de qualité ;
 - génération non destructive du corpus pilote ;
