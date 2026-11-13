@@ -2,7 +2,7 @@
   "daily_target_hours": 3,
   "max_daily_hours": 3,
   "max_cost": 0,
-  "automatic_discovery": true,
+  "provider_readiness_checks": true,
   "automatic_launch": false,
   "automatic_paid_fallback": false,
   "providers": [
