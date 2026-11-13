@@ -10,7 +10,7 @@
 
 ## État actuel
 
-`cloud_gpu.py` expose un diagnostic local de préparation : présence du CLI Kaggle, présence de ses identifiants sans lire ni afficher leur contenu, disponibilité d'un GPU CUDA local et configuration de durée. L'API locale `GET /training/gpu/status` rend ces informations accessibles à une future interface.
+`engine/gpu_training.py` expose un diagnostic local de préparation : présence du CLI Kaggle, présence de ses identifiants sans lire ni afficher leur contenu, disponibilité d'un GPU CUDA local et configuration de durée. Ce contrôle n'interroge pas encore les quotas en direct. L'API locale `GET /training/gpu/status` rend ces informations accessibles à une future interface.
 
 **Cette version ne recherche pas encore la disponibilité GPU en direct, ne soumet aucun notebook et ne démarre aucun entraînement distant.** Le lancement automatique est volontairement désactivé jusqu'à ce qu'un adaptateur fournisseur soit développé et testé avec le compte du propriétaire.
 
