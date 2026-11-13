@@ -1,8 +1,8 @@
 {
   "project": "CodeMaster AI",
-  "corpus_version": "2026-11-13-series-01",
+  "corpus_version": "2026-11-13-consolidated-cybersecurity-v2",
   "format": "JSONL chat messages",
-  "training_schema": {
+  "schema": {
     "messages": [
       {
         "role": "user",
@@ -14,65 +14,66 @@
       }
     ]
   },
-  "generated_series": [
+  "source_inventory": [
     {
-      "id": "cybersecurity_osint_series_01",
-      "title": "Reconnaissance passive et OSINT",
-      "examples": 1000,
-      "files": [
-        "cybersecurity_osint_01.jsonl",
-        "cybersecurity_osint_02.jsonl",
-        "cybersecurity_osint_03.jsonl",
-        "cybersecurity_osint_04.jsonl",
-        "cybersecurity_osint_05.jsonl",
-        "cybersecurity_osint_06.jsonl",
-        "cybersecurity_osint_07.jsonl",
-        "cybersecurity_osint_08.jsonl",
-        "cybersecurity_osint_09.jsonl",
-        "cybersecurity_osint_10.jsonl"
-      ],
-      "unique_prompts": 1000,
-      "unique_answers": 1000,
-      "generation_note": "25 thèmes OSINT croisés avec 40 contextes organisationnels. Variations contextuelles synthétiques ; une revue humaine approfondie reste recommandée avant entraînement de production."
-    }
-  ],
-  "existing_sources": [
-    {
-      "file": "train_1000.jsonl",
-      "examples": 191
+      "file": "merged_training_01.jsonl + merged_training_02.jsonl + merged_training_03.jsonl",
+      "examples": 1264,
+      "description": "Corpus précédemment fusionné; conservé comme source de base."
     },
     {
-      "file": "cybersecurity.jsonl",
-      "examples": 50
+      "file": "train.jsonl",
+      "examples": 13,
+      "description": "Conversations générales et de cadrage jusque-là omises."
     },
     {
-      "file": "cybersecurity_cases.jsonl",
-      "examples": 23
+      "file": "deep_dark_web_navigation_series_011_020.jsonl",
+      "examples": 100,
+      "description": "Source brute conservée comme archive; réponses répétitives non intégrées directement."
+    },
+    {
+      "file": "deep_dark_web_navigation_enriched_100.jsonl",
+      "examples": 100,
+      "description": "Réécriture contextualisée des 100 scénarios; chaque réponse comprend analyse, méthode, garde-fous et livrable."
     }
   ],
   "merged_training": {
-    "examples": 1264,
+    "examples": 1377,
     "duplicate_prompts_removed": 0,
+    "unique_prompts": 1377,
+    "unique_assistant_answers": 1377,
+    "unique_assistant_ratio": 1,
+    "shard_size": 450,
     "shards": [
-      "merged_training_01.jsonl",
-      "merged_training_02.jsonl",
-      "merged_training_03.jsonl"
+      {
+        "file": "merged_training_01.jsonl",
+        "examples": 450
+      },
+      {
+        "file": "merged_training_02.jsonl",
+        "examples": 450
+      },
+      {
+        "file": "merged_training_03.jsonl",
+        "examples": 450
+      },
+      {
+        "file": "merged_training_04.jsonl",
+        "examples": 27
+      }
     ],
-    "shard_counts": [
-      450,
-      450,
-      364
-    ],
-    "unique_prompts": 1264,
-    "unique_answers": 1264,
-    "malformed_records": 0
+    "validation": "JSONL parsé; messages user/assistant non vides; rôles alternés; prompts dédupliqués après normalisation."
   },
   "evaluation_file": {
     "file": "eval.jsonl",
     "examples": 6,
-    "merged_into_training": false
+    "merged_into_training": false,
+    "reason": "Jeu d'évaluation maintenu séparé pour éviter la fuite de données d'évaluation."
   },
   "kaggle_dataset_id": "bermanedavid69/codemaster-training-data",
-  "training_status": "prepared_not_started",
-  "note": "The GitHub Actions workflow prepares and uploads the private Kaggle dataset and then starts GPU training when manually dispatched."
+  "training_status": "dataset_consolidated_training_not_started",
+  "limitations": [
+    "La validité structurelle et la diversité textuelle ne remplacent pas une revue humaine de l'exactitude factuelle.",
+    "Le corpus est synthétique et ne constitue pas une preuve de performance; les métriques doivent être mesurées après entraînement."
+  ],
+  "generated_at": "2026-11-13"
 }
