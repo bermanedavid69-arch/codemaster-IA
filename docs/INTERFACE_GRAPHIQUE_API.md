@@ -17,7 +17,7 @@ Conserver l'appel existant :
 - Au chargement du panneau : `GET /cybersecurity/expertise`.
 - Recherche manuelle ou automatique : `GET /cybersecurity/expertise/search?query=...&limit=3`.
 - Afficher le moteur, le nombre de cas, le modèle multilingue MiniLM, la présence de FastEmbed et le mode de repli lexical.
-- La première recherche peut télécharger le modèle d'embeddings (environ 0,22 Go) et retarder cette requête ; afficher un état « préparation du moteur ».
+- FastEmbed est installé avec les dépendances du moteur. La première recherche peut télécharger le modèle d'embeddings (environ 0,22 Go) et retarder cette requête ; afficher un état « préparation du moteur ».
 
 ### Entraînement GPU
 - Charger l'état avec `GET /training/gpu/status`.
