@@ -15,6 +15,7 @@ from learning import (
     run_research, retrieve_knowledge, build_knowledge_context,
     owner_policy_prompt, DEFAULT_SETTINGS, DEFAULT_OWNER_POLICY,
 )
+from study import initialize_study, create_study, get_study, list_studies, build_study_context
 
 app = FastAPI(
     title="CodeMaster AI Engine",
@@ -61,6 +62,26 @@ class ResearchRequest(BaseModel):
     topics: list[str] = Field(min_length=1, max_length=10)
 
 
+class StudyRequest(BaseModel):
+    topic: str = Field(min_length=1, max_length=180)
+    depth: str = "expert"
+
+    @field_validator("topic")
+    @classmethod
+    def clean_topic(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if not value:
+            raise ValueError("Le sujet ne peut pas être vide.")
+        return value
+
+    @field_validator("depth")
+    @classmethod
+    def valid_depth(cls, value: str) -> str:
+        if value not in {"introductory", "intermediate", "advanced", "expert"}:
+            raise ValueError("Niveau accepté : introductory, intermediate, advanced ou expert.")
+        return value
+
+
 class GPUTrainingSettings(BaseModel):
     daily_target_hours: int = Field(default=3, ge=1, le=3)
     provider_readiness_checks: bool = True
@@ -81,6 +102,7 @@ class GPUTrainingSettings(BaseModel):
 def startup() -> None:
     initialize()
     initialize_learning()
+    initialize_study()
     start_background_learning()
 
 
@@ -129,6 +151,27 @@ def list_learning_sources(limit: int = 50):
 def search_learning(query: str, limit: int = 5):
     from learning import retrieve_knowledge
     return {"results": retrieve_knowledge(query, max(1, min(limit, 10)))}
+
+
+@app.post("/learning/study")
+def start_study(request: StudyRequest):
+    try:
+        return create_study(request.topic, request.depth)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/learning/studies")
+def read_studies(limit: int = 30):
+    return {"studies": list_studies(limit)}
+
+
+@app.get("/learning/studies/{study_id}")
+def read_study(study_id: str):
+    result = get_study(study_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Projet d'étude introuvable.")
+    return result
 
 
 @app.get("/learning/policy")
@@ -219,6 +262,10 @@ def chat(request: ChatRequest) -> ChatResponse:
     knowledge = build_knowledge_context(request.message)
     if knowledge:
         messages.insert(2 if expertise else 1, {"role": "system", "content": knowledge})
+    study_context = build_study_context(request.message)
+    if study_context:
+        messages.insert(3 if expertise and knowledge else 2 if expertise or knowledge else 1,
+                        {"role": "system", "content": study_context})
 
     try:
         reply = generate_reply(messages)
