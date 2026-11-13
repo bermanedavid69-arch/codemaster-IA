@@ -11,10 +11,9 @@ ALLOWED_ROLES = {"user", "assistant"}
 
 
 def validate_file(path: Path) -> int:
-    if not path.exists():
+    if not path.is_file():
         raise FileNotFoundError(f"Fichier introuvable : {path}")
     valid = 0
-    errors: list[str] = []
     with path.open("r", encoding="utf-8") as handle:
         for line_number, raw in enumerate(handle, start=1):
             if not raw.strip():
@@ -24,45 +23,39 @@ def validate_file(path: Path) -> int:
                 messages = item.get("messages")
                 if not isinstance(messages, list) or len(messages) < 2:
                     raise ValueError("messages doit contenir au moins deux messages")
-                previous_role = None
+                previous = None
                 for message in messages:
                     if not isinstance(message, dict):
-                        raise ValueError("chaque message doit être un objet")
-                    role = message.get("role")
-                    content = message.get("content")
-                    if role not in ALLOWED_ROLES:
-                        raise ValueError(f"rôle non autorisé : {role}")
+                        raise ValueError("message non objet")
+                    role, content = message.get("role"), message.get("content")
+                    if role not in ALLOWED_ROLES or role == previous:
+                        raise ValueError("rôle invalide ou alternance incorrecte")
                     if not isinstance(content, str) or not content.strip():
-                        raise ValueError("content doit être un texte non vide")
-                    if role == previous_role:
-                        raise ValueError("les rôles doivent alterner")
-                    previous_role = role
+                        raise ValueError("content vide ou non textuel")
+                    previous = role
                 if messages[0]["role"] != "user" or messages[-1]["role"] != "assistant":
-                    raise ValueError("la conversation doit commencer par user et finir par assistant")
+                    raise ValueError("début/fin de conversation invalide")
                 valid += 1
             except (json.JSONDecodeError, AttributeError, ValueError) as exc:
-                errors.append(f"{path.name}:{line_number}: {exc}")
-    if errors:
-        raise ValueError("\n".join(errors))
+                raise ValueError(f"{path.name}:{line_number}: {exc}") from exc
     return valid
 
 
 def main() -> None:
-    source_paths = [DATA_DIR / name for name in ["train_1000.jsonl","cybersecurity.jsonl","cybersecurity_cases.jsonl","cybersecurity_osint_01.jsonl","cybersecurity_osint_02.jsonl","cybersecurity_osint_03.jsonl","cybersecurity_osint_04.jsonl","cybersecurity_osint_05.jsonl","cybersecurity_osint_06.jsonl","cybersecurity_osint_07.jsonl","cybersecurity_osint_08.jsonl","cybersecurity_osint_09.jsonl","cybersecurity_osint_10.jsonl"]]
+    merge()
     shard_paths = sorted(DATA_DIR.glob("merged_training_*.jsonl"))
-    if all(path.is_file() for path in source_paths):
-        merge()
-        shard_paths = sorted(DATA_DIR.glob("merged_training_*.jsonl"))
-    elif not shard_paths:
-        raise FileNotFoundError("Sources et fragments fusionnés absents : impossible de préparer l'entraînement.")
     training_count = sum(validate_file(path) for path in shard_paths)
     eval_count = validate_file(DATA_DIR / "eval.jsonl")
+    manifest = json.loads((DATA_DIR / "corpus_manifest.json").read_text(encoding="utf-8"))
+    expected = manifest["merged_training"]["examples"]
+    if training_count != expected:
+        raise ValueError(f"Manifeste incohérent : {expected} annoncés, {training_count} validés")
     print(f"Fragments fusionnés : {len(shard_paths)}")
     print(f"Corpus fusionné : {training_count} conversations valides")
-    print(f"OK — eval.jsonl: {eval_count} conversations valides (hors entraînement)")
+    print(f"OK — eval.jsonl : {eval_count} conversations séparées")
     if training_count < 200:
-        raise ValueError(f"Corpus d'entraînement insuffisant : {training_count}/200")
-    print("Aucun poids de modèle n'a été modifié.")
+        raise ValueError(f"Corpus insuffisant : {training_count}/200")
+    print("Préparation terminée; aucun poids de modèle n'a été modifié.")
 
 
 if __name__ == "__main__":
