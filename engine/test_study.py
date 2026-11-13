@@ -52,13 +52,68 @@ class StudyEngineTests(unittest.TestCase):
             db.execute(
                 "INSERT INTO study_projects(id,topic,depth,status,plan,created_at,updated_at) "
                 "VALUES(?,?,?,?,?,?,?)",
-                (item_id, "Cryptographie moderne", "expert", "completed",
+                (item_id, "Cryptographie moderne", "expert", "mastered",
                  "Un cours de cryptographie avec concepts, preuves et exemples.",
                  "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00"),
             )
         context = study.build_study_context("Explique la cryptographie moderne")
         self.assertIn("Cryptographie moderne", context)
         self.assertIn("cours de cryptographie", context)
+
+    def test_assessment_hides_answer_key_and_scores_attempt(self):
+        item_id = "quiz-study"
+        questions = [
+            {"question": f"Question {i}", "options": ["A", "B", "C", "D"],
+             "correct_index": 1, "explanation": "La réponse B est correcte."}
+            for i in range(5)
+        ]
+        with study._connect() as db:
+            db.execute(
+                "INSERT INTO study_projects(id,topic,depth,status,assessment_json,created_at,updated_at) "
+                "VALUES(?,?,?,?,?,?,?)",
+                (item_id, "Réseaux", "advanced", "ready_for_assessment",
+                 __import__("json").dumps(questions), "2026-01-01T00:00:00+00:00",
+                 "2026-01-01T00:00:00+00:00"),
+            )
+        public = study.get_study(item_id)
+        self.assertNotIn("correct_index", str(public["assessment"]))
+        result = study.submit_study_attempt(item_id, [1, 1, 1, 1, 0])
+        self.assertEqual(result["score"], 80)
+        self.assertTrue(result["mastered"])
+        self.assertEqual(study.get_study(item_id)["status"], "mastered")
+
+    def test_low_score_keeps_project_in_learning(self):
+        item_id = "retry-study"
+        questions = [
+            {"question": f"Question {i}", "options": ["A", "B", "C", "D"],
+             "correct_index": 2, "explanation": "Réponse C."}
+            for i in range(5)
+        ]
+        with study._connect() as db:
+            db.execute(
+                "INSERT INTO study_projects(id,topic,depth,status,assessment_json,created_at,updated_at) "
+                "VALUES(?,?,?,?,?,?,?)",
+                (item_id, "Linux", "expert", "ready_for_assessment",
+                 __import__("json").dumps(questions), "2026-01-01T00:00:00+00:00",
+                 "2026-01-01T00:00:00+00:00"),
+            )
+        result = study.submit_study_attempt(item_id, [0, 0, 0, 0, 0])
+        self.assertFalse(result["mastered"])
+        self.assertEqual(result["status"], "learning")
+        self.assertEqual(result["score"], 0)
+
+    def test_invalid_attempt_is_rejected(self):
+        item_id = "invalid-attempt"
+        with study._connect() as db:
+            db.execute(
+                "INSERT INTO study_projects(id,topic,depth,status,assessment_json,created_at,updated_at) "
+                "VALUES(?,?,?,?,?,?,?)",
+                (item_id, "Linux", "expert", "ready_for_assessment",
+                 __import__("json").dumps([{"question":"Q","options":["A","B","C"],"correct_index":0,"explanation":"X"} for _ in range(5)]),
+                 "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00"),
+            )
+        with self.assertRaises(ValueError):
+            study.submit_study_attempt(item_id, [0, 0])
 
     def test_missing_study_returns_none(self):
         self.assertIsNone(study.get_study("does-not-exist"))
