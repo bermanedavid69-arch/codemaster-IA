@@ -31,6 +31,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: codemaster-corpus-audit-report
-          path: \${{ runner.temp }}/corpus_audit_report.json
+          path: ${{ runner.temp }}/corpus_audit_report.json
           if-no-files-found: error
           retention-days: 14
