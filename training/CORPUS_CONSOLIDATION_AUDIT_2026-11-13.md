@@ -79,6 +79,7 @@ Des tests unitaires ciblés ont été ajoutés dans `training/test_audit_corpus.
 - [x] Création d'une branche de consolidation isolée
 - [x] Ajout d'un audit JSONL en lecture seule
 - [x] Ajout de tests unitaires dédiés et d'un workflow PR sans entraînement
+- [x] Compilation Python et 3 tests unitaires de l'auditeur réussis sur GitHub Actions (run 3)
 - [ ] Exécution de l'audit sur l'intégralité des fichiers (requiert le clone/dataset complet)
 - [ ] Correction et tests du pipeline
 - [ ] Constitution du corpus canonique
