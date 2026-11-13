@@ -15,7 +15,7 @@ from learning import (
     run_research, retrieve_knowledge, build_knowledge_context,
     owner_policy_prompt, DEFAULT_SETTINGS, DEFAULT_OWNER_POLICY,
 )
-from study import initialize_study, create_study, get_study, list_studies, build_study_context, extract_study_topic
+from study import (initialize_study, create_study, get_study, list_studies, build_study_context, extract_study_topic, resume_pending_studies, submit_study_attempt)
 
 app = FastAPI(
     title="CodeMaster AI Engine",
@@ -82,6 +82,10 @@ class StudyRequest(BaseModel):
         return value
 
 
+class StudyAttempt(BaseModel):
+    answers: list[int] = Field(min_length=5, max_length=10)
+
+
 class GPUTrainingSettings(BaseModel):
     daily_target_hours: int = Field(default=3, ge=1, le=3)
     provider_readiness_checks: bool = True
@@ -103,6 +107,7 @@ def startup() -> None:
     initialize()
     initialize_learning()
     initialize_study()
+    resume_pending_studies()
     start_background_learning()
 
 
@@ -172,6 +177,16 @@ def read_study(study_id: str):
     if result is None:
         raise HTTPException(status_code=404, detail="Projet d'étude introuvable.")
     return result
+
+
+@app.post("/learning/studies/{study_id}/attempt")
+def submit_study(study_id: str, attempt: StudyAttempt):
+    try:
+        return submit_study_attempt(study_id, attempt.answers)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/learning/policy")
