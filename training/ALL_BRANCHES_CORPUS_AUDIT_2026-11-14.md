@@ -61,3 +61,33 @@ L'auditeur vérifie la structure JSONL, les rôles user/assistant, les empreinte
 Le pipeline Kaggle existant appelle `prepare_dataset.py`, qui appelle l'ancien moteur de fusion. Celui-ci utilise des séparateurs de lignes invalides/littéraux et supprime les fragments de sortie absents de sa liste fixe. Le test historique de qualité importe `TRAIN_FILES`, qui n'est pas défini dans le module. **Ne pas lancer le workflow d'entraînement actuel avant correction et tests de non-destruction.**
 
 Aucun entraînement Kaggle n'a été lancé par cet audit. Aucun poids n'a été modifié.
+
+## Corpus pilote construit et pipeline corrigé
+
+Le workflow GitHub Actions `43526144678` a réussi :
+- compilation de tous les modules Python de `training/` ;
+- tests unitaires de construction du corpus et de qualité ;
+- génération non destructive du corpus pilote ;
+- validation du train et de l'évaluation ;
+- téléversement de l'artefact `codemaster-pilot-dataset` (ID `14084962906`).
+
+Résultat mesuré du builder :
+- 1 708 enregistrements candidats lus depuis la liste blanche ;
+- 100 exemples de l'archive Deep Web enrichie exclus ;
+- 277 prompts dupliqués retirés ;
+- 1 331 conversations acceptées avant séparation ;
+- **1 144 exemples train** ;
+- **193 exemples eval** ;
+- 0 chevauchement exact de prompts train/eval.
+
+Les exemples dupliqués et l'archive ont été laissés intacts dans leurs sources. Le dossier pilote est un artefact généré par CI, pas une réécriture des fichiers originaux.
+
+Le pipeline Kaggle a également été modifié dans cette branche pour :
+- construire le corpus pilote avant validation et transfert ;
+- utiliser `KAGGLE_API_TOKEN` (cohérent avec le workflow) ;
+- charger explicitement `train.jsonl` et `eval.jsonl` ;
+- mesurer la loss d'évaluation pendant QLoRA ;
+- ne plus déclencher l'ancien moteur de fusion destructif pendant la préparation ;
+- corriger le moteur historique et le rediriger vers `training/data/legacy_rebuilt/`, sans suppression de fragments.
+
+**Décision mise à jour :** un jeu pilote est maintenant prêt pour un essai technique QLoRA, mais il ne constitue pas encore un dataset généraliste de production. L'entraînement pilote n'a pas été lancé. La qualité factuelle et sémantique doit encore être évaluée ; le corpus reste très orienté OSINT/cybersécurité.
