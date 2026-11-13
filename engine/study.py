@@ -42,15 +42,15 @@ def initialize_study():
 def extract_study_topic(message: str) -> str | None:
     value = " ".join(message.split())
     patterns = (
-        r"^(?:apprends(?:-moi)?|etudie|étudie|instruis-toi sur|fais des recherches sur)\\s+",
-        r"^(?:forme-toi sur|documente-toi sur)\\s+",
+        r"^(?:apprends(?:-moi)?|etudie|étudie|instruis-toi sur|fais des recherches sur)\s+",
+        r"^(?:forme-toi sur|documente-toi sur)\s+",
     )
     for pattern in patterns:
         match = re.match(pattern, value, flags=re.IGNORECASE)
         if match:
             topic = value[match.end():]
             topic = re.sub(
-                r"^(?:tout ce qu'il faut savoir sur|tout sur|le sujet de)\\s+",
+                r"^(?:tout ce qu'il faut savoir sur|tout sur|le sujet de)\s+",
                 "", topic, flags=re.IGNORECASE,
             )
             topic = topic.strip(" .!?")
