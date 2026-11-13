@@ -77,3 +77,8 @@ Après création et test du GGUF, le nom local pourra être `codemaster-1b`. Le 
 ## 7. Recherche web autorisée
 
 Le module `training/web_learning/ingest_url.py` permet de récupérer une page HTTPS publique après consentement explicite, de la placer en attente de vérification, puis de l'approuver manuellement. Les pages approuvées sont destinées à une future recherche documentaire (RAG), pas à un apprentissage automatique des poids. Voir `training/web_learning/README.md`.
+
+
+## Extension cybersécurité — 10 000 exemples
+
+Le corpus comporte désormais 10 séries de 1 000 conversations chacune : OSINT/reconnaissance; réseau/scanners; Web/API; audit de mots de passe et hachages; Wi-Fi; pentest en cyber-range; rétro-ingénierie; analyse de malwares; forensique; cloud/DevSecOps/SOC. Chaque série est conservée dans deux fragments de 500 lignes. Les fragments fusionnés `merged_training_01.jsonl` à `merged_training_24.jsonl` contiennent 11 377 conversations avec le corpus précédent. Le jeu `eval.jsonl` reste séparé. Les exemples traitent les outils dans des contextes légaux, défensifs ou de laboratoire.
