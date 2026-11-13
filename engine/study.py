@@ -50,6 +50,13 @@ def initialize_study():
             if column not in existing:
                 db.execute(f"ALTER TABLE study_projects ADD COLUMN {column} {declaration}")
         db.execute("CREATE INDEX IF NOT EXISTS idx_study_projects_updated ON study_projects(updated_at DESC)")
+        db.execute("""CREATE TABLE IF NOT EXISTS study_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL,
+            attempt_number INTEGER NOT NULL, score INTEGER NOT NULL,
+            answers_json TEXT NOT NULL, submitted_at TEXT NOT NULL,
+            FOREIGN KEY(project_id) REFERENCES study_projects(id)
+        )""")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_study_attempts_project ON study_attempts(project_id, attempt_number)")
 
 
 def extract_study_topic(message: str) -> str | None:
@@ -256,8 +263,11 @@ def submit_study_attempt(project_id: str, answers: list[int]) -> dict:
         score = round(100 * correct / len(questions))
         attempts = row["attempts"] + 1
         status = "mastered" if score >= MASTERY_THRESHOLD else "learning"
+        submitted_at = _now()
         db.execute("UPDATE study_projects SET status=?,progress=?,mastery_score=?,attempts=?,updated_at=? WHERE id=?",
-                   (status, 100 if status == "mastered" else max(85, score), score, attempts, _now(), project_id))
+                   (status, 100 if status == "mastered" else 85, score, attempts, submitted_at, project_id))
+        db.execute("INSERT INTO study_attempts(project_id,attempt_number,score,answers_json,submitted_at) VALUES(?,?,?,?,?)",
+                   (project_id, attempts, score, json.dumps(answers), submitted_at))
     return {
         "project_id": project_id, "score": score, "correct": correct, "total": len(questions),
         "attempt": attempts, "mastery_threshold": MASTERY_THRESHOLD,
@@ -267,6 +277,17 @@ def submit_study_attempt(project_id: str, answers: list[int]) -> dict:
                          "your_answer": answers[i], "is_correct": answers[i] == q["correct_index"]}
                         for i, q in enumerate(questions)],
     }
+
+
+def list_study_attempts(project_id: str) -> list[dict]:
+    with _connect() as db:
+        rows = db.execute(
+            "SELECT attempt_number,score,answers_json,submitted_at FROM study_attempts "
+            "WHERE project_id=? ORDER BY attempt_number", (project_id,)
+        ).fetchall()
+    return [{"attempt_number": row["attempt_number"], "score": row["score"],
+             "answers": json.loads(row["answers_json"]), "submitted_at": row["submitted_at"]}
+            for row in rows]
 
 
 def list_studies(limit: int = 30) -> list[dict]:
