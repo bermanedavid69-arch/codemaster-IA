@@ -8,7 +8,6 @@ from pathlib import Path
 from check_dataset_quality import validate_quality
 
 ROOT = Path(__file__).resolve().parent
-DATA_FILES = ("merged_training.jsonl", "eval.jsonl")
 TRAINING_FILES = (
     "train_qlora.py",
     "merge_adapter.py",
@@ -26,8 +25,10 @@ def prepare(username: str, output: Path) -> Path:
         shutil.rmtree(output)
     data_dir = output / "data"
     data_dir.mkdir(parents=True)
-    for filename in DATA_FILES:
+    for filename in ("eval.jsonl",):
         shutil.copy2(ROOT / "data" / filename, data_dir / filename)
+    for shard in sorted((ROOT / "data").glob("merged_training_*.jsonl")):
+        shutil.copy2(shard, data_dir / shard.name)
     for filename in TRAINING_FILES:
         shutil.copy2(ROOT / filename, output / filename)
 
