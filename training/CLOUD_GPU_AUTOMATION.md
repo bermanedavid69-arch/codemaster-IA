@@ -19,7 +19,7 @@
 - Kaggle publie une allocation GPU hebdomadaire (souvent 30 heures) et des sessions de notebook limitées. La disponibilité GPU peut être limitée et une file d'attente peut apparaître. Une cible de 3 h/jour représente 21 h/semaine : elle peut entrer dans le quota publié, mais elle n'est pas garantie.
 - Google Colab gratuit fournit parfois un GPU, mais ses limites sont dynamiques, non garanties et peuvent changer. Les sessions peuvent être interrompues ; l'accès gratuit est orienté vers l'utilisation interactive des notebooks.
 
-Vérifier les conditions directement dans les comptes avant chaque cycle : elles peuvent évoluer.
+Références officielles à revérifier avant chaque cycle : [quota GPU Kaggle](https://www.kaggle.com/docs/efficient-gpu-usage), [notebooks Kaggle et disponibilité des accélérateurs](https://www.kaggle.com/docs/notebooks), [annonce Kaggle sur le passage au T4x2 en septembre 2026](https://www.kaggle.com/product-announcements/735239), [FAQ officielle Google Colab](https://research.google.com/colaboratory/faq.html). Les conditions peuvent évoluer.
 
 ## Architecture à terminer
 
