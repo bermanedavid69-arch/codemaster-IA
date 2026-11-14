@@ -10,6 +10,8 @@ BASE_FILES = [
     "training/data/merged_training_03.jsonl", "training/data/merged_training_04.jsonl",
     "training/data/train.jsonl", "training/data/train_1000.jsonl",
     "training/data/cybersecurity.jsonl", "training/data/cybersecurity_cases.jsonl",
+    "training/data/tooling/tooling_foundations_fr.jsonl",
+    "training/data/tooling/tooling_practical_exercises_100_fr.jsonl",
 ]
 VERIFIED_CORE = "training/data/cybersecurity_verified_001_core.jsonl"
 DARKWEB_EXCLUDED = "training/data/deep_dark_web_navigation_enriched_100.jsonl"
