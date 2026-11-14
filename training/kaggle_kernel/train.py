@@ -4,42 +4,102 @@ from datetime import datetime, timezone
 from pathlib import Path
 import torch
 
-DATASET_DIR = Path("/kaggle/input/codemaster-training-data")
-DATA_DIR = DATASET_DIR / "data"
+INPUT_ROOT = Path("/kaggle/input")
+EXPECTED_DATASET_DIR = INPUT_ROOT / "codemaster-training-data"
 OUTPUT_DIR = Path("/kaggle/working")
 ADAPTER_DIR = OUTPUT_DIR / "codemaster-lora"
 MERGED_DIR = OUTPUT_DIR / "codemaster-merged"
 MAX_TRAINING_SECONDS = 10800
 
+
+def is_training_dataset(path: Path) -> bool:
+    required = (
+        path / "train_qlora.py",
+        path / "merge_adapter.py",
+        path / "prepare_dataset.py",
+        path / "check_dataset_quality.py",
+        path / "data" / "train.jsonl",
+        path / "data" / "eval.jsonl",
+        path / "data" / "manifest.json",
+    )
+    return all(item.is_file() for item in required)
+
+
+def locate_dataset() -> Path:
+    # Prefer the canonical Kaggle mount, but do not assume Kaggle always
+    # exposes a dataset under exactly the slug used in its metadata.
+    if is_training_dataset(EXPECTED_DATASET_DIR):
+        return EXPECTED_DATASET_DIR
+
+    matches = []
+    if INPUT_ROOT.is_dir():
+        for candidate_file in INPUT_ROOT.rglob("train_qlora.py"):
+            candidate = candidate_file.parent
+            if is_training_dataset(candidate):
+                matches.append(candidate)
+
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        raise RuntimeError(
+            "Plusieurs datasets CodeMaster complets ont été trouvés : "
+            + ", ".join(str(path) for path in matches)
+            + ". Corrige dataset_sources pour n'en attacher qu'un."
+        )
+
+    visible = []
+    if INPUT_ROOT.is_dir():
+        visible = sorted(str(path.relative_to(INPUT_ROOT)) for path in INPUT_ROOT.iterdir())
+    raise FileNotFoundError(
+        "Dataset CodeMaster absent ou incomplet dans /kaggle/input. "
+        f"Chemin attendu : {EXPECTED_DATASET_DIR}. "
+        f"Éléments visibles : {visible}. "
+        "Vérifie que le dataset privé username/codemaster-training-data est "
+        "bien attaché au kernel Kaggle et que sa dernière version est publiée."
+    )
+
+
 def main():
     if not torch.cuda.is_available():
         raise RuntimeError("Aucun GPU CUDA n'a été attribué à cette session Kaggle.")
-    if not DATASET_DIR.is_dir():
-        raise FileNotFoundError(f"Dataset Kaggle privé introuvable : {DATASET_DIR}")
-    os.environ["CODEMASTER_DATA_DIR"] = str(DATA_DIR)
+
+    dataset_dir = locate_dataset()
+    data_dir = dataset_dir / "data"
+    os.environ["CODEMASTER_DATA_DIR"] = str(data_dir)
     os.environ["CODEMASTER_OUTPUT_DIR"] = str(ADAPTER_DIR)
     os.environ["CODEMASTER_ADAPTER_DIR"] = str(ADAPTER_DIR)
     os.environ["CODEMASTER_MERGED_DIR"] = str(MERGED_DIR)
     os.environ["CODEMASTER_MAX_TRAINING_SECONDS"] = str(MAX_TRAINING_SECONDS)
-    sys.path.insert(0, str(DATASET_DIR))
+    sys.path.insert(0, str(dataset_dir))
+
+    print(f"Dataset CodeMaster détecté : {dataset_dir}")
     print(f"GPU : {torch.cuda.get_device_name(0)}")
+    print(f"Durée maximale d'entraînement : {MAX_TRAINING_SECONDS // 60} minutes")
+
     subprocess.run([
         sys.executable, "-m", "pip", "install",
         "transformers>=4.46,<5", "datasets>=3,<4", "peft>=0.14,<1",
         "bitsandbytes>=0.45,<1", "accelerate>=1,<2", "sentencepiece>=0.2,<1",
     ], check=True)
-    runpy.run_path(str(DATASET_DIR / "prepare_dataset.py"), run_name="__main__")
-    runpy.run_path(str(DATASET_DIR / "train_qlora.py"), run_name="__main__")
-    runpy.run_path(str(DATASET_DIR / "merge_adapter.py"), run_name="__main__")
+    runpy.run_path(str(dataset_dir / "prepare_dataset.py"), run_name="__main__")
+    runpy.run_path(str(dataset_dir / "train_qlora.py"), run_name="__main__")
+    runpy.run_path(str(dataset_dir / "merge_adapter.py"), run_name="__main__")
+
     manifest = {
-        "project": "CodeMaster AI", "completed_at": datetime.now(timezone.utc).isoformat(),
-        "gpu": torch.cuda.get_device_name(0), "adapter_directory": str(ADAPTER_DIR),
-        "merged_model_directory": str(MERGED_DIR), "note": "Pilot model; evaluate before local deployment.",
+        "project": "CodeMaster AI",
+        "completed_at": datetime.now(timezone.utc).isoformat(),
+        "gpu": torch.cuda.get_device_name(0),
+        "dataset_directory": str(dataset_dir),
+        "adapter_directory": str(ADAPTER_DIR),
+        "merged_model_directory": str(MERGED_DIR),
+        "training_limit_seconds": MAX_TRAINING_SECONDS,
+        "note": "Pilot model; evaluate before local deployment.",
     }
     (OUTPUT_DIR / "codemaster-training-manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     print("Entraînement pilote et fusion terminés.")
+
 
 if __name__ == "__main__":
     main()
