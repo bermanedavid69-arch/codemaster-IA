@@ -39,7 +39,7 @@ OUTPUT_PREFIX = "merged_training"
 
 
 def normalize_prompt(value: str) -> str:
-    return re.sub(r"\\s+", " ", value).strip().casefold()
+    return re.sub(r"\s+", " ", value).strip().casefold()
 
 
 def validate_messages(messages: object) -> list[dict]:
@@ -88,23 +88,19 @@ def merge() -> dict:
                 except (json.JSONDecodeError, AttributeError, KeyError, TypeError, ValueError) as exc:
                     raise ValueError(f"{filename}:{line_number}: {exc}") from exc
 
-    outputs = set()
+    OUTPUT_DIR = DATA_DIR / "legacy_rebuilt"
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     shard_paths = []
     for index in range(0, len(merged), SHARD_SIZE):
         shard_number = index // SHARD_SIZE + 1
-        output = DATA_DIR / f"{OUTPUT_PREFIX}_{shard_number:02d}.jsonl"
-        outputs.add(output.name)
+        output = OUTPUT_DIR / f"{OUTPUT_PREFIX}_{shard_number:02d}.jsonl"
         chunk = merged[index:index + SHARD_SIZE]
-        with output.open("w", encoding="utf-8", newline="\\n") as handle:
+        with output.open("w", encoding="utf-8", newline="\n") as handle:
             for item in chunk:
-                handle.write(json.dumps(item, ensure_ascii=False) + "\\n")
+                handle.write(json.dumps(item, ensure_ascii=False) + "\n")
         shard_paths.append({"file": output.name, "examples": len(chunk)})
 
-    for stale in DATA_DIR.glob(f"{OUTPUT_PREFIX}_*.jsonl"):
-        if stale.name not in outputs:
-            stale.unlink()
-
-    result = {"sources": list(SOURCE_FILES), "examples": len(merged),
+    result = {"output_dir": str(OUTPUT_DIR), "sources": list(SOURCE_FILES), "examples": len(merged),
               "duplicate_prompts_removed": duplicates, "shards": shard_paths}
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return result

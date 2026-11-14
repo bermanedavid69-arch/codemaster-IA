@@ -1,53 +1,44 @@
-# Entraînement GPU distant gratuit de CodeMaster
+# Entraînement GPU distant de CodeMaster
 
-## Ce qui est maintenant implémenté
+## Workflow disponible
 
-Le dépôt contient un workflow GitHub Actions manuel : `.github/workflows/train-kaggle.yml`.
-
-Quand il est lancé depuis l'onglet **Actions** de GitHub, il :
+Le dépôt contient `.github/workflows/train-kaggle.yml`. Il utilise GitHub Actions comme orchestrateur et Kaggle comme environnement GPU. Le workflow :
 1. vérifie les secrets Kaggle ;
-2. valide la qualité du corpus avant tout transfert ;
-3. prépare et téléverse un dataset Kaggle privé ;
-4. crée ou met à jour un kernel Kaggle privé avec GPU ;
-5. demande un accélérateur NVIDIA T4 ;
-6. limite l'entraînement à 1, 2 ou 3 heures ;
-7. entraîne l'adaptateur QLoRA, puis fusionne les poids ;
-8. télécharge le modèle fusionné comme artefact GitHub Actions.
+2. récupère les branches de corpus ;
+3. construit le corpus pilote depuis une liste blanche ;
+4. valide le schéma, les doublons exacts et l'absence de fuite train/eval ;
+5. prépare un dataset Kaggle privé ;
+6. crée ou versionne le dataset privé ;
+7. soumet le kernel privé avec GPU NVIDIA T4 ;
+8. limite la session à 60, 120 ou 180 minutes ;
+9. entraîne QLoRA, fusionne l'adaptateur et télécharge les artefacts.
 
-GitHub Actions sert ici d'orchestrateur. Le calcul GPU est effectué sur Kaggle, pas sur les runners GitHub standard. Le workflow ne publie ni le dataset ni le kernel publiquement et n'écrit pas les secrets dans le dépôt.
+Le workflow ne publie pas les données ou le kernel publiquement et n'écrit pas les secrets dans le dépôt.
 
-## Configuration manuelle requise une seule fois
+## Secrets requis
 
-Dans le dépôt GitHub, ouvrir **Settings > Secrets and variables > Actions > New repository secret** et créer :
-- `KAGGLE_USERNAME` : nom d'utilisateur Kaggle ;
-- `KAGGLE_KEY` : clé API Kaggle.
+Dans GitHub **Settings > Secrets and variables > Actions**, créer :
+- `KAGGLE_USERNAME` ;
+- `KAGGLE_API_TOKEN`.
 
-Créer le token depuis les paramètres API du compte Kaggle. Ne jamais le mettre dans un fichier du dépôt, un commit, un notebook ou un message.
+Le workflow configure le jeton Kaggle dans le fichier temporaire attendu par le CLI. Ne jamais partager le jeton dans le chat, un commit ou un notebook.
 
 ## Lancement
 
-Dans GitHub : **Actions > CodeMaster private GPU training (Kaggle) > Run workflow**. Choisir 60, 120 ou 180 minutes.
+Dans GitHub : **Actions > CodeMaster private GPU training (Kaggle) > Run workflow**. Choisir une durée de 60, 120 ou 180 minutes et lancer depuis la branche de préparation du corpus.
 
-Le workflow est manuel, pas planifié automatiquement. Il ne bascule jamais vers une ressource payante. La disponibilité du GPU et les quotas Kaggle sont contrôlés par Kaggle et ne sont pas garantis.
+La session GPU est soumise à la disponibilité et aux quotas Kaggle. Aucun basculement vers une ressource payante n'est configuré.
 
-## Blocage actuel : qualité des données
+## Corpus pilote
 
-Le corpus révisé contient 264 conversations d'entraînement : 191 exemples généralistes sélectionnés et rédigés, 50 exemples de cybersécurité et 23 cas pratiques. Le contrôle actuel relève 264 textes de réponse distincts, soit 100 % d'unicité textuelle exacte.
+Dernière construction vérifiée : 1 144 exemples train et 193 eval, prompts sans chevauchement. Il s'agit d'un corpus expérimental, pas d'un corpus généraliste prêt pour la production. Les branches contiennent beaucoup de données synthétiques templatisées ; l'audit a mis en quarantaine plusieurs grands lots à faible diversité de réponses. Le corpus reste surtout OSINT/cybersécurité et doit être enrichi avant d'attendre une grande qualité généraliste.
 
-Le contrôle qualité exige désormais strictement plus de 50 % de réponses assistant distinctes et au moins 200 conversations. Attention : cette mesure détecte les doublons textuels exacts, pas les paraphrases sémantiquement proches. La variété thématique et l'exactitude doivent donc encore être évaluées humainement avant de considérer le corpus comme prêt à produire un bon modèle.
+Le builder ne supprime ni ne modifie les sources. Les données d'évaluation restent séparées. Les quasi-doublons sémantiques et l'exactitude technique ne sont pas entièrement vérifiés automatiquement.
 
-## Limites et vérifications restantes
+## Limites
 
-- Le workflow ne peut pas vérifier la disponibilité future d'un GPU gratuit avant la soumission ; Kaggle peut placer le kernel en attente ou refuser l'accélérateur.
-- La première exécution réelle nécessite les deux secrets Kaggle et un compte disposant d'un quota GPU.
-- Les tests GitHub vérifient le code et les règles de qualité, pas l'exécution d'un entraînement réel sur Kaggle.
-- Le modèle de base est `Qwen/Qwen2.5-1.5B-Instruct`, annoncé sous licence Apache 2.0. Les obligations de conservation des notices de licence restent applicables.
-- Après entraînement, le modèle fusionné est disponible comme artefact GitHub Actions pendant 14 jours. Il doit être évalué avant installation sur Windows.
-
-## Références officielles
-
-- [Kaggle GPU usage and quota](https://www.kaggle.com/docs/efficient-gpu-usage)
-- [Kaggle Notebooks and accelerator availability](https://www.kaggle.com/docs/notebooks)
-- [Kaggle CLI kernel metadata](https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels_metadata.md)
-- [Kaggle CLI kernels push and output](https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md)
-- [GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+- Le GPU gratuit n'est pas garanti et le quota peut varier.
+- Un run réussi de GitHub Actions ne garantit pas un entraînement réussi ni un bon modèle.
+- Les métriques doivent être interprétées avec le jeu d'évaluation et des tests humains.
+- Les artefacts GitHub Actions sont conservés 14 jours ; archiver les résultats avant expiration.
+- Le PC Windows de 4 Go de RAM ne doit pas servir à l'entraînement.
