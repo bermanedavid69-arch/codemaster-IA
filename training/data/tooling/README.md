@@ -1,6 +1,11 @@
 # Corpus pratique — outils de cybersécurité (v1)
 
-Ce corpus contient 29 exemples conversationnels en français consacrés à ADB, JADX, Python, Burp Suite Community, Wireshark et SQLite.
+Ce corpus comprend 29 exemples de fondation et 100 exercices pratiques avancés en français consacrés à ADB, JADX, Python, Burp Suite Community, Wireshark et SQLite.
+
+## Exercices pratiques avancés
+- 100 fiches : 17 ADB, 17 JADX, 17 Python, 17 Burp Suite Community, 16 Wireshark et 16 SQLite.
+- Chaque fiche comprend contexte, mission, démarche, livrables, critères de réussite, barème sur 20 et règle d’arrêt.
+- Exercices sur données fictives et environnements autorisés, sans actions financières réelles ni opérations destructives.
 
 ## Périmètre pédagogique
 - Configuration, commandes de base et interprétation des résultats.
@@ -16,7 +21,7 @@ Ce corpus contient 29 exemples conversationnels en français consacrés à ADB, 
 - Les exemples doivent être vérifiés, enrichis et évalués avant un entraînement de production.
 
 ## Format
-Chaque ligne du fichier JSONL contient une conversation user/assistant et des métadonnées de thème, langue et provenance. Le builder principal référence explicitement ce fichier.
+Chaque ligne JSONL contient une conversation user/assistant et des métadonnées de thème, langue, provenance et identifiant. Le builder principal référence explicitement les deux fichiers.
 
 ## Documentation officielle
 - ADB : https://developer.android.com/tools/adb
