@@ -259,27 +259,27 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install "numpy<2" "gguf" "sentencepiece" "transformers==4.57.6"
           python "$RUNNER_TEMP/llama.cpp/convert_hf_to_gguf.py" "$MODEL_DIR" \
-            --outfile "$OUT_DIR/codermaster-cyber-f16.gguf" --outtype f16
+            --outfile "$OUT_DIR/codemaster-cyber-f16.gguf" --outtype f16
           cmake -S "$RUNNER_TEMP/llama.cpp" -B "$RUNNER_TEMP/llama.cpp/build" \
             -DGGML_NATIVE=OFF -DCMAKE_BUILD_TYPE=Release
           cmake --build "$RUNNER_TEMP/llama.cpp/build" --target llama-quantize -j2
           "$RUNNER_TEMP/llama.cpp/build/bin/llama-quantize" \
-            "$OUT_DIR/codermaster-cyber-f16.gguf" \
-            "$OUT_DIR/codermaster-cyber-q4_k_m.gguf" Q4_K_M
-          rm "$OUT_DIR/codermaster-cyber-f16.gguf"
-          SIZE=$(stat -c%s "$OUT_DIR/codermaster-cyber-q4_k_m.gguf")
+            "$OUT_DIR/codemaster-cyber-f16.gguf" \
+            "$OUT_DIR/codemaster-cyber-q4_k_m.gguf" Q4_K_M
+          rm "$OUT_DIR/codemaster-cyber-f16.gguf"
+          SIZE=$(stat -c%s "$OUT_DIR/codemaster-cyber-q4_k_m.gguf")
           if [ "$SIZE" -ge 2000000000 ]; then
             echo "::error::Le GGUF dépasse la limite de 2 Go par asset GitHub Release."
             exit 1
           fi
-          HASH=$(sha256sum "$OUT_DIR/codermaster-cyber-q4_k_m.gguf" | cut -d' ' -f1)
+          HASH=$(sha256sum "$OUT_DIR/codemaster-cyber-q4_k_m.gguf" | cut -d' ' -f1)
           VERSION="cyber-${GITHUB_RUN_NUMBER}"
-          python - "$OUT_DIR/codermaster-mobile-manifest.json" "$VERSION" "$HASH" "$RUNNER_TEMP/codemaster-artifacts/codemaster-training-manifest.json" <<'PY'
+          python - "$OUT_DIR/codemaster-mobile-manifest.json" "$VERSION" "$HASH" "$RUNNER_TEMP/codemaster-artifacts/codemaster-training-manifest.json" <<'PY'
           import json,sys
           source=json.load(open(sys.argv[4],encoding="utf-8"))
           out={
             "model_version":sys.argv[2],
-            "model_asset":"codermaster-cyber-q4_k_m.gguf",
+            "model_asset":"codemaster-cyber-q4_k_m.gguf",
             "sha256":sys.argv[3],
             "base_model":source.get("base_model","Qwen/Qwen2.5-1.5B-Instruct"),
             "specialization":source.get("specialization","cybersecurity_defensive_authorized_audit"),
@@ -303,8 +303,8 @@ jobs:
             Quantification GGUF Q4_K_M. Le manifeste inclut SHA-256 et les métadonnées d'évaluation.
             Release privée : accès via OAuth GitHub dans l'application Android.
           files: |
-            ${{ runner.temp }}/codemaster-mobile/codermaster-cyber-q4_k_m.gguf
-            ${{ runner.temp }}/codemaster-mobile/codermaster-mobile-manifest.json
+            ${{ runner.temp }}/codemaster-mobile/codemaster-cyber-q4_k_m.gguf
+            ${{ runner.temp }}/codemaster-mobile/codemaster-mobile-manifest.json
           fail_on_unmatched_files: true
           make_latest: true
         env:
