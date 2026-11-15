@@ -1,0 +1,127 @@
+name: CodeMaster automatic failure recovery
+
+on:
+  workflow_run:
+    workflows:
+      - CodeMaster private GPU training (Kaggle)
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  actions: write
+  contents: write
+  issues: write
+
+jobs:
+  diagnose-and-recover:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Diagnose, apply only whitelisted fixes, or retry transient failures
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const runId = run.id;
+            const attempt = run.run_attempt || 1;
+
+            const { data: jobData } = await github.rest.actions.listJobsForWorkflowRun({
+              owner, repo, run_id: runId, per_page: 100
+            });
+            const failed = jobData.jobs.filter(job =>
+              job.conclusion === "failure" || job.conclusion === "timed_out"
+            );
+            if (!failed.length) {
+              core.info("No failed job to recover.");
+              return;
+            }
+
+            let logs = "";
+            for (const job of failed) {
+              try {
+                const response = await github.rest.actions.downloadJobLogsForWorkflowRun({
+                  owner, repo, job_id: job.id
+                });
+                const body = typeof response.data === "string"
+                  ? response.data
+                  : Buffer.from(response.data).toString("utf8");
+                logs += "\n--- " + job.name + " ---\n" + body.slice(-60000);
+              } catch (error) {
+                logs += "\n--- " + job.name + " ---\nLogs unavailable: " + error.message;
+              }
+            }
+
+            const compatibilityError =
+              /unexpected keyword argument ['"]evaluation_strategy['"]/.test(logs);
+            if (compatibilityError && attempt < 3) {
+              const path = "training/train_qlora.py";
+              const current = await github.rest.repos.getContent({
+                owner, repo, path, ref: "main"
+              });
+              const source = Buffer.from(current.data.content, "base64").toString("utf8");
+              if (source.includes("evaluation_strategy=")) {
+                const corrected = source.replace(/evaluation_strategy=/g, "eval_strategy=");
+                await github.rest.repos.createOrUpdateFileContents({
+                  owner, repo, path,
+                  message: "Auto-repair: use supported eval_strategy argument",
+                  content: Buffer.from(corrected, "utf8").toString("base64"),
+                  sha: current.data.sha,
+                  branch: "main"
+                });
+                core.info("Applied the exact whitelisted Transformers compatibility repair.");
+                await github.rest.actions.createWorkflowDispatch({
+                  owner, repo, workflow_id: "train-kaggle.yml", ref: "main",
+                  inputs: { max_minutes: "120" }
+                });
+                core.notice("Corrected the known compatibility issue and dispatched a clean training run.");
+                return;
+              }
+            }
+
+            const transient = /temporarily unavailable|connection reset|connection timed out|network is unreachable|gateway timeout|service unavailable|\b(502|503|504)\b|rate limit exceeded|worker was lost|still in the queue after 20 minutes|kaggle.*queued/i.test(logs);
+            if (transient && attempt < 3) {
+              await github.rest.actions.reRunFailedJobs({ owner, repo, run_id: runId });
+              core.notice("Transient infrastructure failure detected; automatically retrying failed jobs (bounded to 3 attempts).");
+              return;
+            }
+
+            const jobSummary = failed.map(job => {
+              const failedSteps = (job.steps || [])
+                .filter(step => step.conclusion === "failure" || step.conclusion === "timed_out")
+                .map(step => step.name + " (" + step.conclusion + ")");
+              return "- **" + job.name + "** — " +
+                (failedSteps.join(", ") || job.conclusion);
+            }).join("\n");
+
+            const excerpt = logs
+              .replace(/\u001b\[[0-9;]*m/g, "")
+              .split("\n")
+              .filter(line => /error|exception|traceback|failed|not found|out of memory|cuda/i.test(line))
+              .slice(-60)
+              .join("\n")
+              .slice(-12000);
+
+            await github.rest.issues.create({
+              owner, repo,
+              title: "[Auto-diagnostic] Échec entraînement CodeMaster #" + runId,
+              body: [
+                "L'entraînement automatique a échoué et n'a pas été promu.",
+                "",
+                "Run : " + run.html_url,
+                "Tentative : " + attempt + " (maximum automatique : 3)",
+                "",
+                "### Étapes en échec",
+                jobSummary,
+                "",
+                "### Diagnostic extrait des journaux",
+                "    " + (excerpt || "Journaux non disponibles via l'API.").replace(/\n/g, "\n    "),
+                "",
+                "Aucune modification arbitraire du code ni remplacement du meilleur modèle n'a été effectué. Une correction automatique n'est appliquée que pour la compatibilité exacte evaluation_strategy → eval_strategy."
+              ].join("\n"),
+              labels: ["bug", "training", "automated-diagnostic"]
+            });
+            core.warning("No safe whitelisted repair matched. Created an issue with the failure diagnosis; the current champion remains untouched.");
