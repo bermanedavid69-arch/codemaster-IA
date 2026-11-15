@@ -11,10 +11,24 @@ on:
           - "60"
           - "120"
           - "180"
-        default: "180"
+        default: "120"
+  schedule:
+    - cron: "0 2 * * 0"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/train-kaggle.yml"
+      - "training/**/*.py"
+      - "training/data/*.jsonl"
+      - "training/data/**/*.jsonl"
 
 permissions:
   contents: read
+
+concurrency:
+  group: codemaster-kaggle-training
+  cancel-in-progress: false
 
 jobs:
   train:
@@ -23,7 +37,7 @@ jobs:
     env:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-      CODEMASTER_MAX_TRAINING_SECONDS: ${{ inputs.max_minutes == '60' && '3600' || inputs.max_minutes == '120' && '7200' || '10800' }}
+      CODEMASTER_MAX_TRAINING_SECONDS: ${{ inputs.max_minutes == '60' && '3600' || inputs.max_minutes == '180' && '10800' || '7200' }}
     steps:
       - name: Checkout CodeMaster
         uses: actions/checkout@v4
@@ -158,6 +172,7 @@ jobs:
             fi
             sleep 60
           done
+
       - name: Download model artifacts
         run: |
           mkdir -p "$RUNNER_TEMP/codemaster-artifacts"
@@ -175,4 +190,4 @@ jobs:
           name: codemaster-private-model
           path: ${{ runner.temp }}/codemaster-artifacts/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
