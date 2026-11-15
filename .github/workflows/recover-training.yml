@@ -55,6 +55,22 @@ jobs:
               }
             }
 
+            const title = run.display_title || "";
+            const contextMatch = title.match(/max_length=(\\d+)/i);
+            const currentMaxLength = contextMatch ? Number(contextMatch[1]) : 1024;
+
+            const outOfMemory =
+              /cuda out of memory|out of memory|cublas_status_alloc_failed|cuda error:.*memory allocation/i.test(logs);
+            if (outOfMemory && currentMaxLength > 512) {
+              const nextMaxLength = currentMaxLength > 768 ? 768 : 512;
+              await github.rest.actions.createWorkflowDispatch({
+                owner, repo, workflow_id: "train-kaggle.yml", ref: "main",
+                inputs: { max_minutes: "120", max_length: String(nextMaxLength) }
+              });
+              core.notice("GPU memory failure detected. Restarting with a lower sequence length: " + nextMaxLength + ".");
+              return;
+            }
+
             const compatibilityError =
               /unexpected keyword argument ['"]evaluation_strategy['"]/.test(logs);
             if (compatibilityError && attempt < 3) {
@@ -75,7 +91,7 @@ jobs:
                 core.info("Applied the exact whitelisted Transformers compatibility repair.");
                 await github.rest.actions.createWorkflowDispatch({
                   owner, repo, workflow_id: "train-kaggle.yml", ref: "main",
-                  inputs: { max_minutes: "120" }
+                  inputs: { max_minutes: "120", max_length: String(currentMaxLength) }
                 });
                 core.notice("Corrected the known compatibility issue and dispatched a clean training run.");
                 return;
