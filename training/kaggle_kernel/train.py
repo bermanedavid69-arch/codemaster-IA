@@ -10,6 +10,7 @@ OUTPUT_DIR = Path("/kaggle/working")
 ADAPTER_DIR = OUTPUT_DIR / "codemaster-lora"
 MERGED_DIR = OUTPUT_DIR / "codemaster-merged"
 MAX_TRAINING_SECONDS = 10800
+MAX_SEQUENCE_LENGTH = 1024
 
 
 def is_training_dataset(path: Path) -> bool:
@@ -70,6 +71,7 @@ def main():
     os.environ["CODEMASTER_ADAPTER_DIR"] = str(ADAPTER_DIR)
     os.environ["CODEMASTER_MERGED_DIR"] = str(MERGED_DIR)
     os.environ["CODEMASTER_MAX_TRAINING_SECONDS"] = str(MAX_TRAINING_SECONDS)
+    os.environ["CODEMASTER_MAX_LENGTH"] = str(MAX_SEQUENCE_LENGTH)
     sys.path.insert(0, str(dataset_dir))
 
     print(f"Dataset CodeMaster détecté : {dataset_dir}")
