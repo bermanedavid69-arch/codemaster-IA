@@ -1,5 +1,5 @@
 name: CodeMaster private GPU training (Kaggle)
-run-name: CodeMaster training (max_length=${{ inputs.max_length || '1024' }})
+run-name: CodeMaster daily cyber training (5h GPU budget)
 
 on:
   workflow_dispatch:
@@ -21,9 +21,10 @@ on:
           - "60"
           - "120"
           - "180"
-        default: "120"
+          - "300"
+        default: "300"
   schedule:
-    - cron: "0 2 * * *"
+    - cron: "0 * * * *"
   push:
     branches:
       - main
@@ -34,20 +35,46 @@ on:
       - "training/data/**/*.jsonl"
 
 permissions:
-  contents: read
+  contents: write
+  actions: read
 
 concurrency:
   group: codemaster-kaggle-training
   cancel-in-progress: false
 
 jobs:
-  train:
+  daily-gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 260
+    outputs:
+      should_run: ${{ steps.guard.outputs.should_run }}
+    steps:
+      - name: Allow one successful training per UTC day
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          TODAY="$(TZ=Africa/Ndjamena date +%F)"
+          export TODAY
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/train-kaggle.yml/runs?per_page=100" > "$RUNNER_TEMP/workflow-runs.json"
+          COUNT="$(python -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/workflow-runs.json")); today=os.environ["TODAY"]; current=int(os.environ["GITHUB_RUN_ID"]); from datetime import datetime; from zoneinfo import ZoneInfo; tz=ZoneInfo("Africa/Ndjamena"); print(sum(1 for r in d.get("workflow_runs",[]) if int(r.get("id",0)) != current and r.get("status") == "completed" and r.get("conclusion") == "success" and str(r.get("name","")).startswith("CodeMaster daily cyber training") and datetime.fromisoformat(r["created_at"].replace("Z","+00:00")).astimezone(tz).date().isoformat() == today))')"
+          if [ "$COUNT" -gt 0 ]; then
+            echo "Une session a déjà réussi aujourd'hui (UTC)."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Aucune session réussie aujourd'hui : vérification GPU autorisée."
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  train:
+    needs: daily-gate
+    if: needs.daily-gate.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
     env:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-      CODEMASTER_MAX_TRAINING_SECONDS: ${{ inputs.max_minutes == '60' && '3600' || inputs.max_minutes == '180' && '10800' || '7200' }}
+      CODEMASTER_MAX_TRAINING_SECONDS: ${{ inputs.max_minutes == '60' && '3600' || inputs.max_minutes == '120' && '7200' || inputs.max_minutes == '180' && '10800' || '18000' }}
       CODEMASTER_MAX_LENGTH: ${{ inputs.max_length || '1024' }}
     steps:
       - name: Checkout CodeMaster
@@ -134,25 +161,33 @@ jobs:
           script_path = "training/kaggle_kernel/train.py"
           script = open(script_path, encoding="utf-8").read()
           seconds = int(os.environ["CODEMASTER_MAX_TRAINING_SECONDS"])
-          script = script.replace("MAX_TRAINING_SECONDS = 10800", f"MAX_TRAINING_SECONDS = {seconds}")
+          script = script.replace("MAX_TRAINING_SECONDS = 18000", f"MAX_TRAINING_SECONDS = {seconds}")
           max_length = int(os.environ["CODEMASTER_MAX_LENGTH"])
           script = script.replace("MAX_SEQUENCE_LENGTH = 1024", f"MAX_SEQUENCE_LENGTH = {max_length}")
           open(script_path, "w", encoding="utf-8").write(script)
           PY
 
-      - name: Submit GPU training to Kaggle
-        run: |
-          KAGGLE_TIMEOUT_SECONDS="$((CODEMASTER_MAX_TRAINING_SECONDS + 2700))"
-          kaggle kernels push -p training/kaggle_kernel \
-            --accelerator NvidiaTeslaT4 \
-            --timeout "$KAGGLE_TIMEOUT_SECONDS"
-
-      - name: Wait for Kaggle training
+      - name: Submit training or reuse queued Kaggle kernel
         shell: bash
         run: |
           KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
-          QUEUE_LIMIT_MINUTES=20
-          RUN_LIMIT_MINUTES="$((CODEMASTER_MAX_TRAINING_SECONDS / 60 + 45))"
+          STATUS="$(kaggle kernels status "$KERNEL_ID" 2>&1 || true)"
+          LOWER_STATUS="$(printf '%s' "$STATUS" | tr '[:upper:]' '[:lower:]')"
+          if [[ "$LOWER_STATUS" == *"running"* || "$LOWER_STATUS" == *"queued"* ]]; then
+            echo "Une session Kaggle existe déjà ($STATUS) : pas de double soumission."
+          else
+            KAGGLE_TIMEOUT_SECONDS="$((CODEMASTER_MAX_TRAINING_SECONDS + 2700))"
+            kaggle kernels push -p training/kaggle_kernel \
+              --accelerator NvidiaTeslaT4 \
+              --timeout "$KAGGLE_TIMEOUT_SECONDS"
+          fi
+
+      - name: Wait for GPU allocation and five-hour training
+        shell: bash
+        run: |
+          KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
+          QUEUE_LIMIT_MINUTES=40
+          RUN_LIMIT_MINUTES=335
           QUEUE_MINUTES=0
           RUN_MINUTES=0
           RUNNING=0
@@ -164,7 +199,7 @@ jobs:
               exit 0
             fi
             if [[ "$LOWER_STATUS" == *"error"* || "$LOWER_STATUS" == *"failed"* || "$LOWER_STATUS" == *"cancel"* ]]; then
-              echo "::error::Kaggle a signalé un échec. Récupération des journaux :"
+              echo "::error::Kaggle a signalé un échec. Journaux :"
               kaggle kernels logs "$KERNEL_ID" || true
               exit 1
             fi
@@ -175,11 +210,11 @@ jobs:
               QUEUE_MINUTES=$((QUEUE_MINUTES + 1))
             fi
             if [[ "$RUNNING" -eq 0 && "$QUEUE_MINUTES" -ge "$QUEUE_LIMIT_MINUTES" ]]; then
-              echo "::error::GPU Kaggle toujours en file d'attente après 20 minutes. Arrêt du workflow pour éviter une attente de plusieurs heures. Relance plus tard, sans modifier le corpus."
+              echo "::warning::Aucun GPU attribué après 40 minutes. La prochaine vérification horaire réutilisera la session en attente."
               exit 1
             fi
             if [[ "$RUNNING" -eq 1 && "$RUN_MINUTES" -ge "$RUN_LIMIT_MINUTES" ]]; then
-              echo "::error::Durée d'exécution Kaggle dépassée. Récupération des journaux :"
+              echo "::error::Délai maximal de surveillance dépassé. Journaux Kaggle :"
               kaggle kernels logs "$KERNEL_ID" || true
               exit 1
             fi
@@ -245,3 +280,66 @@ jobs:
             ${{ runner.temp }}/promotion-result.json
           if-no-files-found: error
           retention-days: 90
+
+
+      - name: Convert promoted cyber champion to GGUF Q4_K_M
+        if: steps.compare.outputs.promoted == 'true'
+        shell: bash
+        run: |
+          MODEL_DIR="$RUNNER_TEMP/codemaster-artifacts/codemaster-merged"
+          OUT_DIR="$RUNNER_TEMP/codemaster-mobile"
+          mkdir -p "$OUT_DIR"
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"
+          python -m pip install --upgrade pip
+          python -m pip install "numpy<2" "gguf" "sentencepiece" "transformers==4.57.6"
+          python "$RUNNER_TEMP/llama.cpp/convert_hf_to_gguf.py" "$MODEL_DIR" \
+            --outfile "$OUT_DIR/codemaster-cyber-f16.gguf" --outtype f16
+          cmake -S "$RUNNER_TEMP/llama.cpp" -B "$RUNNER_TEMP/llama.cpp/build" \
+            -DGGML_NATIVE=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/llama.cpp/build" --target llama-quantize -j2
+          "$RUNNER_TEMP/llama.cpp/build/bin/llama-quantize" \
+            "$OUT_DIR/codemaster-cyber-f16.gguf" \
+            "$OUT_DIR/codemaster-cyber-q4_k_m.gguf" Q4_K_M
+          rm "$OUT_DIR/codemaster-cyber-f16.gguf"
+          SIZE=$(stat -c%s "$OUT_DIR/codemaster-cyber-q4_k_m.gguf")
+          if [ "$SIZE" -ge 2000000000 ]; then
+            echo "::error::Le GGUF dépasse la limite de 2 Go par asset GitHub Release."
+            exit 1
+          fi
+          HASH=$(sha256sum "$OUT_DIR/codemaster-cyber-q4_k_m.gguf" | cut -d' ' -f1)
+          VERSION="cyber-${GITHUB_RUN_NUMBER}"
+          python - "$OUT_DIR/codemaster-mobile-manifest.json" "$VERSION" "$HASH" "$RUNNER_TEMP/codemaster-artifacts/codemaster-training-manifest.json" <<'PY'
+          import json,sys
+          source=json.load(open(sys.argv[4],encoding="utf-8"))
+          out={
+            "model_version":sys.argv[2],
+            "model_asset":"codemaster-cyber-q4_k_m.gguf",
+            "sha256":sys.argv[3],
+            "base_model":source.get("base_model","Qwen/Qwen2.5-1.5B-Instruct"),
+            "specialization":source.get("specialization","cybersecurity_defensive_authorized_audit"),
+            "eval_loss":source.get("eval_loss"),
+            "eval_dataset_sha256":source.get("eval_dataset_sha256")
+          }
+          json.dump(out,open(sys.argv[1],"w",encoding="utf-8"),ensure_ascii=False,indent=2)
+          PY
+          echo "Version mobile: $VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "SHA-256: $HASH" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish private mobile model release
+        if: steps.compare.outputs.promoted == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: cyber-${{ github.run_number }}
+          name: CodeMaster Cyber model ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          body: |
+            Modèle mobile CodeMaster Cyber généré depuis un champion promu.
+            Quantification GGUF Q4_K_M. Le manifeste inclut SHA-256 et les métadonnées d'évaluation.
+            Release privée : accès via OAuth GitHub dans l'application Android.
+          files: |
+            ${{ runner.temp }}/codemaster-mobile/codemaster-cyber-q4_k_m.gguf
+            ${{ runner.temp }}/codemaster-mobile/codemaster-mobile-manifest.json
+          fail_on_unmatched_files: true
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -46,9 +46,9 @@ Secrets nécessaires dans GitHub **Settings > Secrets and variables > Actions** 
 - `KAGGLE_USERNAME` : nom d'utilisateur Kaggle ;
 - `KAGGLE_API_TOKEN` : jeton API Kaggle.
 
-Ne jamais placer le jeton dans un fichier, un commit ou un notebook. Dans GitHub, ouvrir **Actions > CodeMaster private GPU training (Kaggle) > Run workflow**, puis choisir 60, 120 ou 180 minutes. Lancer le workflow depuis la branche contenant les dernières corrections du pipeline.
+Ne jamais placer le jeton dans un fichier, un commit ou un notebook. Le workflow planifié vérifie Kaggle chaque heure, avec une limite quotidienne calculée sur le fuseau Africa/Ndjamena. Dès qu'un GPU est attribué, il laisse au fine-tuning un budget maximal de cinq heures. Une seule exécution réussie est autorisée par jour local (N'Djamena). Si Kaggle garde le kernel en file d'attente, le workflow réessaie à la vérification horaire suivante sans soumettre un second kernel. Le lancement manuel reste disponible dans **Actions > CodeMaster private GPU training (Kaggle) > Run workflow** (60, 120, 180 ou 300 minutes). Lancer le workflow depuis la branche contenant les dernières corrections du pipeline.
 
-La disponibilité du GPU gratuit et les quotas sont décidés par Kaggle ; ils ne sont pas garantis. Le calcul se déroule sur Kaggle, jamais sur le PC Windows de 4 Go de RAM.
+La disponibilité du GPU gratuit et les quotas sont décidés par Kaggle ; ils ne sont pas garantis. Le statut `queued` signifie qu'aucun GPU n'a encore été attribué ; `running` confirme le démarrage de la session. La limite de cinq heures est un budget maximal : l'entraînement peut terminer plus tôt si les époques prévues sont achevées. Le calcul se déroule sur Kaggle, jamais sur le PC Windows de 4 Go de RAM.
 
 ## Évaluer avant de déployer
 

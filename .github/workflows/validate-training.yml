@@ -2,7 +2,7 @@ name: CodeMaster training data validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/android-cyber-sync]
     paths:
       - "training/**"
       - ".github/workflows/train-kaggle.yml"
@@ -28,7 +28,7 @@ jobs:
       - name: Fetch corpus source branches
         run: git fetch origin '+refs/heads/*:refs/remotes/origin/*'
       - name: Compile training modules
-        run: python -m compileall -q training
+        run: python -m compileall -q engine training
       - name: Build validated pilot corpus
         run: python training/build_pilot_dataset.py --output-dir training/data/pilot
       - name: Validate conversation structure

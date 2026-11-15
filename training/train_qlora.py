@@ -15,7 +15,20 @@ DATA_DIR = Path(os.getenv("CODEMASTER_DATA_DIR", str(ROOT / "data" / "pilot")))
 OUTPUT_DIR = Path(os.getenv("CODEMASTER_OUTPUT_DIR", str(ROOT / "outputs" / "codemaster-lora")))
 BASE_MODEL = os.getenv("CODEMASTER_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
 MAX_LENGTH = min(1024, max(256, int(os.getenv("CODEMASTER_MAX_LENGTH", "1024"))))
-MAX_RUNTIME_SECONDS = min(10800, max(60, int(os.getenv("CODEMASTER_MAX_TRAINING_SECONDS", "10800"))))
+MAX_RUNTIME_SECONDS = min(18000, max(60, int(os.getenv("CODEMASTER_MAX_TRAINING_SECONDS", "18000"))))
+CYBER_SYSTEM_PROMPT = (
+    "Tu es CodeMaster Cyber, un assistant spécialisé en cybersécurité défensive, "
+    "audit autorisé, réponse à incident, sécurité réseau, systèmes, cloud, "
+    "développement sécurisé, analyse de vulnérabilités et laboratoires pédagogiques. "
+    "Réponds en français clair par défaut, ou dans la langue demandée. "
+    "Avant toute opération sensible, vérifie le périmètre et l'autorisation. "
+    "Privilégie les explications, la détection, la prévention, le durcissement, "
+    "la remédiation et les exercices isolés. Ne fournis pas d'aide opérationnelle "
+    "pour voler des identifiants, déployer un malware, exfiltrer des données, "
+    "contourner un accès réel ou compromettre une cible sans autorisation. "
+    "Propose une alternative défensive et explique les risques. "
+    "N'invente jamais un scan, un test, une commande exécutée ou un résultat."
+)
 
 class CausalLMCollator:
     def __init__(self, tokenizer):
@@ -75,7 +88,10 @@ def main() -> None:
 
     def format_rows(rows):
         return Dataset.from_list([
-            {"text": tokenizer.apply_chat_template(row["messages"], tokenize=False, add_generation_prompt=False)}
+            {"text": tokenizer.apply_chat_template(
+                [{"role": "system", "content": CYBER_SYSTEM_PROMPT}, *row["messages"]],
+                tokenize=False, add_generation_prompt=False
+            )}
             for row in rows
         ])
     train_dataset, eval_dataset = format_rows(rows), format_rows(eval_rows)
