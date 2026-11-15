@@ -116,6 +116,21 @@ public final class MainActivity extends Activity {
         composer.addView(send);
         root.addView(composer);
 
+        clientId = new EditText(this);
+        clientId.setSingleLine(true);
+        clientId.setHint("Client ID public de l'application OAuth GitHub");
+        clientId.setText(getPreferences(0).getString("github_client_id", ""));
+        root.addView(clientId);
+        Button saveClientId = button("Enregistrer le Client ID GitHub");
+        saveClientId.setOnClickListener(v -> {
+            String value = clientId.getText().toString().trim();
+            if (value.isEmpty()) status.setText("Le Client ID public GitHub est requis.");
+            else {
+                getPreferences(0).edit().putString("github_client_id", value).apply();
+                status.setText("Client ID GitHub enregistré.");
+            }
+        });
+        root.addView(saveClientId);
         Button connect = button("Connecter GitHub pour les mises à jour du modèle");
         connect.setOnClickListener(v -> startDeviceFlow());
         root.addView(connect);
@@ -268,7 +283,7 @@ public final class MainActivity extends Activity {
     }
 
     private String clientIdValue() {
-        return getPreferences(0).getString("github_client_id", "");
+        return clientId == null ? getPreferences(0).getString("github_client_id", "") : clientId.getText().toString().trim();
     }
 
     private JSONObject post(String endpoint, String body) throws Exception {
