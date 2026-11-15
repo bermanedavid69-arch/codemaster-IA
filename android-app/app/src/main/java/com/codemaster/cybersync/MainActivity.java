@@ -23,11 +23,12 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity {
     private EditText clientId, code;
     private TextView status;
-    private final TokenVault vault = new TokenVault(this);
+    private TokenVault vault;
     private static final String PERIODIC = "codemaster_automatic_model_sync";
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        vault = new TokenVault(this);
         buildUi();
         scheduleAutomaticSync();
         status.setText("Synchronisation automatique activée (Wi-Fi et données mobiles).\n" +
