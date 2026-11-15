@@ -188,6 +188,7 @@ public final class MainActivity extends Activity {
             status.setText("Configure d'abord une URL HTTPS vers le moteur CodeMaster.");
             return;
         }
+        String key = apiKey.getText().toString().trim();
         messageInput.setText("");
         appendMessage("user", message);
         status.setText("CodeMaster réfléchit…");
@@ -204,7 +205,6 @@ public final class MainActivity extends Activity {
                 connection.setReadTimeout(180000);
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
                 connection.setRequestProperty("Accept", "application/json");
-                String key = apiKey.getText().toString().trim();
                 if (!key.isEmpty()) connection.setRequestProperty("Authorization", "Bearer " + key);
                 try (java.io.OutputStream out = connection.getOutputStream()) {
                     out.write(payload.toString().getBytes(StandardCharsets.UTF_8));
