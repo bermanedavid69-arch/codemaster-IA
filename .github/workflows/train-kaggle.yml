@@ -61,7 +61,7 @@ jobs:
           TODAY="$(date -u +%F)"
           export TODAY
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/train-kaggle.yml/runs?branch=main&per_page=100" > "$RUNNER_TEMP/workflow-runs.json"
-          COUNT="$(python -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/workflow-runs.json")); today=os.environ["TODAY"]; current=int(os.environ["GITHUB_RUN_ID"]); print(sum(1 for r in d.get("workflow_runs",[]) if int(r.get("id",0)) != current and r.get("status") == "completed" and r.get("conclusion") == "success" and str(r.get("created_at","")).startswith(today)))')"
+          COUNT="$(python -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/workflow-runs.json")); today=os.environ["TODAY"]; current=int(os.environ["GITHUB_RUN_ID"]); print(sum(1 for r in d.get("workflow_runs",[]) if int(r.get("id",0)) != current and r.get("status") == "completed" and r.get("conclusion") == "success" and str(r.get("created_at","")).startswith(today) and str(r.get("name","")).startswith("CodeMaster daily cyber training")))')"
           if [ "$COUNT" -gt 0 ]; then
             echo "Une session a déjà réussi aujourd'hui (UTC)."
             echo "should_run=false" >> "$GITHUB_OUTPUT"
