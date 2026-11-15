@@ -7,6 +7,7 @@ on:
       - "training/**"
       - ".github/workflows/train-kaggle.yml"
       - ".github/workflows/validate-training.yml"
+      - ".github/workflows/recover-training.yml"
   workflow_dispatch:
 
 permissions:
