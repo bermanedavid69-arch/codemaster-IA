@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, os, runpy, sys, subprocess
+import json, os, runpy, sys, subprocess, shutil
 from datetime import datetime, timezone
 from pathlib import Path
 import torch
@@ -73,7 +73,14 @@ def main():
     sys.path.insert(0, str(dataset_dir))
 
     print(f"Dataset CodeMaster détecté : {dataset_dir}")
-    print(f"GPU : {torch.cuda.get_device_name(0)}")
+    gpu = torch.cuda.get_device_properties(0)
+    free_disk = shutil.disk_usage(OUTPUT_DIR).free
+    print(f"GPU : {torch.cuda.get_device_name(0)} ({gpu.total_memory / 1024**3:.1f} GiB)")
+    print(f"Espace disque libre : {free_disk / 1024**3:.1f} GiB")
+    if gpu.total_memory < 12 * 1024**3:
+        raise RuntimeError("Mémoire GPU insuffisante : une Tesla T4 de 16 Go ou équivalent est requise.")
+    if free_disk < 10 * 1024**3:
+        raise RuntimeError("Espace disque insuffisant : au moins 10 Gio libres sont requis pour les poids et la fusion.")
     print(f"Durée maximale d'entraînement : {MAX_TRAINING_SECONDS // 60} minutes")
 
     subprocess.run([
@@ -101,6 +108,11 @@ def main():
     gc.collect()
     torch.cuda.empty_cache()
     runpy.run_path(str(dataset_dir / "merge_adapter.py"), run_name="__main__")
+
+    if not (ADAPTER_DIR / "adapter_config.json").is_file() or not list(ADAPTER_DIR.glob("adapter_model.*")):
+        raise RuntimeError("Artefact LoRA incomplet : configuration ou poids manquants.")
+    if not (MERGED_DIR / "config.json").is_file() or not list(MERGED_DIR.glob("*.safetensors")):
+        raise RuntimeError("Modèle fusionné incomplet : config.json ou poids safetensors manquants.")
 
     manifest = {
         "project": "CodeMaster AI",
