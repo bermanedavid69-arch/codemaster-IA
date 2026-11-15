@@ -147,7 +147,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/codemaster-artifacts"
           kaggle kernels output "$KAGGLE_USERNAME/codemaster-private-training" \
             -p "$RUNNER_TEMP/codemaster-artifacts" --force
-          test -d "$RUNNER_TEMP/codemaster-artifacts/codemaster-merged"
+          test -f "$RUNNER_TEMP/codemaster-artifacts/codemaster-merged/config.json"
+          find "$RUNNER_TEMP/codemaster-artifacts/codemaster-merged" -maxdepth 1 -name "*.safetensors" -print -quit | grep -q .
+          test -f "$RUNNER_TEMP/codemaster-artifacts/codemaster-lora/adapter_config.json"
+          find "$RUNNER_TEMP/codemaster-artifacts/codemaster-lora" -maxdepth 1 -name "adapter_model.*" -print -quit | grep -q .
+          test -f "$RUNNER_TEMP/codemaster-artifacts/codemaster-training-manifest.json"
 
       - name: Publish trained model artifact
         uses: actions/upload-artifact@v4
