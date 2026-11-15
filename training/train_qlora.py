@@ -6,7 +6,7 @@ from datasets import Dataset
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 from transformers import (
     AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig,
-    DataCollatorForLanguageModeling, Trainer, TrainerCallback, TrainingArguments,
+    Trainer, TrainerCallback, TrainingArguments,
 )
 from check_dataset_quality import validate_quality, read_jsonl
 
@@ -113,7 +113,11 @@ def main() -> None:
     (OUTPUT_DIR / "pilot_dataset_manifest.json").write_text(
         (DATA_DIR / "manifest.json").read_text(encoding="utf-8"), encoding="utf-8"
     )
-    print(f"Adaptateur enregistré dans : {OUTPUT_DIR}")
+    if not (OUTPUT_DIR / "adapter_config.json").is_file():
+        raise RuntimeError("La configuration de l'adaptateur LoRA est absente après sauvegarde.")
+    if not list(OUTPUT_DIR.glob("adapter_model.*")):
+        raise RuntimeError("Les poids de l'adaptateur LoRA sont absents après sauvegarde.")
+    print(f"Adaptateur enregistré et vérifié dans : {OUTPUT_DIR}")
 
 if __name__ == "__main__":
     main()
