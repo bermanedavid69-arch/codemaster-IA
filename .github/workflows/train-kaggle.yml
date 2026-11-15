@@ -13,7 +13,7 @@ on:
           - "180"
         default: "120"
   schedule:
-    - cron: "0 2 * * 0"
+    - cron: "0 2 * * *"
   push:
     branches:
       - main
@@ -184,10 +184,51 @@ jobs:
           find "$RUNNER_TEMP/codemaster-artifacts/codemaster-lora" -maxdepth 1 -name "adapter_model.*" -print -quit | grep -q .
           test -f "$RUNNER_TEMP/codemaster-artifacts/codemaster-training-manifest.json"
 
-      - name: Publish trained model artifact
+      - name: Retrieve current best-model registry
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/codemaster-registry"
+          REGISTRY_ID="$KAGGLE_USERNAME/codemaster-best-model"
+          if kaggle datasets status "$REGISTRY_ID" >/dev/null 2>&1; then
+            kaggle datasets download -d "$REGISTRY_ID" \
+              -p "$RUNNER_TEMP/codemaster-registry" --unzip
+          else
+            echo "Aucun champion enregistré : ce candidat sera évalué comme premier modèle."
+          fi
+
+      - name: Compare candidate with current champion
+        run: |
+          python training/promote_best_model.py \
+            --candidate "$RUNNER_TEMP/codemaster-artifacts" \
+            --registry "$RUNNER_TEMP/codemaster-registry" \
+            --output "$RUNNER_TEMP/codemaster-promotion" \
+            --username "$KAGGLE_USERNAME"
+          cat "$RUNNER_TEMP/promotion-result.json" >> "$GITHUB_STEP_SUMMARY"
+          echo "promoted=$(python -c 'import json; print(str(json.load(open("'"$RUNNER_TEMP"'/promotion-result.json"))["promoted"]).lower())')" >> "$GITHUB_OUTPUT"
+        id: compare
+
+      - name: Save new best model to private Kaggle registry
+        if: steps.compare.outputs.promoted == 'true'
+        shell: bash
+        run: |
+          REGISTRY_ID="$KAGGLE_USERNAME/codemaster-best-model"
+          if kaggle datasets status "$REGISTRY_ID" >/dev/null 2>&1; then
+            kaggle datasets version \
+              -p "$RUNNER_TEMP/codemaster-promotion" \
+              -m "Best CodeMaster model $GITHUB_SHA" \
+              -q -t -r zip
+          else
+            kaggle datasets create \
+              -p "$RUNNER_TEMP/codemaster-promotion" \
+              -q -t -r zip
+          fi
+
+      - name: Publish candidate and comparison report
         uses: actions/upload-artifact@v4
         with:
-          name: codemaster-private-model
-          path: ${{ runner.temp }}/codemaster-artifacts/
+          name: codemaster-candidate-and-comparison
+          path: |
+            ${{ runner.temp }}/codemaster-artifacts/
+            ${{ runner.temp }}/promotion-result.json
           if-no-files-found: error
           retention-days: 90
