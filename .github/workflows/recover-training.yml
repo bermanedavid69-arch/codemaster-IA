@@ -122,6 +122,5 @@ jobs:
                 "",
                 "Aucune modification arbitraire du code ni remplacement du meilleur modèle n'a été effectué. Une correction automatique n'est appliquée que pour la compatibilité exacte evaluation_strategy → eval_strategy."
               ].join("\n"),
-              labels: ["bug", "training", "automated-diagnostic"]
             });
             core.warning("No safe whitelisted repair matched. Created an issue with the failure diagnosis; the current champion remains untouched.");
