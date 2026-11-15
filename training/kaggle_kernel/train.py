@@ -78,11 +78,28 @@ def main():
 
     subprocess.run([
         sys.executable, "-m", "pip", "install",
-        "transformers>=4.46,<5", "datasets>=3,<4", "peft>=0.14,<1",
-        "bitsandbytes>=0.45,<1", "accelerate>=1,<2", "sentencepiece>=0.2,<1",
+        "transformers==4.57.6", "datasets==3.6.0", "peft>=0.14,<1",
+        "bitsandbytes==0.50.2", "accelerate>=1,<2", "sentencepiece>=0.2,<1",
     ], check=True)
+    import inspect
+    import transformers
+    from transformers import TrainingArguments
+    if "eval_strategy" not in inspect.signature(TrainingArguments).parameters:
+        raise RuntimeError(
+            f"Version Transformers incompatible : {transformers.__version__}. "
+            "TrainingArguments doit accepter eval_strategy."
+        )
+    TrainingArguments(
+        output_dir=str(OUTPUT_DIR / "preflight"),
+        eval_strategy="epoch", save_strategy="epoch", report_to="none",
+    )
+    print(f"Pré-vol logiciel validé : Transformers {transformers.__version__}")
+
     runpy.run_path(str(dataset_dir / "prepare_dataset.py"), run_name="__main__")
     runpy.run_path(str(dataset_dir / "train_qlora.py"), run_name="__main__")
+    import gc
+    gc.collect()
+    torch.cuda.empty_cache()
     runpy.run_path(str(dataset_dir / "merge_adapter.py"), run_name="__main__")
 
     manifest = {
