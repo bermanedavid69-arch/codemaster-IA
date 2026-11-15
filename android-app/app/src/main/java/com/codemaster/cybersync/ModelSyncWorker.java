@@ -94,7 +94,7 @@ public final class ModelSyncWorker extends Worker {
         c.setRequestProperty("Accept",accept); c.setRequestProperty("X-GitHub-Api-Version","2022-11-28");
         int code=c.getResponseCode();
         if(code<200||code>=300) throw new java.io.IOException("GitHub HTTP "+code);
-        try(InputStream in=c.getInputStream()){ return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
+        try(InputStream in=c.getInputStream()){ return streamText(in); }
         finally { c.disconnect(); }
     }
     private void download(String url,String token,File dest) throws Exception {
@@ -112,11 +112,13 @@ public final class ModelSyncWorker extends Worker {
         try(InputStream in=new BufferedInputStream(new java.io.FileInputStream(file))){ byte[] b=new byte[1024*128]; int n; while((n=in.read(b))!=-1) digest.update(b,0,n); }
         StringBuilder s=new StringBuilder(); for(byte b:digest.digest()) s.append(String.format("%02x",b)); return s.toString();
     }
+    private String streamText(InputStream in) throws Exception { java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream(); byte[] b=new byte[8192]; int n; while((n=in.read(b))!=-1) out.write(b,0,n); return out.toString("UTF-8"); }
     private String readFile(File f) throws Exception { return new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8); }
     private ForegroundInfo foreground(String message) {
         NotificationManager manager=(NotificationManager)getApplicationContext().getSystemService(Context.NOTIFICATION_SERVICE);
         if(Build.VERSION.SDK_INT>=26) manager.createNotificationChannel(new NotificationChannel(CHANNEL,"Synchronisation CodeMaster",NotificationManager.IMPORTANCE_LOW));
         Notification n=new NotificationCompat.Builder(getApplicationContext(),CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle("CodeMaster Cyber").setContentText(message).setOngoing(true).build();
+        if (Build.VERSION.SDK_INT >= 29) return new ForegroundInfo(42, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         return new ForegroundInfo(42,n);
     }
 }
