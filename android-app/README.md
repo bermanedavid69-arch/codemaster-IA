@@ -1,29 +1,36 @@
 # CodeMaster Cyber — application Android
 
-Cette application planifie une synchronisation toutes les 12 heures et une synchronisation immédiate à la demande. WorkManager utilise `NetworkType.CONNECTED` : Wi-Fi et données mobiles sont acceptés ; une tâche interrompue est réessayée au retour du réseau.
+L'application propose une interface de chat avec historique local, identifiant de conversation persistant et connexion au moteur CodeMaster via HTTPS. Elle conserve également la connexion GitHub et la synchronisation du modèle.
 
-## Connexion initiale obligatoire
-Le dépôt CodeMaster est privé. Pour éviter d'intégrer un secret dans l'APK, l'application utilise GitHub OAuth Device Flow. Créer une OAuth App GitHub, activer Device Flow, puis saisir son **Client ID public** dans l'application. Le jeton est chiffré avec Android Keystore et n'est pas écrit en clair dans les préférences.
+## Chat
 
-Scopes : `repo` pour lire les Releases privées. Le jeton peut être révoqué depuis les paramètres GitHub ou par le bouton Déconnecter.
+1. Démarrer le moteur FastAPI CodeMaster (`engine/main.py`) sur un ordinateur ou serveur accessible depuis le téléphone.
+2. Configurer une adresse HTTPS publique ou privée joignable par le téléphone et terminant sur le moteur (par exemple un reverse proxy HTTPS vers le port 8000).
+3. Dans l'application, saisir cette URL, puis envoyer un message.
+4. Si le moteur est configuré avec `CODEMASTER_API_KEY`, saisir la même clé dans le champ dédié. Le serveur vérifie `Authorization: Bearer <clé>`.
 
-## Publication du modèle
-La dernière GitHub Release doit contenir :
-- `codemaster-mobile-manifest.json`
-- le fichier GGUF indiqué dans `model_asset`
+Ne pas exposer directement le port du moteur sur Internet sans HTTPS et clé API. Le moteur Ollama doit être accessible au serveur CodeMaster, pas directement au téléphone. Le chat actuel est connecté au moteur distant : il ne prétend pas exécuter localement le GGUF sur le téléphone.
 
-Exemple de manifeste :
+## Connexion GitHub et mises à jour
+
+Le dépôt CodeMaster est privé. Créer une OAuth App GitHub, activer Device Flow, puis saisir son **Client ID public** dans l'application. Le jeton est chiffré avec Android Keystore.
+
+Scopes : `repo` pour lire les Releases privées. Le jeton peut être révoqué depuis GitHub ou par le bouton Déconnecter.
+
+La synchronisation utilise WorkManager avec `NetworkType.CONNECTED` : Wi-Fi et données mobiles sont acceptés. Elle vérifie périodiquement les Releases, reprend après le retour du réseau, contrôle le SHA-256 et active seulement le modèle vérifié.
+
+## Manifeste mobile attendu
+
+La dernière GitHub Release doit contenir `codemaster-mobile-manifest.json` et le GGUF nommé dans `model_asset`.
+
 ```json
 {
   "model_version": "2026.11.15.1",
   "model_asset": "codemaster-cyber-q4_k_m.gguf",
   "sha256": "HASH_SHA256_HEXADECIMAL",
   "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
-  "specialization": "cybersecurity"
+  "specialization": "cybersecurity_defensive_authorized_audit"
 }
 ```
 
-L'application télécharge l'asset via l'API GitHub authentifiée, vérifie SHA-256, puis active le fichier en mettant à jour atomiquement `files/models/active_model.json`. Elle conserve les anciens dossiers de modèles pour permettre un retour arrière manuel.
-
-## Limites actuelles
-Cette version synchronise et active un fichier GGUF vérifié. Elle n'embarque pas encore le runtime llama.cpp/NDK : le téléchargement du modèle ne signifie donc pas que l'inférence locale Android est déjà disponible. Android n'autorise pas une application ordinaire à s'installer silencieusement elle-même ; l'APK doit être installé une première fois par l'utilisateur. Les mises à jour du modèle, elles, sont automatiques.
+Android n'autorise pas une application ordinaire à s'installer silencieusement elle-même : l'APK doit être installé une première fois par l'utilisateur. Les modèles, eux, peuvent être téléchargés et activés automatiquement.
