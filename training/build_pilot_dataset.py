@@ -5,9 +5,11 @@ from pathlib import Path
 
 MAIN_REF = "refs/remotes/origin/main"
 VERIFIED_REF = "refs/remotes/origin/merge/verified-cybersecurity-clean"
-BASE_FILES = [
-    "training/data/merged_training_01.jsonl", "training/data/merged_training_02.jsonl",
-    "training/data/merged_training_03.jsonl", "training/data/merged_training_04.jsonl",
+MERGED_CORPUS_FILES = [
+    f"training/data/merged_training_{number:02d}.jsonl"
+    for number in range(1, 25)
+]
+BASE_FILES = MERGED_CORPUS_FILES + [
     "training/data/train.jsonl", "training/data/train_1000.jsonl",
     "training/data/cybersecurity.jsonl", "training/data/cybersecurity_cases.jsonl",
     "training/data/tooling/tooling_foundations_fr.jsonl",
