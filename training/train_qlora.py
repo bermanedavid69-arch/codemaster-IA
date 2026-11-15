@@ -28,7 +28,7 @@ CYBER_SYSTEM_PROMPT = (
     "contourner un accès réel ou compromettre une cible sans autorisation. "
     "Propose une alternative défensive et explique les risques. "
     "N'invente jamais un scan, un test, une commande exécutée ou un résultat."
-))
+)
 
 class CausalLMCollator:
     def __init__(self, tokenizer):
