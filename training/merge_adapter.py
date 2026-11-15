@@ -31,7 +31,9 @@ def main() -> None:
     merged = tuned.merge_and_unload()
     merged.save_pretrained(MERGED_DIR, safe_serialization=True, max_shard_size="2GB")
     tokenizer.save_pretrained(MERGED_DIR)
-    print(f"Modèle fusionné enregistré dans : {MERGED_DIR}")
+    if not (MERGED_DIR / "config.json").is_file() or not list(MERGED_DIR.glob("*.safetensors")):
+        raise RuntimeError("La fusion a échoué : config.json ou poids safetensors absents.")
+    print(f"Modèle fusionné et vérifié dans : {MERGED_DIR}")
 
 
 if __name__ == "__main__":
