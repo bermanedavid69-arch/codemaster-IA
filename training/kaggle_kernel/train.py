@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, os, runpy, sys, subprocess, shutil
+import json, os, runpy, sys, subprocess, shutil, hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 import torch
@@ -114,6 +114,19 @@ def main():
     if not (MERGED_DIR / "config.json").is_file() or not list(MERGED_DIR.glob("*.safetensors")):
         raise RuntimeError("Modèle fusionné incomplet : config.json ou poids safetensors manquants.")
 
+    metrics_path = ADAPTER_DIR / "training_metrics.json"
+    if not metrics_path.is_file():
+        raise RuntimeError("Métriques d'entraînement absentes : comparaison du modèle impossible.")
+    metric_history = json.loads(metrics_path.read_text(encoding="utf-8"))
+    eval_losses = [
+        float(item["eval_loss"]) for item in metric_history
+        if isinstance(item, dict) and isinstance(item.get("eval_loss"), (int, float))
+    ]
+    if not eval_losses:
+        raise RuntimeError("Aucune eval_loss mesurée : le candidat ne peut pas être comparé.")
+    eval_file = data_dir / "eval.jsonl"
+    eval_sha256 = hashlib.sha256(eval_file.read_bytes()).hexdigest()
+    base_model = os.getenv("CODEMASTER_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
     manifest = {
         "project": "CodeMaster AI",
         "completed_at": datetime.now(timezone.utc).isoformat(),
@@ -122,7 +135,13 @@ def main():
         "adapter_directory": str(ADAPTER_DIR),
         "merged_model_directory": str(MERGED_DIR),
         "training_limit_seconds": MAX_TRAINING_SECONDS,
-        "note": "Pilot model; evaluate before local deployment.",
+        "base_model": base_model,
+        "eval_loss": min(eval_losses),
+        "eval_dataset_sha256": eval_sha256,
+        "eval_loss_history": eval_losses,
+        "train_examples": sum(1 for line in (data_dir / "train.jsonl").open(encoding="utf-8") if line.strip()),
+        "eval_examples": sum(1 for line in eval_file.open(encoding="utf-8") if line.strip()),
+        "note": "Pilot candidate; promote only after same-split comparison.",
     }
     (OUTPUT_DIR / "codemaster-training-manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
