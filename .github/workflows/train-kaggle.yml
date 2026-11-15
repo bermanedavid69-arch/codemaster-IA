@@ -19,7 +19,7 @@ permissions:
 jobs:
   train:
     runs-on: ubuntu-latest
-    timeout-minutes: 230
+    timeout-minutes: 260
     env:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
@@ -115,7 +115,7 @@ jobs:
 
       - name: Submit GPU training to Kaggle
         run: |
-          KAGGLE_TIMEOUT_SECONDS="$((CODEMASTER_MAX_TRAINING_SECONDS + 900))"
+          KAGGLE_TIMEOUT_SECONDS="$((CODEMASTER_MAX_TRAINING_SECONDS + 2700))"
           kaggle kernels push -p training/kaggle_kernel \
             --accelerator NvidiaTeslaT4 \
             --timeout "$KAGGLE_TIMEOUT_SECONDS"
@@ -124,8 +124,12 @@ jobs:
         shell: bash
         run: |
           KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
-          LIMIT_MINUTES="$((CODEMASTER_MAX_TRAINING_SECONDS / 60 + 35))"
-          for ((minute=0; minute<LIMIT_MINUTES; minute++)); do
+          QUEUE_LIMIT_MINUTES=20
+          RUN_LIMIT_MINUTES="$((CODEMASTER_MAX_TRAINING_SECONDS / 60 + 45))"
+          QUEUE_MINUTES=0
+          RUN_MINUTES=0
+          RUNNING=0
+          while true; do
             STATUS="$(kaggle kernels status "$KERNEL_ID" 2>&1 || true)"
             echo "$STATUS"
             LOWER_STATUS="$(printf '%s' "$STATUS" | tr '[:upper:]' '[:lower:]')"
@@ -133,15 +137,27 @@ jobs:
               exit 0
             fi
             if [[ "$LOWER_STATUS" == *"error"* || "$LOWER_STATUS" == *"failed"* || "$LOWER_STATUS" == *"cancel"* ]]; then
-              echo "::error::Kaggle a signalé un échec de l'entraînement."
+              echo "::error::Kaggle a signalé un échec. Récupération des journaux :"
+              kaggle kernels logs "$KERNEL_ID" || true
+              exit 1
+            fi
+            if [[ "$LOWER_STATUS" == *"running"* ]]; then
+              RUNNING=1
+              RUN_MINUTES=$((RUN_MINUTES + 1))
+            elif [[ "$LOWER_STATUS" == *"queued"* && "$RUNNING" -eq 0 ]]; then
+              QUEUE_MINUTES=$((QUEUE_MINUTES + 1))
+            fi
+            if [[ "$RUNNING" -eq 0 && "$QUEUE_MINUTES" -ge "$QUEUE_LIMIT_MINUTES" ]]; then
+              echo "::error::GPU Kaggle toujours en file d'attente après 20 minutes. Arrêt du workflow pour éviter une attente de plusieurs heures. Relance plus tard, sans modifier le corpus."
+              exit 1
+            fi
+            if [[ "$RUNNING" -eq 1 && "$RUN_MINUTES" -ge "$RUN_LIMIT_MINUTES" ]]; then
+              echo "::error::Durée d'exécution Kaggle dépassée. Récupération des journaux :"
               kaggle kernels logs "$KERNEL_ID" || true
               exit 1
             fi
             sleep 60
           done
-          echo "::error::Délai d'attente dépassé. Consulte le statut du kernel Kaggle."
-          exit 1
-
       - name: Download model artifacts
         run: |
           mkdir -p "$RUNNER_TEMP/codemaster-artifacts"
