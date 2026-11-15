@@ -9,7 +9,7 @@ EXPECTED_DATASET_DIR = INPUT_ROOT / "codemaster-training-data"
 OUTPUT_DIR = Path("/kaggle/working")
 ADAPTER_DIR = OUTPUT_DIR / "codemaster-lora"
 MERGED_DIR = OUTPUT_DIR / "codemaster-merged"
-MAX_TRAINING_SECONDS = 10800
+MAX_TRAINING_SECONDS = 18000
 MAX_SEQUENCE_LENGTH = 1024
 
 
