@@ -28,7 +28,6 @@ on:
   push:
     branches:
       - main
-      - feature/android-cyber-sync
     paths:
       - ".github/workflows/train-kaggle.yml"
       - "training/**/*.py"
@@ -47,12 +46,12 @@ jobs:
   daily-gate:
     runs-on: ubuntu-latest
     outputs:
-      should_run: \${{ steps.guard.outputs.should_run }}
+      should_run: ${{ steps.guard.outputs.should_run }}
     steps:
       - name: Allow one successful training per UTC day
         id: guard
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then
@@ -60,7 +59,9 @@ jobs:
             exit 0
           fi
           TODAY="$(date -u +%F)"
-          COUNT="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/train-kaggle.yml/runs?branch=main&per_page=100" --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID and .status == \\"completed\\" and .conclusion == \\"success\\" and (.created_at | startswith(\\"$TODAY\\")))] | length")"
+          export TODAY
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/train-kaggle.yml/runs?branch=main&per_page=100" > "$RUNNER_TEMP/workflow-runs.json"
+          COUNT="$(python -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/workflow-runs.json")); today=os.environ["TODAY"]; current=int(os.environ["GITHUB_RUN_ID"]); print(sum(1 for r in d.get("workflow_runs",[]) if int(r.get("id",0)) != current and r.get("status") == "completed" and r.get("conclusion") == "success" and str(r.get("created_at","")).startswith(today)))')"
           if [ "$COUNT" -gt 0 ]; then
             echo "Une session a déjà réussi aujourd'hui (UTC)."
             echo "should_run=false" >> "$GITHUB_OUTPUT"
@@ -164,7 +165,7 @@ jobs:
           script_path = "training/kaggle_kernel/train.py"
           script = open(script_path, encoding="utf-8").read()
           seconds = int(os.environ["CODEMASTER_MAX_TRAINING_SECONDS"])
-          script = script.replace("MAX_TRAINING_SECONDS = 10800", f"MAX_TRAINING_SECONDS = {seconds}")
+          script = script.replace("MAX_TRAINING_SECONDS = 18000", f"MAX_TRAINING_SECONDS = {seconds}")
           max_length = int(os.environ["CODEMASTER_MAX_LENGTH"])
           script = script.replace("MAX_SEQUENCE_LENGTH = 1024", f"MAX_SEQUENCE_LENGTH = {max_length}")
           open(script_path, "w", encoding="utf-8").write(script)
