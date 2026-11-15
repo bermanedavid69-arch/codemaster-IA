@@ -80,7 +80,7 @@ def main() -> None:
         per_device_eval_batch_size=1, gradient_accumulation_steps=8,
         num_train_epochs=2, learning_rate=2e-4, warmup_ratio=0.03,
         logging_steps=5, save_strategy="steps", save_steps=25, save_total_limit=3,
-        evaluation_strategy="steps", eval_steps=25, load_best_model_at_end=True,
+        eval_strategy="steps", eval_steps=25, load_best_model_at_end=True,
         metric_for_best_model="eval_loss", greater_is_better=False,
         fp16=True, gradient_checkpointing=True, optim="paged_adamw_8bit",
         report_to="none", remove_unused_columns=False,
