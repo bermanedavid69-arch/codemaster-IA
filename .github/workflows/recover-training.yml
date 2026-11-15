@@ -43,9 +43,10 @@ jobs:
             let logs = "";
             for (const job of failed) {
               try {
-                const response = await github.rest.actions.downloadJobLogsForWorkflowRun({
-                  owner, repo, job_id: job.id
-                });
+                const response = await github.request(
+                  "GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs",
+                  { owner, repo, job_id: job.id }
+                );
                 const body = typeof response.data === "string"
                   ? response.data
                   : Buffer.from(response.data).toString("utf8");
