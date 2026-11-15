@@ -17,6 +17,18 @@ BASE_MODEL = os.getenv("CODEMASTER_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
 MAX_LENGTH = 1024
 MAX_RUNTIME_SECONDS = min(10800, max(60, int(os.getenv("CODEMASTER_MAX_TRAINING_SECONDS", "10800"))))
 
+class CausalLMCollator:
+    def __init__(self, tokenizer):
+        self.tokenizer = tokenizer
+
+    def __call__(self, features):
+        batch = self.tokenizer.pad(features, padding=True, return_tensors="pt")
+        labels = batch["input_ids"].clone()
+        labels[batch["attention_mask"] == 0] = -100
+        batch["labels"] = labels
+        return batch
+
+
 class TrainingTimeLimitCallback(TrainerCallback):
     def __init__(self, max_seconds: int):
         self.max_seconds = max_seconds
@@ -69,7 +81,7 @@ def main() -> None:
     train_dataset, eval_dataset = format_rows(rows), format_rows(eval_rows)
 
     def tokenize_batch(batch):
-        return tokenizer(batch["text"], truncation=True, max_length=MAX_LENGTH, padding="max_length")
+        return tokenizer(batch["text"], truncation=True, max_length=MAX_LENGTH, padding=False)
 
     train_tokenized = train_dataset.map(tokenize_batch, batched=True, remove_columns=train_dataset.column_names)
     eval_tokenized = eval_dataset.map(tokenize_batch, batched=True, remove_columns=eval_dataset.column_names)
@@ -79,15 +91,15 @@ def main() -> None:
         output_dir=str(OUTPUT_DIR), per_device_train_batch_size=1,
         per_device_eval_batch_size=1, gradient_accumulation_steps=8,
         num_train_epochs=2, learning_rate=2e-4, warmup_ratio=0.03,
-        logging_steps=5, save_strategy="steps", save_steps=25, save_total_limit=3,
-        eval_strategy="steps", eval_steps=25, load_best_model_at_end=True,
+        logging_steps=10, save_strategy="epoch", save_total_limit=2,
+        eval_strategy="epoch", load_best_model_at_end=True,
         metric_for_best_model="eval_loss", greater_is_better=False,
         fp16=True, gradient_checkpointing=True, optim="paged_adamw_8bit",
         report_to="none", remove_unused_columns=False,
     )
     trainer = Trainer(
         model=model, args=args, train_dataset=train_tokenized, eval_dataset=eval_tokenized,
-        data_collator=DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False),
+        data_collator=CausalLMCollator(tokenizer),
         callbacks=[TrainingTimeLimitCallback(MAX_RUNTIME_SECONDS)],
     )
     print(f"Durée maximale : {MAX_RUNTIME_SECONDS // 60} minutes")
