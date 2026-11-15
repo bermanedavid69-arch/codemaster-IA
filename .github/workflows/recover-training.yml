@@ -4,6 +4,7 @@ on:
   workflow_run:
     workflows:
       - CodeMaster private GPU training (Kaggle)
+      - CodeMaster training data validation
     types:
       - completed
     branches:
