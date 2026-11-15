@@ -131,6 +131,7 @@ def main():
     base_model = os.getenv("CODEMASTER_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
     manifest = {
         "project": "CodeMaster AI",
+        "specialization": "cybersecurity_defensive_authorized_audit",
         "completed_at": datetime.now(timezone.utc).isoformat(),
         "gpu": torch.cuda.get_device_name(0),
         "dataset_directory": str(dataset_dir),
