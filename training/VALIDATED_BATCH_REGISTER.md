@@ -65,3 +65,19 @@ Aucun lot ne doit être généré pour atteindre artificiellement le quota. Si 1
 6. Garder les exemples d'évaluation séparés du train.
 7. Conserver les sources originales ; proposer les nouveaux lots dans une branche et une pull request en brouillon.
 8. N'incrémenter le compteur qu'après tous les contrôles et une décision explicite de validation. Ne jamais fusionner automatiquement une pull request.
+
+
+## Journal des exécutions
+
+### 2026-11-15 — pré-contrôle du LOT-0001 (Mobile Money)
+
+- Décision : **aucun lot créé ou comptabilisé**.
+- Nouveaux candidats produits pendant cette exécution : **0**.
+- Nouveaux exemples validés : **0** ; nouveaux exemples rejetés : **0** (aucun nouveau lot n'a été artificiellement généré).
+- Source candidate auditée : branche `data/mobile-money-security-series-001-010`, fichier `mobile_money_security_series_001_010.jsonl` (PR #13, toujours ouverte en brouillon).
+- Contrôle reproductible du fichier : 100 lignes JSONL analysables ; 100 identifiants uniques ; 100 prompts exacts uniques ; seulement 10 réponses exactes distinctes ; 90 occurrences excédentaires de réponses répétées.
+- Conclusion : cette source de 100 exemples est mise en quarantaine pour diversité insuffisante. Les PR #11 et #12 Mobile Money sont également encore ouvertes en brouillon et ne constituent pas des lots acceptés.
+- Le compteur reste à **0/700 lots** et **0/700 000 exemples**. Prochain identifiant : **LOT-0001**.
+- Aucun entraînement ni fusion de PR effectué.
+
+Rapport détaillé : [LOT-0001_PRECHECK_2026-11-15.md](audits/LOT-0001_PRECHECK_2026-11-15.md).
