@@ -2,7 +2,7 @@ name: CodeMaster training data validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/android-cyber-sync]
     paths:
       - "training/**"
       - ".github/workflows/train-kaggle.yml"
