@@ -170,19 +170,27 @@ jobs:
           open(script_path, "w", encoding="utf-8").write(script)
           PY
 
-      - name: Submit GPU training to Kaggle
-        run: |
-          KAGGLE_TIMEOUT_SECONDS="$((CODEMASTER_MAX_TRAINING_SECONDS + 2700))"
-          kaggle kernels push -p training/kaggle_kernel \
-            --accelerator NvidiaTeslaT4 \
-            --timeout "$KAGGLE_TIMEOUT_SECONDS"
-
-      - name: Wait for Kaggle training
+      - name: Submit training or reuse queued Kaggle kernel
         shell: bash
         run: |
           KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
-          QUEUE_LIMIT_MINUTES=20
-          RUN_LIMIT_MINUTES="$((CODEMASTER_MAX_TRAINING_SECONDS / 60 + 45))"
+          STATUS="$(kaggle kernels status "$KERNEL_ID" 2>&1 || true)"
+          LOWER_STATUS="$(printf '%s' "$STATUS" | tr '[:upper:]' '[:lower:]')"
+          if [[ "$LOWER_STATUS" == *"running"* || "$LOWER_STATUS" == *"queued"* ]]; then
+            echo "Une session Kaggle existe déjà ($STATUS) : pas de double soumission."
+          else
+            KAGGLE_TIMEOUT_SECONDS="$((CODEMASTER_MAX_TRAINING_SECONDS + 2700))"
+            kaggle kernels push -p training/kaggle_kernel \
+              --accelerator NvidiaTeslaT4 \
+              --timeout "$KAGGLE_TIMEOUT_SECONDS"
+          fi
+
+      - name: Wait for GPU allocation and five-hour training
+        shell: bash
+        run: |
+          KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
+          QUEUE_LIMIT_MINUTES=40
+          RUN_LIMIT_MINUTES=335
           QUEUE_MINUTES=0
           RUN_MINUTES=0
           RUNNING=0
@@ -194,7 +202,7 @@ jobs:
               exit 0
             fi
             if [[ "$LOWER_STATUS" == *"error"* || "$LOWER_STATUS" == *"failed"* || "$LOWER_STATUS" == *"cancel"* ]]; then
-              echo "::error::Kaggle a signalé un échec. Récupération des journaux :"
+              echo "::error::Kaggle a signalé un échec. Journaux :"
               kaggle kernels logs "$KERNEL_ID" || true
               exit 1
             fi
@@ -205,11 +213,11 @@ jobs:
               QUEUE_MINUTES=$((QUEUE_MINUTES + 1))
             fi
             if [[ "$RUNNING" -eq 0 && "$QUEUE_MINUTES" -ge "$QUEUE_LIMIT_MINUTES" ]]; then
-              echo "::error::GPU Kaggle toujours en file d'attente après 20 minutes. Arrêt du workflow pour éviter une attente de plusieurs heures. Relance plus tard, sans modifier le corpus."
+              echo "::warning::Aucun GPU attribué après 40 minutes. La prochaine vérification horaire réutilisera la session en attente."
               exit 1
             fi
             if [[ "$RUNNING" -eq 1 && "$RUN_MINUTES" -ge "$RUN_LIMIT_MINUTES" ]]; then
-              echo "::error::Durée d'exécution Kaggle dépassée. Récupération des journaux :"
+              echo "::error::Délai maximal de surveillance dépassé. Journaux Kaggle :"
               kaggle kernels logs "$KERNEL_ID" || true
               exit 1
             fi
