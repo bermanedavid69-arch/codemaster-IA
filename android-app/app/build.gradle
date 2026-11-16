@@ -3,13 +3,13 @@ plugins { id "com.android.application" }
 android {
     namespace "com.codemaster.cybersync"
     compileSdk 35
+    ndkVersion "27.2.12479018"
     defaultConfig {
         applicationId "com.codemaster.cybersync"
         minSdk 26
         targetSdk 35
         versionCode 1
         versionName "1.0.0"
-        ndkVersion "27.2.12479018"
         externalNativeBuild {
             cmake {
                 cppFlags "-std=c++17 -O3"
