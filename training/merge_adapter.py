@@ -60,8 +60,12 @@ def main() -> None:
         raise RuntimeError(
             "La fusion doit être exécutée sur une machine GPU distante, pas sur le PC 4 Go."
         )
-    if not ADAPTER_DIR.exists():
+    if not ADAPTER_DIR.is_dir():
         raise FileNotFoundError(f"Adaptateur absent : {ADAPTER_DIR}")
+    if not (ADAPTER_DIR / "adapter_config.json").is_file():
+        raise FileNotFoundError(f"Configuration LoRA absente dans : {ADAPTER_DIR}")
+    if not list(ADAPTER_DIR.glob("adapter_model.*")):
+        raise FileNotFoundError(f"Poids LoRA absents : {ADAPTER_DIR}")
 
     tokenizer = AutoTokenizer.from_pretrained(ADAPTER_DIR)
     base = AutoModelForCausalLM.from_pretrained(
