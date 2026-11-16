@@ -143,6 +143,16 @@ def main() -> None:
     (OUTPUT_DIR / "pilot_dataset_manifest.json").write_text(
         (DATA_DIR / "manifest.json").read_text(encoding="utf-8"), encoding="utf-8"
     )
+    training_complete = trainer.state.global_step >= trainer.state.max_steps
+    (OUTPUT_DIR / "training_state.json").write_text(
+        json.dumps({
+            "global_step": trainer.state.global_step,
+            "max_steps": trainer.state.max_steps,
+            "epoch": trainer.state.epoch,
+            "num_train_epochs": args.num_train_epochs,
+            "training_complete": training_complete,
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     if not (OUTPUT_DIR / "adapter_config.json").is_file():
         raise RuntimeError("La configuration de l'adaptateur LoRA est absente après sauvegarde.")
     if not list(OUTPUT_DIR.glob("adapter_model.*")):
