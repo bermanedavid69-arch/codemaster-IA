@@ -47,13 +47,15 @@ def verify_training_payload(path: Path) -> None:
             raise RuntimeError(f"Payload Kaggle altéré ou périmé : empreinte incorrecte pour {name}.")
 
     merge_source = (path / "merge_adapter.py").read_text(encoding="utf-8")
-    guard = merge_source.find("_remove_unsupported_torchao()")
-    torch_import = merge_source.find("import torch\n")
-    peft_import = merge_source.find("from peft import PeftModel")
-    if guard < 0 or torch_import < 0 or peft_import < 0 or guard > torch_import or guard > peft_import:
+    lines = merge_source.splitlines()
+    guard_lines = [index for index, line in enumerate(lines) if line == "_remove_unsupported_torchao()"]
+    torch_import = next((index for index, line in enumerate(lines) if line == "import torch"), -1)
+    peft_import = next((index for index, line in enumerate(lines) if line == "from peft import PeftModel"), -1)
+    guard = guard_lines[-1] if guard_lines else -1
+    if guard < 0 or torch_import < 0 or peft_import < 0 or not (guard < torch_import and guard < peft_import):
         raise RuntimeError(
-            "Script de fusion Kaggle ancien ou non sécurisé : le contrôle TorchAO doit "
-            "être exécuté avant les imports de torch et PEFT. Republie le dataset depuis la branche corrigée."
+            "Script de fusion Kaggle ancien ou non sécurisé : l’appel du garde TorchAO doit "
+            "être une ligne autonome avant les imports de torch et PEFT. Republie le dataset corrigé."
         )
     print("Intégrité du payload Kaggle validée : scripts et garde TorchAO conformes.")
 
