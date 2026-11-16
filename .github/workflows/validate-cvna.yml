@@ -30,4 +30,5 @@ jobs:
           python -m training.cvna.profile || test "$?" -eq 3
           python -m training.cvna.benchmark --help
           python -m training.cvna.cpu_train --help
+          python -m training.cvna.dispatch --help
           python -m training.cvna.autotune --help
