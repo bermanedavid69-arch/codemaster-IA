@@ -59,7 +59,10 @@ def main() -> None:
 
     incumbent_manifest_path = args.registry / "best-model-manifest.json"
     incumbent = read_json(incumbent_manifest_path) if incumbent_manifest_path.is_file() else None
-    promote, reason = compare(candidate_manifest, incumbent)
+    if candidate_manifest.get("training_complete") is not True:
+        promote, reason = False, "training_incomplete_checkpoint_saved_for_resume"
+    else:
+        promote, reason = compare(candidate_manifest, incumbent)
 
     result = {
         "promoted": promote,
