@@ -109,6 +109,15 @@ def main():
     import gc
     gc.collect()
     torch.cuda.empty_cache()
+
+    # Kaggle images may ship an old torchao build. PEFT detects it during
+    # adapter loading and raises instead of falling back to standard LoRA.
+    # This project does not use torchao quantization, so remove the optional
+    # package before merging the trained adapter into the base model.
+    subprocess.run(
+        [sys.executable, "-m", "pip", "uninstall", "-y", "torchao"],
+        check=False,
+    )
     runpy.run_path(str(dataset_dir / "merge_adapter.py"), run_name="__main__")
 
     if not (ADAPTER_DIR / "adapter_config.json").is_file() or not list(ADAPTER_DIR.glob("adapter_model.*")):
