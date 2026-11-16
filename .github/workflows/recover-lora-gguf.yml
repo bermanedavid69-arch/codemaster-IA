@@ -1,0 +1,281 @@
+name: CodeMaster recover LoRA merge and GGUF
+run-name: Recover trained LoRA, merge and export GGUF
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/recover-lora-gguf.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: codemaster-lora-gguf-recovery
+  cancel-in-progress: false
+
+jobs:
+  recover-merge-gguf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+    steps:
+      - name: Checkout CodeMaster
+        uses: actions/checkout@v4
+
+      - name: Check Kaggle credentials
+        shell: bash
+        run: |
+          test -n "$KAGGLE_USERNAME" || { echo "::error::KAGGLE_USERNAME absent"; exit 1; }
+          test -n "$KAGGLE_API_TOKEN" || { echo "::error::KAGGLE_API_TOKEN absent"; exit 1; }
+
+      - name: Install Kaggle CLI
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install kaggle
+
+      - name: Configure Kaggle credentials
+        run: |
+          mkdir -p "$HOME/.kaggle"
+          printf "%s" "$KAGGLE_API_TOKEN" > "$HOME/.kaggle/access_token"
+          chmod 600 "$HOME/.kaggle/access_token"
+
+      - name: Retrieve adapter from the completed training kernel
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/codemaster-trained-output"
+          kaggle kernels output "$KAGGLE_USERNAME/codemaster-private-training" \
+            -p "$RUNNER_TEMP/codemaster-trained-output" --force
+          ADAPTER_CONFIG="$(find "$RUNNER_TEMP/codemaster-trained-output" -type f -name adapter_config.json -print -quit)"
+          test -n "$ADAPTER_CONFIG" || { echo "::error::L'adaptateur du dernier entraînement est introuvable dans la sortie Kaggle."; exit 1; }
+          ADAPTER_DIR="$(dirname "$ADAPTER_CONFIG")"
+          find "$ADAPTER_DIR" -maxdepth 1 -type f -name 'adapter_model.*' -print -quit | grep -q . || { echo "::error::Poids LoRA absents."; exit 1; }
+          echo "$ADAPTER_DIR" > "$RUNNER_TEMP/adapter-dir.txt"
+          echo "Adaptateur trouvé : $ADAPTER_DIR"
+          ls -lh "$ADAPTER_DIR"
+
+      - name: Publish adapter as a private recovery dataset
+        shell: bash
+        run: |
+          DATASET_DIR="$RUNNER_TEMP/codemaster-lora-recovery"
+          mkdir -p "$DATASET_DIR/adapter"
+          cp -a "$(cat "$RUNNER_TEMP/adapter-dir.txt")/." "$DATASET_DIR/adapter/"
+          python - "$DATASET_DIR/dataset-metadata.json" "$KAGGLE_USERNAME" <<'PY'
+          import json,sys
+          json.dump({
+            "title":"CodeMaster trained LoRA recovery",
+            "id":sys.argv[2]+"/codemaster-lora-recovery",
+            "licenses":[{"name":"other"}],
+            "description":"Private adapter recovered from the completed CodeMaster QLoRA training run. Do not redistribute."
+          },open(sys.argv[1],"w",encoding="utf-8"),indent=2)
+          PY
+          if kaggle datasets status "$KAGGLE_USERNAME/codemaster-lora-recovery" >/dev/null 2>&1; then
+            kaggle datasets version -p "$DATASET_DIR" -m "Recover trained LoRA $GITHUB_SHA" -q -t -r zip
+          else
+            kaggle datasets create -p "$DATASET_DIR" -q -t -r zip
+          fi
+
+      - name: Prepare dedicated Kaggle merge and GGUF kernel
+        shell: bash
+        run: |
+          KERNEL_DIR="$RUNNER_TEMP/codemaster-merge-gguf"
+          mkdir -p "$KERNEL_DIR"
+          cp training/constraints-kaggle.txt "$KERNEL_DIR/constraints-kaggle.txt"
+          cat > "$KERNEL_DIR/kernel-metadata.json" <<EOF
+          {
+            "id": "$KAGGLE_USERNAME/codemaster-merge-gguf",
+            "title": "CodeMaster LoRA merge and GGUF export",
+            "code_file": "merge_gguf.py",
+            "language": "python",
+            "kernel_type": "script",
+            "is_private": true,
+            "enable_gpu": true,
+            "enable_internet": true,
+            "machine_shape": "NvidiaTeslaT4",
+            "dataset_sources": ["$KAGGLE_USERNAME/codemaster-lora-recovery"],
+            "competition_sources": [],
+            "kernel_sources": [],
+            "model_sources": []
+          }
+          EOF
+          cat > "$KERNEL_DIR/merge_gguf.py" <<'PY'
+          import gc, hashlib, importlib.metadata, json, os, shutil, subprocess, sys
+          from pathlib import Path
+
+          def run(cmd, **kwargs):
+              print("+", " ".join(map(str, cmd)), flush=True)
+              subprocess.run(cmd, check=True, **kwargs)
+
+          roots = [p for p in Path("/kaggle/input").rglob("adapter_config.json")]
+          if len(roots) != 1:
+              raise RuntimeError(f"Il faut exactement un adaptateur LoRA, trouvé : {len(roots)}")
+          adapter_dir = roots[0].parent
+          if not list(adapter_dir.glob("adapter_model.*")):
+              raise RuntimeError("Poids LoRA manquants.")
+          out = Path("/kaggle/working")
+          merged_dir = out / "codemaster-merged"
+          mobile_dir = out / "codemaster-mobile"
+          shutil.rmtree(merged_dir, ignore_errors=True)
+          shutil.rmtree(mobile_dir, ignore_errors=True)
+          mobile_dir.mkdir(parents=True)
+
+          run([sys.executable, "-m", "pip", "uninstall", "-y", "torchao"])
+          constraints = Path(__file__).with_name("constraints-kaggle.txt")
+          if not constraints.is_file():
+              raise RuntimeError("Fichier de contraintes partagé absent du kernel de récupération.")
+          run([sys.executable, "-m", "pip", "install", "--retries", "5", "--timeout", "60",
+               "-c", str(constraints), "transformers", "peft", "accelerate",
+               "sentencepiece", "safetensors", "packaging"])
+          import torch
+          if not torch.cuda.is_available():
+              raise RuntimeError("GPU CUDA indisponible : fusion interrompue.")
+          try:
+              import importlib.util
+              if importlib.util.find_spec("torchao") is not None:
+                  raise RuntimeError("torchao est toujours installé ; fusion arrêtée.")
+          except ModuleNotFoundError:
+              pass
+          from peft import PeftModel
+          from transformers import AutoModelForCausalLM, AutoTokenizer
+          base_id = "Qwen/Qwen2.5-1.5B-Instruct"
+          adapter_config = json.loads((adapter_dir / "adapter_config.json").read_text(encoding="utf-8"))
+          adapter_base = adapter_config.get("base_model_name_or_path")
+          if not adapter_base or adapter_base.rstrip("/") != base_id:
+              raise RuntimeError(f"Modèle de base LoRA incompatible : {adapter_base!r}; attendu {base_id!r}.")
+          if not list(adapter_dir.glob("adapter_model.*")):
+              raise RuntimeError("Aucun poids adapter_model.* trouvé dans le dossier LoRA.")
+          tokenizer = AutoTokenizer.from_pretrained(adapter_dir)
+          if tokenizer.eos_token_id is None:
+              raise RuntimeError("Tokenizer de l’adaptateur invalide : eos_token_id absent.")
+          base = AutoModelForCausalLM.from_pretrained(base_id, torch_dtype=torch.float16, device_map="auto")
+          tuned = PeftModel.from_pretrained(base, adapter_dir, is_trainable=False)
+          merged = tuned.merge_and_unload(safe_merge=True)
+          merged.save_pretrained(merged_dir, safe_serialization=True, max_shard_size="2GB")
+          tokenizer.save_pretrained(merged_dir)
+          del tuned, base, merged
+          gc.collect()
+          torch.cuda.empty_cache()
+          check_tok = AutoTokenizer.from_pretrained(merged_dir)
+          check_model = AutoModelForCausalLM.from_pretrained(merged_dir, torch_dtype=torch.float16, device_map="auto")
+          check_model.eval()
+          sample = check_tok("CodeMaster fusion verification", return_tensors="pt")
+          sample = {k:v.to(next(check_model.parameters()).device) for k,v in sample.items()}
+          with torch.inference_mode():
+              logits = check_model(**sample).logits
+          if not torch.isfinite(logits).all().item():
+              raise RuntimeError("Le modèle fusionné produit des logits non finis.")
+          generated = check_model.generate(**sample, max_new_tokens=12, do_sample=False)
+          generated_text = check_tok.decode(generated[0][sample["input_ids"].shape[1]:], skip_special_tokens=True)
+          print("TEXTE_GENERE_APRES_RECHARGEMENT", repr(generated_text), flush=True)
+          if not generated_text.strip():
+              raise RuntimeError("Le modèle fusionné rechargé n’a généré aucun texte.")
+          del check_model, logits, generated
+          gc.collect()
+          torch.cuda.empty_cache()
+          print("FUSION_VALIDATED", flush=True)
+
+          llama_dir = out / "llama.cpp"
+          run(["git","clone","--depth","1","https://github.com/ggml-org/llama.cpp.git",str(llama_dir)])
+          run([sys.executable,"-m","pip","install","--upgrade","numpy<2","gguf","sentencepiece","transformers==4.57.6"])
+          f16 = mobile_dir / "codemaster-cyber-f16.gguf"
+          q4 = mobile_dir / "codemaster-cyber-q4_k_m.gguf"
+          run([sys.executable,str(llama_dir/"convert_hf_to_gguf.py"),str(merged_dir),
+               "--outfile",str(f16),"--outtype","f16"])
+          run(["cmake","-S",str(llama_dir),"-B",str(llama_dir/"build"),
+               "-DGGML_NATIVE=OFF","-DCMAKE_BUILD_TYPE=Release"])
+          run(["cmake","--build",str(llama_dir/"build"),"--target","llama-quantize","-j2"])
+          quant = llama_dir/"build"/"bin"/"llama-quantize"
+          if not quant.is_file():
+              quant = llama_dir/"build"/"bin"/"Release"/"llama-quantize"
+          run([str(quant),str(f16),str(q4),"Q4_K_M"])
+          f16.unlink(missing_ok=True)
+          size = q4.stat().st_size
+          if size < 100_000_000 or size >= 2_000_000_000:
+              raise RuntimeError(f"Taille GGUF anormale : {size} octets.")
+          digest = hashlib.sha256(q4.read_bytes()).hexdigest()
+          manifest = {
+            "model_version":"cyber-recovered-"+os.getenv("KAGGLE_KERNEL_RUN_TYPE","run"),
+            "model_asset":q4.name,
+            "sha256":digest,
+            "bytes":size,
+            "base_model":base_id,
+            "adapter_source":str(adapter_dir),
+            "quantization":"Q4_K_M",
+            "merge_forward_pass":"passed"
+          }
+          (mobile_dir/"codemaster-mobile-manifest.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
+          print("GGUF_VALIDATED",json.dumps(manifest),flush=True)
+          PY
+          kaggle kernels push -p "$KERNEL_DIR" --accelerator NvidiaTeslaT4 --timeout 18000
+
+      - name: Wait for merge and GGUF conversion
+        shell: bash
+        run: |
+          KERNEL_ID="$KAGGLE_USERNAME/codemaster-merge-gguf"
+          QUEUE=0
+          RUN=0
+          STARTED=0
+          for ((i=0;i<300;i++)); do
+            STATUS="$(kaggle kernels status "$KERNEL_ID" 2>&1 || true)"
+            echo "$STATUS"
+            LOWER="$(printf '%s' "$STATUS" | tr '[:upper:]' '[:lower:]')"
+            if [[ "$LOWER" == *"complete"* ]]; then exit 0; fi
+            if [[ "$LOWER" == *"error"* || "$LOWER" == *"failed"* || "$LOWER" == *"cancel"* ]]; then
+              kaggle kernels logs "$KERNEL_ID" || true
+              exit 1
+            fi
+            if [[ "$LOWER" == *"running"* ]]; then STARTED=1; RUN=$((RUN+1)); fi
+            if [[ "$LOWER" == *"queued"* && "$STARTED" -eq 0 ]]; then QUEUE=$((QUEUE+1)); fi
+            if [[ "$QUEUE" -ge 30 ]]; then echo "::error::Aucun GPU attribué après 30 minutes."; exit 1; fi
+            if [[ "$STARTED" -eq 1 && "$RUN" -ge 260 ]]; then echo "::error::Temps maximal de conversion dépassé."; exit 1; fi
+            sleep 60
+          done
+          echo "::error::Délai d'attente dépassé."
+          exit 1
+
+      - name: Download and verify GGUF
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/codemaster-gguf"
+          kaggle kernels output "$KAGGLE_USERNAME/codemaster-merge-gguf" -p "$RUNNER_TEMP/codemaster-gguf" --force
+          GGUF="$(find "$RUNNER_TEMP/codemaster-gguf" -type f -name 'codemaster-cyber-q4_k_m.gguf' -print -quit)"
+          MANIFEST="$(find "$RUNNER_TEMP/codemaster-gguf" -type f -name 'codemaster-mobile-manifest.json' -print -quit)"
+          test -n "$GGUF" && test -n "$MANIFEST"
+          python - "$GGUF" "$MANIFEST" <<'PY'
+          import hashlib,json,os,sys
+          p,m=sys.argv[1:]
+          x=json.load(open(m,encoding="utf-8"))
+          assert x["model_asset"]==os.path.basename(p)
+          assert x["bytes"]==os.path.getsize(p)
+          assert x["sha256"]==hashlib.sha256(open(p,"rb").read()).hexdigest()
+          assert x["quantization"]=="Q4_K_M"
+          print("GGUF vérifié :",x)
+          PY
+          mkdir -p "$RUNNER_TEMP/codemaster-release"
+          cp "$GGUF" "$MANIFEST" "$RUNNER_TEMP/codemaster-release/"
+
+      - name: Upload verified GGUF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: codemaster-trained-gguf-q4-k-m
+          path: ${{ runner.temp }}/codemaster-release/*
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish private GGUF release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: codemaster-gguf-recovered-${{ github.run_number }}
+          name: CodeMaster trained GGUF recovered ${{ github.run_number }}
+          body: |
+            GGUF Q4_K_M produit à partir de l'adaptateur LoRA récupéré du dernier entraînement CodeMaster.
+            Le SHA-256 et la taille ont été vérifiés après téléchargement.
+          files: |
+            ${{ runner.temp }}/codemaster-release/codemaster-cyber-q4_k_m.gguf
+            ${{ runner.temp }}/codemaster-release/codemaster-mobile-manifest.json
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
