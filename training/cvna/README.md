@@ -5,7 +5,8 @@ CVNA is a CPU-first fallback for real model training when CUDA is unavailable. I
 ## Engines
 
 - Resource profiler: physical/logical cores, available RAM, AVX2 and BF16 capability.
-- CPU tensor benchmark: measures actual local FP32 matrix multiplication.
+- Virtual Tensor Core: GPU-core-like execution interface backed by CPU PyTorch/oneDNN matrix kernels; automatically benchmarks safe thread-count candidates and selects the fastest measured configuration.
+- CPU tensor benchmark: measures actual local FP32 matrix multiplication and reports the selected virtual-core profile.
 - CPU LoRA trainer: Transformers + PEFT, FP32 master weights, optional BF16 autocast only when the CPU advertises BF16, gradient checkpointing, small micro-batches and standard AdamW.
 - Checkpoint resume: resumes only from a checkpoint containing both trainer_state.json and optimizer.pt.
 - Safety gate: refuses Qwen2.5-1.5B CPU training below 24 GiB available RAM or four physical cores by default.
@@ -15,6 +16,7 @@ CVNA is a CPU-first fallback for real model training when CUDA is unavailable. I
 From the repository root:
 
     python -m training.cvna.profile
+    python -m training.cvna.core
     python -m training.cvna.benchmark --size 1024 --iterations 10
     python -m training.cvna.cpu_train --data-dir training/data/pilot --output-dir training/outputs/cvna-cpu --max-length 512 --epochs 1 --max-seconds 3600
 
@@ -29,6 +31,9 @@ Do not install bitsandbytes or torchao for this CPU path.
 - Use optimized PyTorch CPU kernels and oneDNN/MKL where the installed PyTorch build supports them.
 - Configure OpenMP/MKL before importing PyTorch, disable dynamic thread resizing, use core binding where supported, and leave one physical core for system work.
 - Enable PyTorch MKL-DNN/oneDNN backend when present; record measured throughput rather than assuming an optimization helped.
+- Run a small warm-up autotune across a few thread counts, select the best measured result, and expose it through a VirtualTensorCore matmul API.
+- Use CPU vector instruction sets (AVX2/AVX-512/AMX/NEON) when the PyTorch build and hardware expose them; never assume unsupported instructions.
+- Use CPU BF16 autocast only when the host advertises AVX512_BF16 or AMX_BF16.
 - Use BF16 only when the CPU reports AVX512_BF16 or AMX_BF16.
 - Use gradient checkpointing to trade extra compute for lower activation memory.
 - Use LoRA rank 8 and sequence length 512 as the conservative fallback profile.
