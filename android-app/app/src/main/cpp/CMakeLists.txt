@@ -22,7 +22,6 @@ include(FetchContent)
 FetchContent_Declare(
     llama_cpp
     URL https://github.com/ggml-org/llama.cpp/archive/ef6bc6f367082338006c8379bc7bcab3e1584766.tar.gz
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
 FetchContent_MakeAvailable(llama_cpp)
 
