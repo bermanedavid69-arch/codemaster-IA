@@ -10,6 +10,8 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
 import android.widget.TextView;
 import androidx.work.Constraints;
 import androidx.work.ExistingPeriodicWorkPolicy;
@@ -27,7 +29,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
-    private EditText clientId, code, serverUrl, apiKey, messageInput;
+    private EditText clientId, code, serverUrl, localUrl, apiKey, messageInput;
+    private Spinner modeSpinner;
     private TextView status, transcript;
     private ScrollView chatScroll;
     private TokenVault vault;
@@ -68,7 +71,7 @@ public final class MainActivity extends Activity {
     }
 
     private Button button(String label) {
-        Button b = new Button(this); b.setText(label); return b;
+        Button b = new Button(this); b.setText(label); b.setMinHeight(dp(48)); b.setAllCaps(false); return b;
     }
 
     private void buildUi() {
@@ -87,6 +90,18 @@ public final class MainActivity extends Activity {
         serverUrl.setHint("URL HTTPS du moteur (ex. https://mon-serveur.example)");
         serverUrl.setText(getPreferences(0).getString("server_url", ""));
         connection.addView(serverUrl);
+        localUrl = new EditText(this);
+        localUrl.setSingleLine(true);
+        localUrl.setHint("Moteur local llama.cpp (http://localhost:8080)");
+        localUrl.setText(getPreferences(0).getString("local_url", "http://localhost:8080"));
+        connection.addView(localUrl);
+        modeSpinner = new Spinner(this);
+        String[] modes = {"Hybride : distant puis local", "Moteur distant CodeMaster", "Moteur local llama.cpp"};
+        ArrayAdapter<String> modeAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, modes);
+        modeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        modeSpinner.setAdapter(modeAdapter);
+        modeSpinner.setSelection(getPreferences(0).getInt("engine_mode", 0));
+        connection.addView(modeSpinner);
         apiKey = new EditText(this);
         apiKey.setSingleLine(true);
         apiKey.setHint("Clé API du moteur (si configurée)");
@@ -99,8 +114,17 @@ public final class MainActivity extends Activity {
                 status.setText("Sécurité : indique une adresse HTTPS valide.");
                 return;
             }
-            getPreferences(0).edit().putString("server_url", endpoint.replaceAll("/+$", "")).apply();
-            status.setText("Adresse du moteur enregistrée.");
+            String local = localUrl.getText().toString().trim().replaceAll("/+$", "");
+            if (!(local.startsWith("http://localhost:") || local.startsWith("https://"))) {
+                status.setText("Le moteur local doit utiliser localhost en HTTP ou une URL HTTPS.");
+                return;
+            }
+            getPreferences(0).edit()
+                    .putString("server_url", endpoint.replaceAll("/+$", ""))
+                    .putString("local_url", local)
+                    .putInt("engine_mode", modeSpinner.getSelectedItemPosition())
+                    .apply();
+            status.setText("Configuration hybride enregistrée.");
         });
         connection.addView(saveServer);
         root.addView(connection);
@@ -192,55 +216,120 @@ public final class MainActivity extends Activity {
 
     private void sendMessage() {
         String message = messageInput.getText().toString().trim();
-        String endpoint = serverUrl.getText().toString().trim().replaceAll("/+$", "");
         if (message.isEmpty()) return;
-        if (!endpoint.startsWith("https://")) {
-            status.setText("Configure d'abord une URL HTTPS vers le moteur CodeMaster.");
+        String remote = serverUrl.getText().toString().trim().replaceAll("/+$", "");
+        String local = localUrl.getText().toString().trim().replaceAll("/+$", "");
+        int mode = modeSpinner.getSelectedItemPosition();
+        if (mode != 2 && !remote.startsWith("https://")) {
+            status.setText("Configure une URL HTTPS pour le moteur distant.");
+            return;
+        }
+        if (mode != 1 && !(local.startsWith("http://localhost:") || local.startsWith("https://"))) {
+            status.setText("Configure le moteur local sur localhost:8080.");
             return;
         }
         String key = apiKey.getText().toString().trim();
         messageInput.setText("");
         appendMessage("user", message);
-        status.setText("CodeMaster réfléchit…");
+        status.setText("CodeMaster prépare une réponse…");
         new Thread(() -> {
-            HttpURLConnection connection = null;
             try {
-                JSONObject payload = new JSONObject();
-                payload.put("message", message);
-                payload.put("conversation_id", conversationId);
-                connection = (HttpURLConnection)new URL(endpoint + "/chat").openConnection();
-                connection.setRequestMethod("POST");
-                connection.setDoOutput(true);
-                connection.setConnectTimeout(20000);
-                connection.setReadTimeout(180000);
-                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                connection.setRequestProperty("Accept", "application/json");
-                if (!key.isEmpty()) connection.setRequestProperty("Authorization", "Bearer " + key);
-                try (java.io.OutputStream out = connection.getOutputStream()) {
-                    out.write(payload.toString().getBytes(StandardCharsets.UTF_8));
+                String reply;
+                String responseMode;
+                if (mode == 1) {
+                    JSONObject result = callRemote(remote, key, message);
+                    reply = result.optString("reply", "Le moteur distant n'a pas renvoyé de réponse.");
+                    responseMode = "distant";
+                    conversationId = result.optString("conversation_id", conversationId);
+                } else if (mode == 2) {
+                    reply = callLocal(local, message);
+                    responseMode = "local";
+                } else {
+                    try {
+                        JSONObject result = callRemote(remote, key, message);
+                        reply = result.optString("reply", "Le moteur distant n'a pas renvoyé de réponse.");
+                        responseMode = "distant";
+                        conversationId = result.optString("conversation_id", conversationId);
+                    } catch (Exception remoteError) {
+                        reply = callLocal(local, message);
+                        responseMode = "local (secours après erreur distante)";
+                    }
                 }
-                int responseCode = connection.getResponseCode();
-                java.io.InputStream stream = responseCode >= 200 && responseCode < 300 ? connection.getInputStream() : connection.getErrorStream();
-                String body;
-                try (java.io.InputStream in = stream; java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream()) {
-                    byte[] buffer = new byte[8192]; int count;
-                    while ((count = in.read(buffer)) != -1) bytes.write(buffer, 0, count);
-                    body = bytes.toString("UTF-8");
-                }
-                if (responseCode < 200 || responseCode >= 300) throw new Exception("HTTP " + responseCode + " : " + body);
-                JSONObject result = new JSONObject(body);
-                conversationId = result.optString("conversation_id", conversationId);
                 getPreferences(0).edit().putString("conversation_id", conversationId).apply();
-                String reply = result.optString("reply", "Le moteur n'a pas renvoyé de réponse.");
-                String mode = result.optString("mode", "unknown");
+                final String finalReply = reply;
+                final String finalMode = responseMode;
                 runOnUiThread(() -> {
-                    appendMessage("assistant", reply);
-                    status.setText("Réponse reçue · mode " + mode);
+                    appendMessage("assistant", finalReply);
+                    status.setText("Réponse reçue · moteur " + finalMode);
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> status.setText("Connexion au moteur impossible : " + e.getMessage()));
-            } finally { if (connection != null) connection.disconnect(); }
+                runOnUiThread(() -> status.setText("Aucun moteur disponible : " + e.getMessage()));
+            }
         }).start();
+    }
+
+    private JSONObject callRemote(String endpoint, String key, String message) throws Exception {
+        JSONObject payload = new JSONObject();
+        payload.put("message", message);
+        payload.put("conversation_id", conversationId);
+        return postJson(endpoint + "/chat", payload, key);
+    }
+
+    private String callLocal(String endpoint, String message) throws Exception {
+        JSONArray messages = new JSONArray();
+        try {
+            JSONArray history = new JSONArray(getPreferences(0).getString(HISTORY, "[]"));
+            int first = Math.max(0, history.length() - 24);
+            for (int i = first; i < history.length(); i++) {
+                JSONObject item = history.getJSONObject(i);
+                JSONObject entry = new JSONObject();
+                entry.put("role", item.optString("role", "user"));
+                entry.put("content", item.optString("content", ""));
+                messages.put(entry);
+            }
+        } catch (Exception ignored) {
+            JSONObject entry = new JSONObject();
+            entry.put("role", "user");
+            entry.put("content", message);
+            messages.put(entry);
+        }
+        JSONObject payload = new JSONObject();
+        payload.put("model", "codemaster");
+        payload.put("messages", messages);
+        payload.put("stream", false);
+        JSONObject result = postJson(endpoint + "/v1/chat/completions", payload, "");
+        JSONArray choices = result.optJSONArray("choices");
+        if (choices == null || choices.length() == 0) throw new Exception("Le moteur local n'a renvoyé aucun choix.");
+        return choices.getJSONObject(0).getJSONObject("message").optString("content", "Réponse locale vide.");
+    }
+
+    private JSONObject postJson(String endpoint, JSONObject payload, String key) throws Exception {
+        HttpURLConnection c = (HttpURLConnection)new URL(endpoint).openConnection();
+        try {
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(180000);
+            c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            c.setRequestProperty("Accept", "application/json");
+            if (key != null && !key.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + key);
+            try (java.io.OutputStream out = c.getOutputStream()) {
+                out.write(payload.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            int responseCode = c.getResponseCode();
+            java.io.InputStream stream = responseCode >= 200 && responseCode < 300 ? c.getInputStream() : c.getErrorStream();
+            String body;
+            try (java.io.InputStream in = stream; java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = in.read(buffer)) != -1) bytes.write(buffer, 0, count);
+                body = bytes.toString("UTF-8");
+            }
+            if (responseCode < 200 || responseCode >= 300) throw new Exception("HTTP " + responseCode + " : " + body);
+            return new JSONObject(body);
+        } finally {
+            c.disconnect();
+        }
     }
 
     private void scheduleAutomaticSync() {
