@@ -86,8 +86,8 @@ def repo_guard():
     if "test_incomplete_training_is_never_promoted" not in promotion_tests:
         raise RuntimeError("Test de non-promotion des checkpoints incomplets absent.")
     merge = (ROOT / "training/merge_adapter.py").read_text(encoding="utf-8")
-    guard_position = merge.find("_remove_unsupported_torchao()\\n\\nimport gc")
-    torch_position = merge.find("import torch\\n")
+    guard_position = merge.find("_remove_unsupported_torchao()" + chr(10) * 2 + "import gc")
+    torch_position = merge.find("import torch" + chr(10))
     peft_position = merge.find("from peft import PeftModel")
     if min(guard_position, torch_position, peft_position) < 0 or not (guard_position < torch_position < peft_position):
         raise RuntimeError("Le garde TorchAO doit précéder les imports torch et PEFT dans merge_adapter.py.")
