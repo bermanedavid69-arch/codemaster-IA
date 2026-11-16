@@ -1,6 +1,47 @@
 from __future__ import annotations
 
+from importlib import invalidate_caches
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+import subprocess
+import sys
+
+
+def _remove_unsupported_torchao() -> None:
+    """Remove the incompatible optional torchao build before PEFT is imported."""
+    try:
+        installed = version("torchao")
+    except PackageNotFoundError:
+        return
+
+    from packaging.version import Version
+    if Version(installed) > Version("0.16.0"):
+        return
+
+    result = subprocess.run(
+        [sys.executable, "-m", "pip", "uninstall", "-y", "torchao"],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        check=False,
+    )
+    invalidate_caches()
+    try:
+        remaining = version("torchao")
+    except PackageNotFoundError:
+        return
+    raise RuntimeError(
+        "PEFT ne peut pas utiliser torchao "
+        + remaining
+        + " (version requise > 0.16.0) et sa désinstallation a échoué. "
+        + result.stdout[-3000:]
+    )
+
+
+# This must run before importing torch or PEFT so PEFT cannot register its
+# incompatible optional TorchAO LoRA dispatcher during module initialization.
+_remove_unsupported_torchao()
+
 import gc
 import os
 
