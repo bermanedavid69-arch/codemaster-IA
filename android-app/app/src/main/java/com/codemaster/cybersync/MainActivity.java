@@ -8,6 +8,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -33,6 +34,7 @@ public final class MainActivity extends Activity {
     private EditText clientId, code, serverUrl, localUrl, apiKey, messageInput;
     private Spinner modeSpinner, trainingQuality, trainingDomain;
     private EditText trainingCorrection;
+    private CheckBox trainingPrivacyReview;
     private ConversationTrainer conversationTrainer;
     private TextView status, transcript;
     private ScrollView chatScroll;
@@ -174,6 +176,9 @@ public final class MainActivity extends Activity {
         trainingCorrection.setMinLines(2);
         trainingCorrection.setMaxLines(5);
         root.addView(trainingCorrection);
+        trainingPrivacyReview = new CheckBox(this);
+        trainingPrivacyReview.setText("Je confirme que l'exemple est fictif/anonymisé et ne contient aucun numéro, compte, PIN, OTP, jeton ou donnée client réelle.");
+        root.addView(trainingPrivacyReview);
         Button saveExample = button("Enregistrer cet échange comme exemple");
         saveExample.setOnClickListener(v -> saveTrainingExample());
         root.addView(saveExample);
@@ -263,8 +268,9 @@ public final class MainActivity extends Activity {
             boolean confirmedGood = trainingQuality.getSelectedItemPosition() == 0;
             String correction = trainingCorrection.getText().toString();
             int count = conversationTrainer.save(lastUser, lastAssistant, correction,
-                    String.valueOf(trainingDomain.getSelectedItem()), confirmedGood);
+                    String.valueOf(trainingDomain.getSelectedItem()), confirmedGood, trainingPrivacyReview.isChecked());
             trainingCorrection.setText("");
+            trainingPrivacyReview.setChecked(false);
             status.setText("Exemple enregistré en privé sur le téléphone. Total : " + count
                     + ". Il reste candidat et ne modifie pas les poids du modèle.");
         } catch (Exception e) {
