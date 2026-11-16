@@ -17,6 +17,16 @@ class MergeAdapterGuardTests(unittest.TestCase):
         self.assertIn("check_model(**prompt)", source)
         self.assertIn("torch.isfinite(output.logits).all().item()", source)
 
+    def test_kaggle_runs_merge_in_a_fresh_process(self):
+        kernel = (Path(__file__).resolve().parent / "kaggle_kernel" / "train.py").read_text(encoding="utf-8")
+        self.assertIn('subprocess.run([sys.executable, str(dataset_dir / "merge_adapter.py")], check=True)', kernel)
+        self.assertIn('shutil.rmtree(MERGED_DIR)', kernel)
+
+    def test_merge_rejects_missing_adapter_weights_before_loading(self):
+        source = (Path(__file__).resolve().parent / "merge_adapter.py").read_text(encoding="utf-8")
+        self.assertIn('adapter_config.json', source)
+        self.assertIn('adapter_model.*', source)
+
     def test_kaggle_payload_is_hashed_and_checked_before_training(self):
         root = Path(__file__).resolve().parent
         payload_builder = (root / "prepare_kaggle_payload.py").read_text(encoding="utf-8")
