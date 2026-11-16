@@ -42,6 +42,7 @@ def repo_guard():
         "training/kaggle_kernel/preflight.py",
         "training/promote_best_model.py",
         "training/test_promote_best_model.py",
+        "training/test_merge_adapter_guard.py",
     ]
     missing = [p for p in required if not (ROOT / p).is_file()]
     if missing:
@@ -85,6 +86,11 @@ def repo_guard():
     if "test_incomplete_training_is_never_promoted" not in promotion_tests:
         raise RuntimeError("Test de non-promotion des checkpoints incomplets absent.")
     merge = (ROOT / "training/merge_adapter.py").read_text(encoding="utf-8")
+    guard_position = merge.find("_remove_unsupported_torchao()\\n\\nimport gc")
+    torch_position = merge.find("import torch\\n")
+    peft_position = merge.find("from peft import PeftModel")
+    if min(guard_position, torch_position, peft_position) < 0 or not (guard_position < torch_position < peft_position):
+        raise RuntimeError("Le garde TorchAO doit précéder les imports torch et PEFT dans merge_adapter.py.")
     for token in ("merge_and_unload(safe_merge=True)", "torch.isfinite", "check_model = AutoModelForCausalLM.from_pretrained(", "check_model(**prompt)"):
         if token not in merge:
             raise RuntimeError(f"Vérification de fusion absente : {token}")
