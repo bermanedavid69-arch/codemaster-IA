@@ -133,6 +133,8 @@ def main() -> None:
     print(f"Durée maximale : {MAX_RUNTIME_SECONDS // 60} minutes")
     trainer.train(resume_from_checkpoint=str(resume_checkpoint) if resume_checkpoint else None)
     final_eval_metrics = trainer.evaluate()
+    if not isinstance(final_eval_metrics.get("eval_loss"), (int, float)):
+        raise RuntimeError("L'évaluation finale n'a pas produit de eval_loss numérique.")
     trainer._save_checkpoint(trainer.model, trial=None)
     trainer.save_state()
     model.save_pretrained(OUTPUT_DIR)
