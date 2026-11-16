@@ -82,7 +82,7 @@ def repo_guard():
     if "test_incomplete_training_is_never_promoted" not in promotion_tests:
         raise RuntimeError("Test de non-promotion des checkpoints incomplets absent.")
     merge = (ROOT / "training/merge_adapter.py").read_text(encoding="utf-8")
-    for token in ("merge_and_unload(safe_merge=True)", "torch.isfinite", "check_model = AutoModelForCausalLM.from_pretrained(", "check_model(**prompt)")
+    for token in ("merge_and_unload(safe_merge=True)", "torch.isfinite", "check_model = AutoModelForCausalLM.from_pretrained(", "check_model(**prompt)"):
         if token not in merge:
             raise RuntimeError(f"Vérification de fusion absente : {token}")
     print(json.dumps({"guard":"repo","status":"passed","checked_files":len(required),
