@@ -1,0 +1,32 @@
+name: Validate CodeMaster CVNA CPU engine
+
+on:
+  push:
+    branches: [feature/cvna-cpu-engine]
+    paths:
+      - "training/cvna/**"
+      - "training/test_cvna_profile.py"
+      - ".github/workflows/validate-cvna.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-cvna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile CVNA modules
+        run: python -m compileall -q training/cvna training/test_cvna_profile.py
+      - name: Run resource-profile tests
+        working-directory: training
+        run: python -m unittest test_cvna_profile -v
+      - name: Verify CLI entrypoints
+        run: |
+          python -m training.cvna.profile || test "$?" -eq 3
+          python -m training.cvna.benchmark --help
+          python -m training.cvna.cpu_train --help
