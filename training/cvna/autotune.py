@@ -37,7 +37,6 @@ def tune_cpu_threads(torch, profile: dict, max_threads: int | None = None) -> di
 
 def main() -> None:
     import argparse
-    import torch
     from .profile import inspect_resources
     from .accelerator import configure_native_runtime
 
@@ -47,6 +46,9 @@ def main() -> None:
     args = parser.parse_args()
     profile = inspect_resources()
     configure_native_runtime(profile)
+    import torch
+    if hasattr(torch.backends, "mkldnn"):
+        torch.backends.mkldnn.enabled = True
     result = tune_cpu_threads(torch, profile, args.max_threads)
     with open(args.output, "w", encoding="utf-8") as stream:
         json.dump(result, stream, indent=2)
