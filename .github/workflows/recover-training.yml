@@ -83,7 +83,7 @@ jobs:
             }
 
             const title = run.display_title || "";
-            const contextMatch = title.match(/max_length=(\\d+)/i);
+            const contextMatch = title.match(/max_length=(\d+)/i);
             const currentMaxLength = contextMatch ? Number(contextMatch[1]) : 1024;
 
             const outOfMemory =
