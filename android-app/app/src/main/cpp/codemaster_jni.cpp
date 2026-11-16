@@ -125,18 +125,37 @@ Java_com_codemaster_cybersync_LocalLlamaEngine_nativeComplete(
     }
     tokens.resize(static_cast<size_t>(token_count));
 
+    llama_batch_ext * batch = llama_batch_ext_init(context);
+    if (!batch) {
+        throw_java(env, "Impossible d'allouer le lot de tokens du moteur local.");
+        return nullptr;
+    }
+
     for (int32_t offset = 0; offset < token_count; offset += 256) {
         const int32_t count = std::min<int32_t>(256, token_count - offset);
-        llama_batch batch = llama_batch_get_one(tokens.data() + offset, count);
-        if (llama_decode(context, batch) != 0) {
-            throw_java(env, "Échec du pré-remplissage du contexte. Essaie de réduire l'historique.");
+        for (int32_t i = 0; i < count; ++i) {
+            const int32_t absolute_index = offset + i;
+            const int32_t index = llama_batch_ext_add_token(batch, 0, tokens[absolute_index]);
+            const llama_pos position = absolute_index;
+            if (index < 0 || !llama_batch_ext_set_pos(batch, index, &position)
+                    || !llama_batch_ext_set_output_logits(batch, index, absolute_index == token_count - 1)) {
+                llama_batch_ext_free(batch);
+                throw_java(env, "Impossible de préparer les tokens du prompt pour le moteur local.");
+                return nullptr;
+            }
+        }
+        if (llama_process(context, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) {
+            llama_batch_ext_free(batch);
+            throw_java(env, "Échec du pré-remplissage du contexte. Réduis l'historique et réessaie.");
             return nullptr;
         }
+        llama_batch_ext_clear(batch);
     }
 
     llama_sampler_chain_params sampler_params = llama_sampler_chain_default_params();
     llama_sampler * sampler = llama_sampler_chain_init(sampler_params);
     if (!sampler) {
+        llama_batch_ext_free(batch);
         throw_java(env, "Impossible d'initialiser l'échantillonneur.");
         return nullptr;
     }
@@ -146,7 +165,9 @@ Java_com_codemaster_cybersync_LocalLlamaEngine_nativeComplete(
     llama_sampler_chain_add(sampler, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
 
     std::string output;
-    const int limit = std::max(1, std::min(768, static_cast<int>(max_tokens)));
+    const int limit = std::max(1, std::min(384, static_cast<int>(max_tokens)));
+    llama_pos next_position = token_count;
+    bool generation_failed = false;
     for (int i = 0; i < limit; ++i) {
         const llama_token token = llama_sampler_sample(sampler, context, -1);
         if (llama_vocab_is_eog(vocab, token)) break;
@@ -155,10 +176,23 @@ Java_com_codemaster_cybersync_LocalLlamaEngine_nativeComplete(
         const int piece_size = llama_token_to_piece(vocab, token, piece, sizeof(piece), 0, true);
         if (piece_size > 0) output.append(piece, static_cast<size_t>(piece_size));
 
-        llama_batch next = llama_batch_get_one(const_cast<llama_token *>(&token), 1);
-        if (llama_decode(context, next) != 0) break;
+        const int32_t index = llama_batch_ext_add_token(batch, 0, token);
+        if (index < 0 || !llama_batch_ext_set_pos(batch, index, &next_position)
+                || !llama_batch_ext_set_output_logits(batch, index, true)
+                || llama_process(context, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) {
+            generation_failed = true;
+            break;
+        }
+        ++next_position;
+        llama_batch_ext_clear(batch);
     }
     llama_sampler_free(sampler);
+    llama_batch_ext_free(batch);
+
+    if (generation_failed) {
+        throw_java(env, "Le moteur local a rencontré une erreur pendant la génération. Réessaie avec une conversation plus courte.");
+        return nullptr;
+    }
 
     if (output.empty()) {
         throw_java(env, "Le modèle n'a généré aucun texte. Vérifie le modèle et réessaie.");
