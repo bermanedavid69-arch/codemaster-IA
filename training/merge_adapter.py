@@ -35,7 +35,7 @@ def _remove_unsupported_torchao() -> None:
     raise RuntimeError(
         "PEFT ne peut pas utiliser torchao "
         + remaining
-        + " (version requise > 0.16.0) et sa désinstallation a échoué. "
+        + " (version minimale requise : 0.16.0) et sa désinstallation a échoué. "
         + result.stdout[-3000:]
     )
 
