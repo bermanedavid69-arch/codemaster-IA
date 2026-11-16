@@ -110,11 +110,45 @@ def safe_manifest_repair(manifest: Path, report_dir: Path) -> str:
     return f"CORRECTION SÛRE: android:exported ajouté; sauvegarde: {backup}"
 
 
+def collect_device_diagnostics(report_dir: Path) -> dict:
+    adb = shutil.which("adb")
+    if not adb:
+        return {"status": "adb_missing", "detail": "ADB absent de PATH; aucun diagnostic appareil exécuté."}
+    code, devices_output = run_command([adb, "devices"], Path.cwd(), timeout=20)
+    devices = [
+        line.split()[0] for line in devices_output.splitlines()[1:]
+        if len(line.split()) >= 2 and line.split()[1] == "device"
+    ]
+    if code != 0 or not devices:
+        return {"status": "no_authorized_device", "detail": devices_output.strip()}
+    device = devices[0]
+    run_command([adb, "-s", device, "logcat", "-c"], Path.cwd(), timeout=20)
+    launch_code, launch_output = run_command(
+        [adb, "-s", device, "shell", "monkey", "-p", "com.codemaster.cybersync", "1"],
+        Path.cwd(), timeout=30,
+    )
+    time.sleep(6)
+    log_code, log_output = run_command(
+        [adb, "-s", device, "logcat", "-d", "-v", "time", "-t", "1500"],
+        Path.cwd(), timeout=30,
+    )
+    log_path = report_dir / "android-device-logcat.txt"
+    log_path.write_text(log_output, encoding="utf-8", errors="replace")
+    fatal = "FATAL EXCEPTION" in log_output or "Process: com.codemaster.cybersync" in log_output
+    return {
+        "status": "crash_detected" if fatal else ("launched" if launch_code == 0 and log_code == 0 else "launch_failed"),
+        "device": device,
+        "launch_output": launch_output[-2000:],
+        "logcat": str(log_path),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--attempts", type=int, default=3)
     parser.add_argument("--report-dir", type=Path, default=None)
+    parser.add_argument("--device-diagnostics", action="store_true", help="Relance l'application déjà installée via ADB et capture logcat; n'installe rien.")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
 
@@ -232,6 +266,8 @@ def main() -> int:
             run_command(stop, project, timeout=60)
         time.sleep(3 * attempt)
 
+    if success and args.device_diagnostics:
+        report["device_diagnostics"] = collect_device_diagnostics(report_dir)
     report["result"] = "success" if success else "build_failed"
     report["finished_at"] = datetime.now(timezone.utc).isoformat()
     report_path = report_dir / "android-diagnostic.json"
