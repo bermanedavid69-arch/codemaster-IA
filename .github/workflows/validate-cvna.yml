@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile CVNA modules
-        run: python -m compileall -q training/cvna training/test_cvna_profile.py
+        run: python -m compileall -q training/cvna training/test_cvna_profile.py training/test_cvna_core.py
       - name: Run resource-profile tests
         working-directory: training
         run: python -m unittest test_cvna_profile test_cvna_core -v
