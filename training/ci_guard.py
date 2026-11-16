@@ -1,24 +1,36 @@
 #!/usr/bin/env python3
 """CodeMaster CI/Kaggle preflight guard. Never prints credentials."""
 from __future__ import annotations
-import argparse, json, os, shutil, subprocess, sys
+import argparse, json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def run(cmd, *, timeout=90, allow_missing=False):
-    try:
-        p = subprocess.run(cmd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
-    except FileNotFoundError:
-        if allow_missing:
-            return 127, "command not installed"
-        raise
-    except subprocess.TimeoutExpired as exc:
-        raise RuntimeError(f"Commande expirée après {timeout}s : {cmd[0]}") from exc
-    if p.returncode:
-        raise RuntimeError(f"Commande échouée ({p.returncode}) : {' '.join(cmd)}\n{p.stdout[-4000:]}")
-    return p.returncode, p.stdout.strip()
-
+def run(cmd, *, timeout=90, allow_missing=False, attempts=3):
+    for attempt in range(1, attempts + 1):
+        try:
+            p = subprocess.run(cmd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+        except FileNotFoundError:
+            if allow_missing:
+                return 127, "command not installed"
+            raise
+        except subprocess.TimeoutExpired as exc:
+            if attempt < attempts:
+                time.sleep(5 * attempt)
+                continue
+            raise RuntimeError(f"Commande expirée après {timeout}s : {cmd[0]}") from exc
+        if p.returncode == 0:
+            return p.returncode, p.stdout.strip()
+        output = p.stdout[-4000:]
+        transient = any(term in output.lower() for term in (
+            "temporarily unavailable", "connection reset", "connection timed out",
+            "gateway timeout", "service unavailable", "too many requests", "429", "502", "503", "504"
+        ))
+        if transient and attempt < attempts:
+            time.sleep(5 * attempt)
+            continue
+        raise RuntimeError(f"Commande échouée ({p.returncode}) : {' '.join(cmd)}\\n{output}")
+    raise RuntimeError(f"Commande échouée après {attempts} tentatives : {cmd[0]}")
 def repo_guard():
     required = [
         ".github/workflows/train-kaggle.yml",
