@@ -23,17 +23,37 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-          accept-android-sdk-licenses: true
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
-      - name: Verify Gradle and Android SDK
-        run: gradle --version && sdkmanager --list_installed
-      - name: Build debug APK
-        run: gradle -p android-app --no-daemon assembleDebug
+          gradle-version: "8.9"
+      - name: Verify build environment
+        run: |
+          java -version
+          gradle --version
+          sdkmanager --list_installed
+      - name: Build debug APK with full diagnostics
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle -p android-app --no-daemon --stacktrace --warning-mode all assembleDebug 2>&1 | tee "$RUNNER_TEMP/android-build.log"
       - name: Run Android unit tests
-        run: gradle -p android-app --no-daemon testDebugUnitTest
+        if: success()
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle -p android-app --no-daemon --stacktrace testDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/android-tests.log"
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CodeMaster-Android-diagnostics
+          path: |
+            ${{ runner.temp }}/android-build.log
+            ${{ runner.temp }}/android-tests.log
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload installable APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: CodeMaster-Cyber-Android-debug
