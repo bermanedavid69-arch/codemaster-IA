@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 
 
@@ -11,12 +12,22 @@ def main() -> None:
     parser.add_argument("--iterations", type=int, default=10)
     args = parser.parse_args()
 
-    import torch
     from .profile import inspect_resources
 
     profile = inspect_resources()
     cores = max(1, int(profile["physical_cores"]) - 1)
+    os.environ.setdefault("OMP_NUM_THREADS", str(cores))
+    os.environ.setdefault("MKL_NUM_THREADS", str(cores))
+    os.environ.setdefault("OMP_DYNAMIC", "FALSE")
+    os.environ.setdefault("MKL_DYNAMIC", "FALSE")
+    os.environ.setdefault("KMP_BLOCKTIME", "0")
+    os.environ.setdefault("OMP_PROC_BIND", "close")
+    os.environ.setdefault("OMP_PLACES", "cores")
+
+    import torch
     torch.set_num_threads(cores)
+    if hasattr(torch.backends, "mkldnn"):
+        torch.backends.mkldnn.enabled = True
     a = torch.randn(args.size, args.size, dtype=torch.float32)
     b = torch.randn(args.size, args.size, dtype=torch.float32)
 
