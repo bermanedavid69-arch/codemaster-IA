@@ -172,7 +172,12 @@ def main():
     gc.collect()
     torch.cuda.empty_cache()
 
-    runpy.run_path(str(dataset_dir / "merge_adapter.py"), run_name="__main__")
+    # Run the merge in a fresh interpreter. QLoRA imports may leave optional
+    # TorchAO/PEFT modules resident in this process; the child process executes
+    # the TorchAO compatibility guard before importing torch or PEFT.
+    if MERGED_DIR.exists():
+        shutil.rmtree(MERGED_DIR)
+    subprocess.run([sys.executable, str(dataset_dir / "merge_adapter.py")], check=True)
 
     if not (ADAPTER_DIR / "adapter_config.json").is_file() or not list(ADAPTER_DIR.glob("adapter_model.*")):
         raise RuntimeError("Artefact LoRA incomplet : configuration ou poids manquants.")
