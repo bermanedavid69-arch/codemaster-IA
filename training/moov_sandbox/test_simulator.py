@@ -56,6 +56,11 @@ class SandboxLedgerTests(unittest.TestCase):
         result = self.ledger.apply_credit(self.event(), now=later)
         self.assertEqual(result["reason"], "APPROVAL_EXPIRED")
 
+    def test_approval_cannot_be_reused_with_new_reference(self):
+        self.ledger.apply_credit(self.event(), now=self.now)
+        result = self.ledger.apply_credit(self.event(reference="REF-002"), now=self.now)
+        self.assertEqual(result["reason"], "APPROVAL_ALREADY_USED")
+
     def test_invalid_amount_text_is_rejected(self):
         result = self.ledger.apply_credit(self.event(amount="not-a-number"), now=self.now)
         self.assertEqual(result["reason"], "INVALID_AMOUNT")
