@@ -79,10 +79,16 @@ public final class ModelSyncWorker extends Worker {
             File temp = new File(root, "active_model.json.tmp");
             try (FileOutputStream out = new FileOutputStream(temp)) { out.write(activeData.toString(2).getBytes("UTF-8")); out.getFD().sync(); }
             File old = new File(root, "active_model.json");
-            if (old.exists() && !old.delete()) throw new IllegalStateException("Impossible de remplacer le pointeur actif");
-            if (!temp.renameTo(old)) throw new IllegalStateException("Impossible d'activer la version vérifiée");
+            try {
+                Files.move(temp.toPath(), old.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                Files.move(temp.toPath(), old.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
             return Result.success(new Data.Builder().putString("status", "Modèle " + version + " téléchargé, vérifié et activé").build());
         } catch (Exception e) {
+            Log.e("CodeMasterSync", "Échec de synchronisation du modèle", e);
+            Data error = new Data.Builder().putString("error", e.getClass().getSimpleName() + ": " + String.valueOf(e.getMessage())).build();
+            if (e instanceof SecurityException || getRunAttemptCount() >= 4) return Result.failure(error);
             return Result.retry();
         }
     }
