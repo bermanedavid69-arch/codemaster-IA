@@ -8,8 +8,6 @@ import time
 from pathlib import Path
 
 from .profile import inspect_resources
-from .accelerator import build_accelerator, configure_native_runtime
-from .autotune import tune_cpu_threads
 
 SYSTEM_PROMPT = (
     "Tu es CodeMaster Cyber, assistant spécialisé en cybersécurité défensive, "
@@ -52,7 +50,6 @@ def main() -> None:
     parser.add_argument("--max-length", type=int, default=512)
     parser.add_argument("--epochs", type=float, default=1.0)
     parser.add_argument("--max-seconds", type=int, default=3600)
-    parser.add_argument("--autotune-threads", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
 
     resources = inspect_resources()
@@ -63,6 +60,7 @@ def main() -> None:
         )
 
     # Configure native CPU runtimes before importing PyTorch/MKL/OpenMP.
+    from .accelerator import configure_native_runtime
     native_settings = configure_native_runtime(resources)
 
     import torch
@@ -206,8 +204,12 @@ def main() -> None:
     complete = trainer.state.global_step >= trainer.state.max_steps
     state = {
         "backend": "cvna-cpu-onednn",
-        "accelerator": accelerator.report(),
-        "thread_tuning": thread_tuning,
+        "accelerator": virtual_core.report(),
+        "thread_tuning": {
+            "selected_threads": core_report["selected_threads"],
+            "measured_gflops": core_report["measured_gflops"],
+            "tuning_ms": core_report["tuning_ms"],
+        },
         "native_runtime_settings": native_settings,
         "training_complete": bool(complete),
         "global_step": trainer.state.global_step,
