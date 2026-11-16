@@ -119,7 +119,7 @@ def main() -> None:
     args = TrainingArguments(
         output_dir=str(OUTPUT_DIR), per_device_train_batch_size=1,
         per_device_eval_batch_size=1, gradient_accumulation_steps=8,
-        num_train_epochs=20, learning_rate=2e-4, warmup_ratio=0.03,
+        num_train_epochs=5, learning_rate=2e-4, warmup_ratio=0.03,
         logging_steps=10, save_strategy="steps", save_steps=50, save_total_limit=3,
         eval_strategy="steps", eval_steps=50, load_best_model_at_end=False,
         fp16=True, gradient_checkpointing=True, optim="paged_adamw_8bit",
@@ -132,7 +132,7 @@ def main() -> None:
     )
     print(f"Durée maximale : {MAX_RUNTIME_SECONDS // 60} minutes")
     trainer.train(resume_from_checkpoint=str(resume_checkpoint) if resume_checkpoint else None)
-    trainer.evaluate()
+    final_eval_metrics = trainer.evaluate()
     trainer._save_checkpoint(trainer.model, trial=None)
     trainer.save_state()
     model.save_pretrained(OUTPUT_DIR)
@@ -151,6 +151,7 @@ def main() -> None:
             "epoch": trainer.state.epoch,
             "num_train_epochs": args.num_train_epochs,
             "training_complete": training_complete,
+            "final_eval_loss": final_eval_metrics.get("eval_loss"),
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     if not (OUTPUT_DIR / "adapter_config.json").is_file():
