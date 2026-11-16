@@ -2,6 +2,11 @@ name: Build CodeMaster Cyber Android
 
 on:
   push:
+    branches: [feature/android-cyber-sync, feature/native-llama-chat-android-20261116, feature/native-llama-chat-android-clean-20261116]
+    paths:
+      - "android-app/**"
+      - ".github/workflows/build-android-cyber.yml"
+  pull_request:
     branches: [feature/android-cyber-sync]
     paths:
       - "android-app/**"
@@ -27,7 +32,7 @@ jobs:
           java-version: "17"
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 cmake;3.22.1 ndk;27.2.12479018'
           accept-android-sdk-licenses: true
       - name: Install Gradle 8.9
         shell: bash
@@ -48,6 +53,9 @@ jobs:
         run: |
           set -o pipefail
           python3 android-app/tools/android_repair.py --project android-app --attempts 3 --report-dir android-app/build/diagnostics 2>&1 | tee "$RUNNER_TEMP/codemaster-android-repair.log"
+      - name: Build debug APK with embedded llama.cpp
+        if: success()
+        run: gradle -p android-app --no-daemon --stacktrace :app:assembleDebug
       - name: Run Android unit tests
         if: success()
         run: gradle -p android-app --no-daemon --stacktrace testDebugUnitTest
