@@ -7,6 +7,8 @@ on:
       - "training/cvna/**"
       - "training/test_cvna_profile.py"
       - "training/test_cvna_accelerator.py"
+      - "training/cvna/autotune.py"
+      - "training/test_cvna_autotune.py"
       - "training/test_cvna_core.py"
       - ".github/workflows/validate-cvna.yml"
   workflow_dispatch:
@@ -32,3 +34,4 @@ jobs:
           python -m training.cvna.profile || test "$?" -eq 3
           python -m training.cvna.benchmark --help
           python -m training.cvna.cpu_train --help
+          python -m training.cvna.autotune --help
