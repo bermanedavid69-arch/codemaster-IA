@@ -103,13 +103,25 @@ def main() -> None:
     eval_tokenized = eval_dataset.map(tokenize_batch, batched=True, remove_columns=eval_dataset.column_names)
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    checkpoints = []
+    for candidate in OUTPUT_DIR.glob("checkpoint-*"):
+        try:
+            step = int(candidate.name.rsplit("-", 1)[1])
+        except ValueError:
+            continue
+        if (candidate / "trainer_state.json").is_file() and (candidate / "optimizer.pt").is_file():
+            checkpoints.append((step, candidate))
+    resume_checkpoint = max(checkpoints, key=lambda item: item[0])[1] if checkpoints else None
+    if resume_checkpoint:
+        print(f"Reprise exacte de l'entraînement depuis {resume_checkpoint} (étape {max(checkpoints)[0]}).")
+    else:
+        print("Aucun checkpoint complet : démarrage d'un nouvel entraînement.")
     args = TrainingArguments(
         output_dir=str(OUTPUT_DIR), per_device_train_batch_size=1,
         per_device_eval_batch_size=1, gradient_accumulation_steps=8,
-        num_train_epochs=2, learning_rate=2e-4, warmup_ratio=0.03,
-        logging_steps=10, save_strategy="epoch", save_total_limit=2,
-        eval_strategy="epoch", load_best_model_at_end=True,
-        metric_for_best_model="eval_loss", greater_is_better=False,
+        num_train_epochs=20, learning_rate=2e-4, warmup_ratio=0.03,
+        logging_steps=10, save_strategy="steps", save_steps=50, save_total_limit=3,
+        eval_strategy="steps", eval_steps=50, load_best_model_at_end=False,
         fp16=True, gradient_checkpointing=True, optim="paged_adamw_8bit",
         report_to="none", remove_unused_columns=False,
     )
@@ -119,7 +131,9 @@ def main() -> None:
         callbacks=[TrainingTimeLimitCallback(MAX_RUNTIME_SECONDS)],
     )
     print(f"Durée maximale : {MAX_RUNTIME_SECONDS // 60} minutes")
-    trainer.train()
+    trainer.train(resume_from_checkpoint=str(resume_checkpoint) if resume_checkpoint else None)
+    trainer.evaluate()
+    trainer._save_checkpoint(trainer.model, trial=None)
     trainer.save_state()
     model.save_pretrained(OUTPUT_DIR)
     tokenizer.save_pretrained(OUTPUT_DIR)
