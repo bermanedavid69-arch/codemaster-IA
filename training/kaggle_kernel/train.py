@@ -113,6 +113,11 @@ def main():
         "bitsandbytes==0.50.2", "accelerate>=1,<2", "sentencepiece>=0.2,<1",
     ], check=True)
     subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "torchao"], check=False)
+    # Fail before loading the base model if CUDA, corpus, disk or dependencies are unhealthy.
+    subprocess.run([
+        sys.executable, str(Path(__file__).with_name("preflight.py")),
+        "--dataset-dir", str(dataset_dir), "--output-dir", str(ADAPTER_DIR),
+    ], check=True)
     import importlib.util
     if importlib.util.find_spec("torchao") is not None:
         raise RuntimeError("torchao reste installé malgré la désinstallation ; fusion interrompue pour éviter le conflit de versions.")
