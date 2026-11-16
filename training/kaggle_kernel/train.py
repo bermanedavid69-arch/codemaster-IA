@@ -85,6 +85,28 @@ def main():
         raise RuntimeError("Espace disque insuffisant : au moins 10 Gio libres sont requis pour les poids et la fusion.")
     print(f"Durée maximale d'entraînement : {MAX_TRAINING_SECONDS // 60} minutes")
 
+    resume_candidates = []
+    for state_file in INPUT_ROOT.rglob("trainer_state.json"):
+        checkpoint = state_file.parent
+        if not checkpoint.name.startswith("checkpoint-") or not (checkpoint / "optimizer.pt").is_file():
+            continue
+        try:
+            state = json.loads(state_file.read_text(encoding="utf-8"))
+            step = int(state.get("global_step", checkpoint.name.rsplit("-", 1)[1]))
+        except Exception:
+            continue
+        resume_candidates.append((step, checkpoint))
+    if resume_candidates:
+        step, source_checkpoint = max(resume_candidates, key=lambda item: item[0])
+        ADAPTER_DIR.mkdir(parents=True, exist_ok=True)
+        destination = ADAPTER_DIR / source_checkpoint.name
+        if destination.exists():
+            shutil.rmtree(destination)
+        shutil.copytree(source_checkpoint, destination)
+        print(f"Checkpoint persistant restauré : {destination} (étape {step}).")
+    else:
+        print("Aucun checkpoint persistant trouvé : premier entraînement.")
+
     subprocess.run([
         sys.executable, "-m", "pip", "install",
         "transformers==4.57.6", "datasets==3.6.0", "peft>=0.14,<1",
@@ -134,6 +156,10 @@ def main():
     eval_file = data_dir / "eval.jsonl"
     eval_sha256 = hashlib.sha256(eval_file.read_bytes()).hexdigest()
     base_model = os.getenv("CODEMASTER_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
+    training_state_path = ADAPTER_DIR / "training_state.json"
+    if not training_state_path.is_file():
+        raise RuntimeError("État d'entraînement absent : impossible de savoir si le cycle est terminé.")
+    training_state = json.loads(training_state_path.read_text(encoding="utf-8"))
     manifest = {
         "project": "CodeMaster AI",
         "specialization": "cybersecurity_defensive_authorized_audit",
@@ -147,6 +173,10 @@ def main():
         "eval_loss": min(eval_losses),
         "eval_dataset_sha256": eval_sha256,
         "eval_loss_history": eval_losses,
+        "training_complete": bool(training_state.get("training_complete", False)),
+        "training_global_step": training_state.get("global_step"),
+        "training_max_steps": training_state.get("max_steps"),
+        "training_epoch": training_state.get("epoch"),
         "train_examples": sum(1 for line in (data_dir / "train.jsonl").open(encoding="utf-8") if line.strip()),
         "eval_examples": sum(1 for line in eval_file.open(encoding="utf-8") if line.strip()),
         "note": "Pilot candidate; promote only after same-split comparison.",
