@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import gc
 import os
 
 import torch
@@ -27,13 +28,34 @@ def main() -> None:
         torch_dtype=torch.float16,
         device_map="auto",
     )
-    tuned = PeftModel.from_pretrained(base, ADAPTER_DIR)
-    merged = tuned.merge_and_unload()
+    tuned = PeftModel.from_pretrained(base, ADAPTER_DIR, is_trainable=False)
+    merged = tuned.merge_and_unload(safe_merge=True)
     merged.save_pretrained(MERGED_DIR, safe_serialization=True, max_shard_size="2GB")
     tokenizer.save_pretrained(MERGED_DIR)
-    if not (MERGED_DIR / "config.json").is_file() or not list(MERGED_DIR.glob("*.safetensors")):
+    weight_files = list(MERGED_DIR.glob("*.safetensors"))
+    if not (MERGED_DIR / "config.json").is_file() or not weight_files:
         raise RuntimeError("La fusion a échoué : config.json ou poids safetensors absents.")
-    print(f"Modèle fusionné et vérifié dans : {MERGED_DIR}")
+    del merged, tuned, base
+    gc.collect()
+    torch.cuda.empty_cache()
+
+    # Reload the saved artifact and run a real forward pass. A successful save
+    # alone is not enough to declare the merge valid.
+    check_tokenizer = AutoTokenizer.from_pretrained(MERGED_DIR)
+    check_model = AutoModelForCausalLM.from_pretrained(
+        MERGED_DIR, torch_dtype=torch.float16, device_map="auto",
+    )
+    check_model.eval()
+    prompt = check_tokenizer("CodeMaster fusion verification", return_tensors="pt")
+    input_device = next(check_model.parameters()).device
+    prompt = {key: value.to(input_device) for key, value in prompt.items()}
+    with torch.inference_mode():
+        output = check_model(**prompt)
+    if not torch.isfinite(output.logits).all().item():
+        raise RuntimeError("Le modèle fusionné chargé produit des logits non finis.")
+    if output.logits.shape[0] != 1 or output.logits.shape[-1] < 1000:
+        raise RuntimeError("La vérification d'inférence du modèle fusionné a retourné une forme invalide.")
+    print(f"Fusion validée : poids sauvegardés, rechargés et forward pass réussi dans {MERGED_DIR}")
 
 
 if __name__ == "__main__":
