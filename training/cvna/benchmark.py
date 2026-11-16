@@ -25,9 +25,9 @@ def main() -> None:
     os.environ.setdefault("OMP_PLACES", "cores")
 
     import torch
-    torch.set_num_threads(cores)
-    if hasattr(torch.backends, "mkldnn"):
-        torch.backends.mkldnn.enabled = True
+    from .core import configure_virtual_core
+    virtual_core, core_report = configure_virtual_core(torch, profile)
+    cores = int(core_report["selected_threads"])
     a = torch.randn(args.size, args.size, dtype=torch.float32)
     b = torch.randn(args.size, args.size, dtype=torch.float32)
 
@@ -45,6 +45,7 @@ def main() -> None:
         "elapsed_seconds": round(elapsed, 4),
         "estimated_gflops": round(gflops, 3),
         "threads": cores,
+        "virtual_tensor_core": core_report,
         "resources": profile,
         "note": "Synthetic FP32 matrix-multiply benchmark only; not representative of end-to-end transformer training.",
     }
