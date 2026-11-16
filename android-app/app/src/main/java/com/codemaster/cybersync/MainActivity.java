@@ -42,9 +42,19 @@ public final class MainActivity extends Activity {
         conversationId = getPreferences(0).getString("conversation_id", UUID.randomUUID().toString());
         buildUi();
         restoreHistory();
-        scheduleAutomaticSync();
         status.setText("Chat prêt. Configure l'adresse HTTPS du moteur CodeMaster pour commencer.");
-        try { if (vault.read() != null) status.append("\nGitHub est connecté : les mises à jour du modèle sont automatiques."); } catch(Exception ignored) {}
+        try {
+            if (vault.read() != null) {
+                try {
+                    scheduleAutomaticSync();
+                    status.append("\nGitHub est connecté : les mises à jour du modèle sont planifiées.");
+                } catch (RuntimeException syncError) {
+                    status.append("\nGitHub est connecté. Synchronisation automatique indisponible pour le moment.");
+                }
+            }
+        } catch (Exception authError) {
+            status.append("\nSession GitHub à renouveler.");
+        }
     }
 
     private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density); }
@@ -239,15 +249,19 @@ public final class MainActivity extends Activity {
                 .setConstraints(constraints)
                 .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
                 .build();
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request);
+        WorkManager.getInstance(getApplicationContext()).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request);
     }
 
     private void enqueueSync() {
-        OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(ModelSyncWorker.class)
-                .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS).build();
-        WorkManager.getInstance(this).enqueue(request);
-        status.setText("Synchronisation planifiée. Elle reprendra après le retour du réseau.");
+        try {
+            OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(ModelSyncWorker.class)
+                    .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS).build();
+            WorkManager.getInstance(getApplicationContext()).enqueue(request);
+            status.setText("Synchronisation planifiée. Elle reprendra après le retour du réseau.");
+        } catch (RuntimeException e) {
+            status.setText("Synchronisation indisponible : " + e.getMessage());
+        }
     }
 
     private void startDeviceFlow() {
