@@ -36,6 +36,7 @@ def repo_guard():
         ".github/workflows/train-kaggle.yml",
         ".github/workflows/recover-training.yml",
         ".github/workflows/validate-training.yml",
+        ".github/workflows/recover-lora-gguf.yml",
         "training/train_qlora.py",
         "training/merge_adapter.py",
         "training/kaggle_kernel/train.py",
@@ -52,7 +53,7 @@ def repo_guard():
     except ImportError as exc:
         raise RuntimeError("PyYAML requis pour valider les workflows.") from exc
     workflows = {}
-    for name in required[:3]:
+    for name in required[:4]:
         path = ROOT / name
         try:
             workflows[name] = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -100,6 +101,13 @@ def repo_guard():
     for token in ("merge_and_unload(safe_merge=True)", "torch.isfinite", "check_model = AutoModelForCausalLM.from_pretrained(", "check_model(**prompt)", "check_model.generate("):
         if token not in merge:
             raise RuntimeError(f"Vérification de fusion absente : {token}")
+    recovery = workflows[".github/workflows/recover-lora-gguf.yml"]
+    recovery_source = (ROOT / ".github/workflows/recover-lora-gguf.yml").read_text(encoding="utf-8")
+    for token in ("pip", "uninstall", "-y", "torchao", "PeftModel.from_pretrained", "adapter_config.json", "adapter_model.*", "max_new_tokens=12"):
+        if token not in recovery_source:
+            raise RuntimeError("Protection manquante dans recover-lora-gguf.yml : " + token)
+    if "workflow_dispatch" not in recovery:
+        raise RuntimeError("Le workflow de récupération doit rester lançable manuellement.")
     print(json.dumps({"guard":"repo","status":"passed","checked_files":len(required),
                       "workflow_steps":len(step_names)}, ensure_ascii=False))
 
