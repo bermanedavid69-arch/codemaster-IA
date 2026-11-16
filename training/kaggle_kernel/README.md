@@ -11,6 +11,7 @@ Ce kernel est piloté par le workflow GitHub Actions `.github/workflows/train-ka
 - Le workflow surveille l'attente et l'exécution, jusqu'à la fin de la session.
 - Une session peut entraîner au maximum 5 heures, puis vérifier l'adaptateur, fusionner le modèle de base et publier les artefacts vérifiés.
 - Le cycle horaire suivant relance une session si le kernel précédent est terminé ou arrêté.
+- **Limite actuelle :** les checkpoints QLoRA ne sont pas encore réinjectés dans la session suivante. Une nouvelle session repart donc du modèle de base ; le système assure la relance automatique, mais pas encore la reprise exacte du même entraînement. Il faudra ajouter un stockage persistant des checkpoints avant de parler d'apprentissage continu sans interruption.
 
 ## Limites importantes
 
