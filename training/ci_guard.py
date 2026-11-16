@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CodeMaster CI/Kaggle preflight guard. Never prints credentials."""
 from __future__ import annotations
-import argparse, json, os, shutil, subprocess, sys, time
+import argparse, json, os, shutil, subprocess, sys, time, re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,11 +86,16 @@ def repo_guard():
     if "test_incomplete_training_is_never_promoted" not in promotion_tests:
         raise RuntimeError("Test de non-promotion des checkpoints incomplets absent.")
     merge = (ROOT / "training/merge_adapter.py").read_text(encoding="utf-8")
-    guard_position = merge.find("_remove_unsupported_torchao()" + chr(10) * 2 + "import gc")
+    guard_match = re.search(r"(?m)^_remove_unsupported_torchao\\(\\)\\s*$", merge)
+    guard_position = guard_match.start() if guard_match else -1
     torch_position = merge.find("import torch" + chr(10))
     peft_position = merge.find("from peft import PeftModel")
-    if min(guard_position, torch_position, peft_position) < 0 or not (guard_position < torch_position < peft_position):
-        raise RuntimeError("Le garde TorchAO doit précéder les imports torch et PEFT dans merge_adapter.py.")
+    if min(guard_position, torch_position, peft_position) < 0 or not (guard_position < torch_position and guard_position < peft_position):
+        raise RuntimeError("L’appel réel du garde TorchAO doit précéder les imports torch et PEFT dans merge_adapter.py.")
+    constraints = (ROOT / "training/constraints-kaggle.txt").read_text(encoding="utf-8")
+    for pin in ("transformers==4.57.6", "peft==0.19.0", "accelerate==1.12.0", "bitsandbytes==0.50.2", "datasets==3.6.0"):
+        if pin not in constraints:
+            raise RuntimeError("Version Kaggle non figée ou incorrecte : " + pin)
     for token in ("merge_and_unload(safe_merge=True)", "torch.isfinite", "check_model = AutoModelForCausalLM.from_pretrained(", "check_model(**prompt)"):
         if token not in merge:
             raise RuntimeError(f"Vérification de fusion absente : {token}")
