@@ -1,5 +1,6 @@
 import unittest
 from datetime import datetime, timezone, timedelta
+from decimal import Decimal
 from simulator import Approval, SandboxLedger
 
 
@@ -27,7 +28,7 @@ class SandboxLedgerTests(unittest.TestCase):
     def test_valid_approved_credit_changes_synthetic_balance(self):
         result = self.ledger.apply_credit(self.event(), now=self.now)
         self.assertEqual(result["decision"], "ACCEPTED")
-        self.assertEqual(self.ledger.balances["TEST-ACCOUNT-001"].as_tuple().digits, (0, 2, 5, 0, 0))
+        self.assertEqual(self.ledger.balances["TEST-ACCOUNT-001"], Decimal("1025.00"))
 
     def test_unknown_approval_is_rejected(self):
         result = self.ledger.apply_credit(self.event(approval_id="UNKNOWN"), now=self.now)
