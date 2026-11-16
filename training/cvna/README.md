@@ -1,0 +1,42 @@
+# CodeMaster Virtual Neural Accelerator (CVNA)
+
+CVNA is a CPU-first fallback for real model training when CUDA is unavailable. It is not a software GPU and does not promise GPU-equivalent throughput.
+
+## Engines
+
+- Resource profiler: physical/logical cores, available RAM, AVX2 and BF16 capability.
+- CPU tensor benchmark: measures actual local FP32 matrix multiplication.
+- CPU LoRA trainer: Transformers + PEFT, FP32 master weights, optional BF16 autocast only when the CPU advertises BF16, gradient checkpointing, small micro-batches and standard AdamW.
+- Checkpoint resume: resumes only from a checkpoint containing both trainer_state.json and optimizer.pt.
+- Safety gate: refuses Qwen2.5-1.5B CPU training below 24 GiB available RAM or four physical cores by default.
+
+## Run
+
+From the repository root:
+
+    python -m training.cvna.profile
+    python -m training.cvna.benchmark --size 1024 --iterations 10
+    python -m training.cvna.cpu_train --data-dir training/data/pilot --output-dir training/outputs/cvna-cpu --max-length 512 --epochs 1 --max-seconds 3600
+
+Install the CPU-compatible training stack in a dedicated environment:
+
+    pip install torch transformers datasets peft accelerate safetensors
+
+Do not install bitsandbytes or torchao for this CPU path.
+
+## Performance strategy
+
+- Use optimized PyTorch CPU kernels and oneDNN where the installed PyTorch build supports them.
+- Set OpenMP/MKL thread counts from physical cores, leaving one core for system work.
+- Use BF16 only when the CPU reports AVX512_BF16 or AMX_BF16.
+- Use gradient checkpointing to trade extra compute for lower activation memory.
+- Use LoRA rank 8 and sequence length 512 as the conservative fallback profile.
+- Keep tokenization and corpus validation separate from the training process.
+- Benchmark before changing thread counts; too many threads can reduce throughput.
+- Keep CPU training local to a high-memory host. Multi-node CPU DDP is an optional later extension; it is not automatically faster over ordinary Internet links.
+
+## Important limits
+
+A Qwen2.5-1.5B CPU LoRA run can be extremely slow. This path is for continuity and controlled experiments, not a promise of GPU-like speed. A typical 4-core/4-GiB machine is intentionally rejected. The CPU adapter is marked promotion_eligible: false; it must be evaluated on the same fixed evaluation split and checked for base-model/adapter compatibility before it can replace the GPU champion.
+
+No cloud machine is created and no paid provider is activated by these scripts. A cloud CPU host must be provisioned separately.
