@@ -109,7 +109,7 @@ def main():
 
     subprocess.run([
         sys.executable, "-m", "pip", "install",
-        "transformers==4.57.6", "datasets==3.6.0", "peft>=0.14,<1",
+        "transformers==4.57.6", "datasets==3.6.0", "peft>=0.17.1,<1",
         "bitsandbytes==0.50.2", "accelerate>=1,<2", "sentencepiece>=0.2,<1",
     ], check=True)
     subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "torchao"], check=False)
