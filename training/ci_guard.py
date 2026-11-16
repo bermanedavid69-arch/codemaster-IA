@@ -101,12 +101,11 @@ def repo_guard():
     for token in ("merge_and_unload(safe_merge=True)", "torch.isfinite", "check_model = AutoModelForCausalLM.from_pretrained(", "check_model(**prompt)", "check_model.generate("):
         if token not in merge:
             raise RuntimeError(f"Vérification de fusion absente : {token}")
-    recovery = workflows[".github/workflows/recover-lora-gguf.yml"]
     recovery_source = (ROOT / ".github/workflows/recover-lora-gguf.yml").read_text(encoding="utf-8")
     for token in ("pip", "uninstall", "-y", "torchao", "PeftModel.from_pretrained", "adapter_config.json", "adapter_model.*", "max_new_tokens=12"):
         if token not in recovery_source:
             raise RuntimeError("Protection manquante dans recover-lora-gguf.yml : " + token)
-    if "workflow_dispatch" not in recovery:
+    if "workflow_dispatch" not in recovery_source:
         raise RuntimeError("Le workflow de récupération doit rester lançable manuellement.")
     print(json.dumps({"guard":"repo","status":"passed","checked_files":len(required),
                       "workflow_steps":len(step_names)}, ensure_ascii=False))
