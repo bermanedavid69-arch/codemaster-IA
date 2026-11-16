@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from .profile import inspect_resources
+from .accelerator import build_accelerator, configure_native_runtime
 
 SYSTEM_PROMPT = (
     "Tu es CodeMaster Cyber, assistant spécialisé en cybersécurité défensive, "
@@ -60,13 +61,7 @@ def main() -> None:
         )
 
     # Configure native CPU runtimes before importing PyTorch/MKL/OpenMP.
-    os.environ.setdefault("OMP_NUM_THREADS", str(max(1, int(resources["physical_cores"]) - 1)))
-    os.environ.setdefault("MKL_NUM_THREADS", os.environ["OMP_NUM_THREADS"])
-    os.environ.setdefault("OMP_DYNAMIC", "FALSE")
-    os.environ.setdefault("MKL_DYNAMIC", "FALSE")
-    os.environ.setdefault("KMP_BLOCKTIME", "0")
-    os.environ.setdefault("OMP_PROC_BIND", "close")
-    os.environ.setdefault("OMP_PLACES", "cores")
+    native_settings = configure_native_runtime(resources)
 
     import torch
     from datasets import Dataset
@@ -112,6 +107,7 @@ def main() -> None:
         args.model,
         torch_dtype=torch.float32,
         low_cpu_mem_usage=True,
+        attn_implementation="sdpa",
     )
     model.config.use_cache = False
     model.gradient_checkpointing_enable()
@@ -207,7 +203,9 @@ def main() -> None:
 
     complete = trainer.state.global_step >= trainer.state.max_steps
     state = {
-        "backend": "cpu",
+        "backend": "cvna-cpu-onednn",
+        "accelerator": accelerator.report(),
+        "native_runtime_settings": native_settings,
         "training_complete": bool(complete),
         "global_step": trainer.state.global_step,
         "max_steps": trainer.state.max_steps,
