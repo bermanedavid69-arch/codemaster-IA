@@ -193,8 +193,8 @@ jobs:
         shell: bash
         run: |
           KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
-          QUEUE_LIMIT_MINUTES=40
-          RUN_LIMIT_MINUTES=335
+          QUEUE_LIMIT_MINUTES=25
+          RUN_LIMIT_MINUTES=325
           QUEUE_MINUTES=0
           RUN_MINUTES=0
           RUNNING=0
@@ -217,7 +217,7 @@ jobs:
               QUEUE_MINUTES=$((QUEUE_MINUTES + 1))
             fi
             if [[ "$RUNNING" -eq 0 && "$QUEUE_MINUTES" -ge "$QUEUE_LIMIT_MINUTES" ]]; then
-              echo "::warning::Aucun GPU attribué après 40 minutes. La session Kaggle reste à vérifier au prochain cycle horaire ; aucune disponibilité GPU n'est inventée."
+              echo "::warning::Aucun GPU attribué après 25 minutes. La session Kaggle reste à vérifier au prochain cycle horaire ; aucune disponibilité GPU n'est inventée."
               exit 1
             fi
             if [[ "$RUNNING" -eq 1 && "$RUN_MINUTES" -ge "$RUN_LIMIT_MINUTES" ]]; then
