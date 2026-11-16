@@ -26,8 +26,9 @@ Do not install bitsandbytes or torchao for this CPU path.
 
 ## Performance strategy
 
-- Use optimized PyTorch CPU kernels and oneDNN where the installed PyTorch build supports them.
-- Set OpenMP/MKL thread counts from physical cores, leaving one core for system work.
+- Use optimized PyTorch CPU kernels and oneDNN/MKL where the installed PyTorch build supports them.
+- Configure OpenMP/MKL before importing PyTorch, disable dynamic thread resizing, use core binding where supported, and leave one physical core for system work.
+- Enable PyTorch MKL-DNN/oneDNN backend when present; record measured throughput rather than assuming an optimization helped.
 - Use BF16 only when the CPU reports AVX512_BF16 or AMX_BF16.
 - Use gradient checkpointing to trade extra compute for lower activation memory.
 - Use LoRA rank 8 and sequence length 512 as the conservative fallback profile.
