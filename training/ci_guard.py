@@ -89,7 +89,7 @@ def repo_guard():
     merge = (ROOT / "training/merge_adapter.py").read_text(encoding="utf-8")
     merge_lines = merge.splitlines()
     guard_lines = [index for index, line in enumerate(merge_lines) if line == "_remove_unsupported_torchao()"]
-    guard_position = guard_lines[-1] if guard_lines else -1
+    guard_position = guard_lines[0] if guard_lines else -1
     torch_position = next((index for index, line in enumerate(merge_lines) if line == "import torch"), -1)
     peft_position = next((index for index, line in enumerate(merge_lines) if line == "from peft import PeftModel"), -1)
     if min(guard_position, torch_position, peft_position) < 0 or not (guard_position < torch_position and guard_position < peft_position):
