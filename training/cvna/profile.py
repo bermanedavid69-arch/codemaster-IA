@@ -56,14 +56,18 @@ def _cpu_flags() -> set[str]:
     return set()
 
 
-def inspect_resources() -> dict:
+def _physical_cores() -> int:
     logical = os.cpu_count() or 1
-    physical = logical
     try:
         import psutil
-        physical = psutil.cpu_count(logical=False) or logical
+        return psutil.cpu_count(logical=False) or logical
     except Exception:
-        pass
+        return logical
+
+
+def inspect_resources() -> dict:
+    logical = os.cpu_count() or 1
+    physical = _physical_cores()
     memory = _memory_bytes()
     flags = _cpu_flags()
     bf16 = bool({"avx512_bf16", "amx_bf16"} & flags)
