@@ -18,6 +18,7 @@ class SandboxLedger:
         self.approvals = {item.approval_id: item for item in approvals}
         self.balances = {"TEST-ACCOUNT-001": Decimal("1000.00"), "TEST-ACCOUNT-002": Decimal("250.00")}
         self.processed_references = set()
+        self.consumed_approvals = set()
         self.events = []
 
     def apply_credit(self, event, now=None):
@@ -40,6 +41,8 @@ class SandboxLedger:
         approval = self.approvals.get(approval_id)
         if approval is None:
             return self._reject(reference, "APPROVAL_NOT_FOUND")
+        if approval_id in self.consumed_approvals:
+            return self._reject(reference, "APPROVAL_ALREADY_USED")
         if approval.account_id != account_id:
             return self._reject(reference, "ACCOUNT_MISMATCH")
         try:
@@ -56,6 +59,7 @@ class SandboxLedger:
 
         self.balances[account_id] += amount
         self.processed_references.add(reference)
+        self.consumed_approvals.add(approval_id)
         result = {"reference": reference, "decision": "ACCEPTED", "reason": "VALID_SYNTHETIC_APPROVAL", "balance": str(self.balances[account_id])}
         self.events.append(result)
         return result
