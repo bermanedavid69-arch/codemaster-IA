@@ -15,7 +15,7 @@ def _remove_unsupported_torchao() -> None:
         return
 
     from packaging.version import Version
-    if Version(installed) > Version("0.16.0"):
+    if Version(installed) >= Version("0.16.0"):
         return
 
     result = subprocess.run(
@@ -26,6 +26,8 @@ def _remove_unsupported_torchao() -> None:
         check=False,
     )
     invalidate_caches()
+    if result.returncode != 0:
+        raise RuntimeError("Échec explicite de la désinstallation de torchao (code " + str(result.returncode) + ") : " + result.stdout[-3000:])
     try:
         remaining = version("torchao")
     except PackageNotFoundError:
@@ -67,7 +69,14 @@ def main() -> None:
     if not list(ADAPTER_DIR.glob("adapter_model.*")):
         raise FileNotFoundError(f"Poids LoRA absents : {ADAPTER_DIR}")
 
+    import json
+    adapter_config = json.loads((ADAPTER_DIR / "adapter_config.json").read_text(encoding="utf-8"))
+    adapter_base = adapter_config.get("base_model_name_or_path")
+    if not adapter_base or adapter_base.rstrip("/") != BASE_MODEL.rstrip("/"):
+        raise RuntimeError(f"Modèle de base incompatible : adaptateur={adapter_base!r}, attendu={BASE_MODEL!r}.")
     tokenizer = AutoTokenizer.from_pretrained(ADAPTER_DIR)
+    if tokenizer.eos_token_id is None:
+        raise RuntimeError("Le tokenizer de l’adaptateur ne fournit pas eos_token_id.")
     base = AutoModelForCausalLM.from_pretrained(
         BASE_MODEL,
         torch_dtype=torch.float16,
@@ -100,7 +109,12 @@ def main() -> None:
         raise RuntimeError("Le modèle fusionné chargé produit des logits non finis.")
     if output.logits.shape[0] != 1 or output.logits.shape[-1] < 1000:
         raise RuntimeError("La vérification d'inférence du modèle fusionné a retourné une forme invalide.")
-    print(f"Fusion validée : poids sauvegardés, rechargés et forward pass réussi dans {MERGED_DIR}")
+    generated = check_model.generate(**prompt, max_new_tokens=12, do_sample=False)
+    generated_text = check_tokenizer.decode(generated[0][prompt["input_ids"].shape[1]:], skip_special_tokens=True)
+    print("Texte généré après rechargement :", repr(generated_text), flush=True)
+    if not generated_text.strip():
+        raise RuntimeError("Le modèle fusionné rechargé n’a généré aucun texte.")
+    print(f"Fusion validée : poids sauvegardés, rechargés, logits finis et génération réussie dans {MERGED_DIR}", flush=True)
 
 
 if __name__ == "__main__":
