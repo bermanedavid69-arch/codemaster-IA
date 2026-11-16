@@ -23,10 +23,11 @@ public final class ConversationTrainer {
     }
 
     public synchronized int save(String userText, String assistantText, String correctedAnswer,
-                                 String domain, boolean confirmedGood) throws Exception {
+                                 String domain, boolean confirmedGood, boolean privacyReviewed) throws Exception {
         if (userText == null || userText.trim().isEmpty()) throw new IllegalArgumentException("Message utilisateur manquant");
         if (assistantText == null || assistantText.trim().isEmpty()) throw new IllegalArgumentException("Réponse CodeMaster manquante");
         String answer = correctedAnswer == null ? "" : correctedAnswer.trim();
+        if (!privacyReviewed) throw new IllegalArgumentException("Confirme que l’exemple est fictif/anonymisé et sans secret");
         if (!confirmedGood && answer.isEmpty()) {
             throw new IllegalArgumentException("Ajoute une réponse corrigée avant l'enregistrement");
         }
