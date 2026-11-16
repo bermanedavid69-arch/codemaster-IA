@@ -45,7 +45,7 @@ public final class MainActivity extends Activity {
         conversationId = getPreferences(0).getString("conversation_id", UUID.randomUUID().toString());
         buildUi();
         restoreHistory();
-        status.setText("Chat prêt. Configure l'adresse HTTPS du moteur CodeMaster pour commencer.");
+        status.setText("Mode hybride prêt. Configure le moteur distant HTTPS ou lance llama.cpp sur localhost:8080 pour le mode local.");
         try {
             if (vault.read() != null) {
                 try {
