@@ -30,7 +30,7 @@ Le résultat attendu est un rapport JSON local avec les décisions ACCEPTED ou R
 - Ne jamais brancher ce simulateur à un réseau ou à un système Moov.
 - Aucun transfert, retrait, crédit réel ou interaction avec un compte client.
 - Les journaux doivent rester synthétiques et ne doivent pas être versés dans les poids du modèle s'ils contiennent des données de mission.
-- Les exemples JSONL sont des candidats pédagogiques défensifs ; ils ne sont pas encore approuvés pour l'entraînement. Ils doivent passer les contrôles de diversité, exactitude, confidentialité et déduplication du dépôt.
+- Les exemples JSONL sont des candidats pédagogiques défensifs ; ils ne sont pas encore approuvés pour l'entraînement. L'application Android peut aussi recueillir des échanges confirmés ou corrigés par l'utilisateur ; ces exemples restent locaux et nécessitent une revue avant toute intégration. Ils doivent passer les contrôles de diversité, exactitude, confidentialité et déduplication du dépôt.
 
 ## Scénarios couverts
 
