@@ -97,7 +97,7 @@ def repo_guard():
     for pin in ("transformers==4.57.6", "peft==0.19.0", "accelerate==1.12.0", "bitsandbytes==0.50.2", "datasets==3.6.0"):
         if pin not in constraints:
             raise RuntimeError("Version Kaggle non figée ou incorrecte : " + pin)
-    for token in ("merge_and_unload(safe_merge=True)", "torch.isfinite", "check_model = AutoModelForCausalLM.from_pretrained(", "check_model(**prompt)"):
+    for token in ("merge_and_unload(safe_merge=True)", "torch.isfinite", "check_model = AutoModelForCausalLM.from_pretrained(", "check_model(**prompt)", "check_model.generate("):
         if token not in merge:
             raise RuntimeError(f"Vérification de fusion absente : {token}")
     print(json.dumps({"guard":"repo","status":"passed","checked_files":len(required),
