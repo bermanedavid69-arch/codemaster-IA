@@ -62,6 +62,10 @@ jobs:
       - name: Check Kaggle credentials
         shell: bash
         run: |
+          if [ -z "$KAGGLE_USERNAME" ]; then
+            echo "::error::Le secret KAGGLE_USERNAME est absent."
+            exit 1
+          fi
           if [ -z "$KAGGLE_API_TOKEN" ]; then
             echo "::error::Ajoute KAGGLE_API_TOKEN dans Settings > Secrets and variables > Actions."
             exit 1
@@ -78,6 +82,9 @@ jobs:
           mkdir -p "$HOME/.kaggle"
           printf "%s" "$KAGGLE_API_TOKEN" > "$HOME/.kaggle/access_token"
           chmod 600 "$HOME/.kaggle/access_token"
+
+      - name: Authenticate and validate Kaggle CLI access
+        run: python training/ci_guard.py --mode kaggle
 
       - name: Restore persistent training checkpoint
         id: state
