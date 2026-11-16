@@ -25,6 +25,10 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
           accept-android-sdk-licenses: true
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Verify Gradle and Android SDK
+        run: gradle --version && sdkmanager --list_installed
       - name: Build debug APK
         run: gradle -p android-app --no-daemon assembleDebug
       - name: Run Android unit tests
