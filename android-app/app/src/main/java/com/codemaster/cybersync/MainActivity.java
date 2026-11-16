@@ -248,19 +248,18 @@ public final class MainActivity extends Activity {
     private void saveTrainingExample() {
         try {
             JSONArray history = new JSONArray(getPreferences(0).getString(HISTORY, "[]"));
-            String lastUser = null;
-            String lastAssistant = null;
-            for (int i = history.length() - 1; i >= 0; i--) {
-                JSONObject item = history.getJSONObject(i);
-                String role = item.optString("role");
-                if (lastAssistant == null && role.equals("assistant")) lastAssistant = item.optString("content");
-                if (lastUser == null && role.equals("user")) lastUser = item.optString("content");
-                if (lastUser != null && lastAssistant != null) break;
-            }
-            if (lastUser == null || lastAssistant == null) {
+            if (history.length() < 2) {
                 status.setText("Il faut d'abord avoir un échange complet avec CodeMaster.");
                 return;
             }
+            JSONObject lastItem = history.getJSONObject(history.length() - 1);
+            JSONObject previousItem = history.getJSONObject(history.length() - 2);
+            if (!"assistant".equals(lastItem.optString("role")) || !"user".equals(previousItem.optString("role"))) {
+                status.setText("Attends une réponse de CodeMaster avant d'enregistrer cet échange.");
+                return;
+            }
+            String lastUser = previousItem.optString("content");
+            String lastAssistant = lastItem.optString("content");
             boolean confirmedGood = trainingQuality.getSelectedItemPosition() == 0;
             String correction = trainingCorrection.getText().toString();
             int count = conversationTrainer.save(lastUser, lastAssistant, correction,
