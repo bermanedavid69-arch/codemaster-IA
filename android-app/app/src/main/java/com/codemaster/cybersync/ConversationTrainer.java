@@ -44,7 +44,8 @@ public final class ConversationTrainer {
         metadata.put("domain", domain == null || domain.trim().isEmpty() ? "general" : domain.trim());
         metadata.put("source", "android_user_review");
         metadata.put("status", "candidate");
-        metadata.put("human_confirmed", confirmedGood);
+        metadata.put("human_confirmed", true);
+        metadata.put("answer_type", answer.isEmpty() ? "user_confirmed" : "user_corrected");
         metadata.put("created_at", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(new Date()));
         metadata.put("sensitive_data_reviewed", true);
         example.put("metadata", metadata);
