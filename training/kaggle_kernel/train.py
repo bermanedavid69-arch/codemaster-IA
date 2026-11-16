@@ -46,7 +46,7 @@ def verify_training_payload(path: Path) -> None:
 
     merge_source = (path / "merge_adapter.py").read_text(encoding="utf-8")
     guard = merge_source.find("_remove_unsupported_torchao()")
-    torch_import = merge_source.find("import torch\\n")
+    torch_import = merge_source.find("import torch\n")
     peft_import = merge_source.find("from peft import PeftModel")
     if guard < 0 or torch_import < 0 or peft_import < 0 or guard > torch_import or guard > peft_import:
         raise RuntimeError(
