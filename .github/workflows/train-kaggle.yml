@@ -72,22 +72,59 @@ jobs:
           printf "%s" "$KAGGLE_API_TOKEN" > "$HOME/.kaggle/access_token"
           chmod 600 "$HOME/.kaggle/access_token"
 
+      - name: Restore persistent training checkpoint
+        id: state
+        shell: bash
+        run: |
+          STATE_ID="$KAGGLE_USERNAME/codemaster-training-state"
+          STATE_DIR="$RUNNER_TEMP/codemaster-training-state"
+          mkdir -p "$STATE_DIR"
+          if kaggle datasets status "$STATE_ID" >/dev/null 2>&1; then
+            kaggle datasets download -d "$STATE_ID" -p "$STATE_DIR" --unzip
+          else
+            cat > "$STATE_DIR/dataset-metadata.json" <<EOF
+          {
+            "title": "CodeMaster Private Training State",
+            "id": "$STATE_ID",
+            "licenses": [{"name": "other"}],
+            "description": "Private persistent QLoRA optimizer and trainer checkpoints for CodeMaster."
+          }
+          EOF
+            printf '{"training_complete": false, "global_step": 0}\n' > "$STATE_DIR/codemaster-state-manifest.json"
+            kaggle datasets create -p "$STATE_DIR" -q -t -r zip
+          fi
+          COMPLETE="$(python - "$STATE_DIR/codemaster-state-manifest.json" <<'PY'
+          import json,sys
+          try:
+              print(str(bool(json.load(open(sys.argv[1],encoding="utf-8")).get("training_complete",False))).lower())
+          except Exception:
+              print("false")
+          PY
+          )"
+          echo "training_complete=$COMPLETE" >> "$GITHUB_OUTPUT"
+          echo "État de formation déjà terminé : $COMPLETE"
+
       - name: Build non-destructive pilot corpus
+        if: steps.state.outputs.training_complete != 'true'
         run: python training/build_pilot_dataset.py --output-dir training/data/pilot
 
       - name: Validate training and evaluation files
+        if: steps.state.outputs.training_complete != 'true'
         run: python training/prepare_dataset.py
 
       - name: Validate corpus quality and leakage
+        if: steps.state.outputs.training_complete != 'true'
         run: python training/check_dataset_quality.py
 
       - name: Prepare private Kaggle dataset payload
+        if: steps.state.outputs.training_complete != 'true'
         run: |
           python training/prepare_kaggle_payload.py \
             --username "$KAGGLE_USERNAME" \
             --output "$RUNNER_TEMP/codemaster-training-data"
 
       - name: Upload or version private Kaggle dataset
+        if: steps.state.outputs.training_complete != 'true'
         shell: bash
         run: |
           DATASET_ID="$KAGGLE_USERNAME/codemaster-training-data"
@@ -103,6 +140,7 @@ jobs:
           fi
 
       - name: Configure private GPU kernel
+        if: steps.state.outputs.training_complete != 'true'
         shell: bash
         run: |
           python - <<'PY'
@@ -118,7 +156,7 @@ jobs:
               "enable_gpu": True,
               "enable_internet": True,
               "machine_shape": "NvidiaTeslaT4",
-              "dataset_sources": [f"{username}/codemaster-training-data"],
+              "dataset_sources": [f"{username}/codemaster-training-data", f"{username}/codemaster-training-state"],
               "competition_sources": [],
               "kernel_sources": [],
               "model_sources": []
@@ -135,6 +173,7 @@ jobs:
           PY
 
       - name: Check GPU allocation and submit only when no session is active
+        if: steps.state.outputs.training_complete != 'true'
         shell: bash
         run: |
           KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
@@ -150,6 +189,7 @@ jobs:
           fi
 
       - name: Monitor the Kaggle GPU queue and keep the training session alive
+        if: steps.state.outputs.training_complete != 'true'
         shell: bash
         run: |
           KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
@@ -189,6 +229,7 @@ jobs:
           done
 
       - name: Download and verify model artifacts
+        if: steps.state.outputs.training_complete != 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/codemaster-artifacts"
           kaggle kernels output "$KAGGLE_USERNAME/codemaster-private-training" \
@@ -199,7 +240,37 @@ jobs:
           find "$RUNNER_TEMP/codemaster-artifacts/codemaster-lora" -maxdepth 1 -name "adapter_model.*" -print -quit | grep -q .
           test -f "$RUNNER_TEMP/codemaster-artifacts/codemaster-training-manifest.json"
 
+      - name: Persist resumable checkpoint for the next GPU session
+        if: steps.state.outputs.training_complete != 'true'
+        shell: bash
+        run: |
+          STATE_ID="$KAGGLE_USERNAME/codemaster-training-state"
+          STATE_PAYLOAD="$RUNNER_TEMP/codemaster-state-payload"
+          mkdir -p "$STATE_PAYLOAD"
+          cp "$RUNNER_TEMP/codemaster-training-state/dataset-metadata.json" "$STATE_PAYLOAD/dataset-metadata.json"
+          LATEST_CHECKPOINT="$(find "$RUNNER_TEMP/codemaster-artifacts/codemaster-lora" -mindepth 1 -maxdepth 1 -type d -name 'checkpoint-*' | sort -V | tail -n 1)"
+          if [ -z "$LATEST_CHECKPOINT" ] || [ ! -f "$LATEST_CHECKPOINT/optimizer.pt" ] || [ ! -f "$LATEST_CHECKPOINT/trainer_state.json" ]; then
+            echo "::error::Checkpoint complet absent ; la session ne peut pas être reprise en sécurité."
+            exit 1
+          fi
+          cp -a "$LATEST_CHECKPOINT" "$STATE_PAYLOAD/"
+          cp "$RUNNER_TEMP/codemaster-artifacts/codemaster-lora/training_state.json" "$STATE_PAYLOAD/training_state.json"
+          python - "$STATE_PAYLOAD/codemaster-state-manifest.json" "$STATE_PAYLOAD/training_state.json" <<'PY'
+          import json,sys
+          state=json.load(open(sys.argv[2],encoding="utf-8"))
+          out={
+            "training_complete":bool(state.get("training_complete",False)),
+            "global_step":state.get("global_step",0),
+            "max_steps":state.get("max_steps"),
+            "epoch":state.get("epoch"),
+            "checkpoint_directory":next((p for p in __import__("os").listdir(__import__("os").path.dirname(sys.argv[1])) if p.startswith("checkpoint-")),None)
+          }
+          json.dump(out,open(sys.argv[1],"w",encoding="utf-8"),ensure_ascii=False,indent=2)
+          PY
+          kaggle datasets version -p "$STATE_PAYLOAD" -m "CodeMaster resumable checkpoint step $(python -c 'import json;print(json.load(open("'$STATE_PAYLOAD'/training_state.json"))["global_step"])')" -q -t -r zip
+
       - name: Retrieve current best-model registry
+        if: steps.state.outputs.training_complete != 'true'
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/codemaster-registry"
@@ -212,6 +283,7 @@ jobs:
           fi
 
       - name: Compare candidate with current champion
+        if: steps.state.outputs.training_complete != 'true'
         run: |
           python training/promote_best_model.py \
             --candidate "$RUNNER_TEMP/codemaster-artifacts" \
@@ -239,6 +311,7 @@ jobs:
           fi
 
       - name: Publish candidate and comparison report
+        if: steps.state.outputs.training_complete != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: codemaster-candidate-and-comparison
