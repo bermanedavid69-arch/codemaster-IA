@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, os, runpy, sys, subprocess, shutil, hashlib
+import json, os, runpy, sys, subprocess, shutil, hashlib, re
 from datetime import datetime, timezone
 from pathlib import Path
 import torch
@@ -23,6 +23,7 @@ def is_training_dataset(path: Path) -> bool:
         path / "data" / "eval.jsonl",
         path / "data" / "manifest.json",
         path / "codemaster-payload-manifest.json",
+        path / "constraints-kaggle.txt",
     )
     return all(item.is_file() for item in required)
 
