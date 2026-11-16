@@ -21,7 +21,7 @@ class FakeTorch:
 
 
 class CVNAVirtualCoreTests(unittest.TestCase):
-    @patch("cvna.core._matrix_trial", side_effect=[(0.4, 10.0), (0.2, 20.0), (0.1, 30.0)])
+    @patch("cvna.core._matrix_trial", side_effect=[(0.4, 10.0), (0.3, 15.0), (0.2, 20.0), (0.1, 30.0)])
     def test_selects_fastest_measured_thread_count(self, trial):
         fake = FakeTorch()
         with patch("cvna.profile._cpu_flags", return_value={"avx2", "avx512_bf16"}):
