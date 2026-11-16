@@ -48,7 +48,7 @@ jobs:
     outputs:
       should_run: ${{ steps.guard.outputs.should_run }}
     steps:
-      - name: Allow one successful training per UTC day
+      - name: Allow one successful training per local day
         id: guard
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,15 +56,42 @@ jobs:
         run: |
           TODAY="$(TZ=Africa/Ndjamena date +%F)"
           export TODAY
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/train-kaggle.yml/runs?per_page=100" > "$RUNNER_TEMP/workflow-runs.json"
-          COUNT="$(python -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/workflow-runs.json")); today=os.environ["TODAY"]; current=int(os.environ["GITHUB_RUN_ID"]); from datetime import datetime; from zoneinfo import ZoneInfo; tz=ZoneInfo("Africa/Ndjamena"); print(sum(1 for r in d.get("workflow_runs",[]) if int(r.get("id",0)) != current and r.get("status") == "completed" and r.get("conclusion") == "success" and str(r.get("name","")).startswith("CodeMaster daily cyber training") and datetime.fromisoformat(r["created_at"].replace("Z","+00:00")).astimezone(tz).date().isoformat() == today))')"
-          if [ "$COUNT" -gt 0 ]; then
-            echo "Une session a déjà réussi aujourd'hui (UTC)."
-            echo "should_run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "Aucune session réussie aujourd'hui : vérification GPU autorisée."
+          if ! gh api "repos/$GITHUB_REPOSITORY/actions/workflows/train-kaggle.yml/runs?per_page=100" > "$RUNNER_TEMP/workflow-runs.json"; then
+            echo "::warning::Impossible de lire l'historique GitHub Actions ; la session de formation sera autorisée."
             echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          python - <<'PY'
+          import json, os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+
+          path = os.path.join(os.environ["RUNNER_TEMP"], "workflow-runs.json")
+          today = os.environ["TODAY"]
+          current = int(os.environ["GITHUB_RUN_ID"])
+          tz = ZoneInfo("Africa/Ndjamena")
+          try:
+              data = json.load(open(path, encoding="utf-8"))
+              count = sum(
+                  1 for run in data.get("workflow_runs", [])
+                  if int(run.get("id", 0)) != current
+                  and run.get("status") == "completed"
+                  and run.get("conclusion") == "success"
+                  and str(run.get("name", "")).startswith("CodeMaster daily cyber training")
+                  and datetime.fromisoformat(run["created_at"].replace("Z", "+00:00")).astimezone(tz).date().isoformat() == today
+              )
+          except Exception as exc:
+              print(f"::warning::Lecture de l'historique impossible ({exc}); formation autorisée.")
+              count = 0
+          if count:
+              print("Une session a déjà réussi aujourd'hui à N'Djamena.")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("should_run=false\\n")
+          else:
+              print("Aucune session réussie aujourd'hui : formation autorisée.")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("should_run=true\\n")
+          PY
 
   train:
     needs: daily-gate
