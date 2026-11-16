@@ -122,7 +122,7 @@ def main() -> None:
     ))
     model.print_trainable_parameters()
     (args.output_dir / "cvna-virtual-core-report.json").write_text(
-        json.dumps(core_report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(core_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
 
     class TimeLimit(TrainerCallback):
