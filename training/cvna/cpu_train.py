@@ -59,6 +59,15 @@ def main() -> None:
             + json.dumps(resources, ensure_ascii=False)
         )
 
+    # Configure native CPU runtimes before importing PyTorch/MKL/OpenMP.
+    os.environ.setdefault("OMP_NUM_THREADS", str(max(1, int(resources["physical_cores"]) - 1)))
+    os.environ.setdefault("MKL_NUM_THREADS", os.environ["OMP_NUM_THREADS"])
+    os.environ.setdefault("OMP_DYNAMIC", "FALSE")
+    os.environ.setdefault("MKL_DYNAMIC", "FALSE")
+    os.environ.setdefault("KMP_BLOCKTIME", "0")
+    os.environ.setdefault("OMP_PROC_BIND", "close")
+    os.environ.setdefault("OMP_PLACES", "cores")
+
     import torch
     from datasets import Dataset
     from peft import LoraConfig, get_peft_model
@@ -66,10 +75,10 @@ def main() -> None:
 
     physical_cores = max(1, int(resources["physical_cores"]))
     threads = max(1, physical_cores - 1)
-    os.environ.setdefault("OMP_NUM_THREADS", str(threads))
-    os.environ.setdefault("MKL_NUM_THREADS", str(threads))
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     torch.set_num_threads(threads)
+    if hasattr(torch.backends, "mkldnn"):
+        torch.backends.mkldnn.enabled = True
     try:
         torch.set_num_interop_threads(1)
     except RuntimeError:
