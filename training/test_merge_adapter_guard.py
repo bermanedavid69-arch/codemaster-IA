@@ -5,8 +5,8 @@ import unittest
 class MergeAdapterGuardTests(unittest.TestCase):
     def test_torchao_guard_runs_before_torch_and_peft_imports(self):
         source = (Path(__file__).resolve().parent / "merge_adapter.py").read_text(encoding="utf-8")
-        guard = source.index("_remove_unsupported_torchao()\\n\\nimport gc")
-        torch_import = source.index("import torch\\n")
+        guard = source.index("_remove_unsupported_torchao()" + chr(10) * 2 + "import gc")
+        torch_import = source.index("import torch" + chr(10))
         peft_import = source.index("from peft import PeftModel")
         self.assertLess(guard, torch_import)
         self.assertLess(guard, peft_import)
