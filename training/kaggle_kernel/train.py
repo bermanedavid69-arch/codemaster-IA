@@ -35,7 +35,7 @@ def verify_training_payload(path: Path) -> None:
     if manifest.get("schema_version") != 1:
         raise RuntimeError("Version du manifeste de scripts Kaggle inconnue.")
 
-    required_scripts = ("train_qlora.py", "merge_adapter.py", "prepare_dataset.py", "check_dataset_quality.py")
+    required_scripts = ("train_qlora.py", "merge_adapter.py", "prepare_dataset.py", "check_dataset_quality.py", "constraints-kaggle.txt")
     hashes = manifest.get("scripts", {})
     for name in required_scripts:
         script_path = path / name
