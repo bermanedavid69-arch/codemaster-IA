@@ -9,6 +9,8 @@ on:
       - "training/test_cvna_accelerator.py"
       - "training/cvna/autotune.py"
       - "training/test_cvna_autotune.py"
+      - "training/cvna/core.py"
+      - "training/test_cvna_core.py"
       - "training/test_cvna_core.py"
       - ".github/workflows/validate-cvna.yml"
   workflow_dispatch:
@@ -35,3 +37,4 @@ jobs:
           python -m training.cvna.benchmark --help
           python -m training.cvna.cpu_train --help
           python -m training.cvna.autotune --help
+          python -m training.cvna.core --help
