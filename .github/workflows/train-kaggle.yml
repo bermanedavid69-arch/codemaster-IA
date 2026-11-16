@@ -212,6 +212,7 @@ jobs:
           QUEUE_MINUTES=0
           RUN_MINUTES=0
           RUNNING=0
+          UNKNOWN_POLLS=0
           while true; do
             STATUS="$(kaggle kernels status "$KERNEL_ID" 2>&1 || true)"
             echo "$STATUS"
@@ -227,8 +228,17 @@ jobs:
             if [[ "$LOWER_STATUS" == *"running"* ]]; then
               RUNNING=1
               RUN_MINUTES=$((RUN_MINUTES + 1))
+              UNKNOWN_POLLS=0
             elif [[ "$LOWER_STATUS" == *"queued"* && "$RUNNING" -eq 0 ]]; then
               QUEUE_MINUTES=$((QUEUE_MINUTES + 1))
+              UNKNOWN_POLLS=0
+            else
+              UNKNOWN_POLLS=$((UNKNOWN_POLLS + 1))
+            fi
+            if [[ "$UNKNOWN_POLLS" -ge 3 ]]; then
+              echo "::error::Trois réponses Kaggle consécutives sont inconnues ou inexploitables. Arrêt propre au lieu d'attendre jusqu'au timeout."
+              kaggle kernels logs "$KERNEL_ID" || true
+              exit 1
             fi
             if [[ "$RUNNING" -eq 0 && "$QUEUE_MINUTES" -ge "$QUEUE_LIMIT_MINUTES" ]]; then
               echo "::warning::Aucun GPU attribué après 25 minutes. La session Kaggle reste à vérifier au prochain cycle horaire ; aucune disponibilité GPU n'est inventée."
