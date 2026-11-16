@@ -40,6 +40,12 @@ def compare(candidate: dict, incumbent: dict | None) -> tuple[bool, str]:
     return True, "candidate_has_lower_eval_loss"
 
 
+def decide(candidate: dict, incumbent: dict | None) -> tuple[bool, str]:
+    if candidate.get("training_complete") is not True:
+        return False, "training_incomplete_checkpoint_saved_for_resume"
+    return compare(candidate, incumbent)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--candidate", type=Path, required=True)
@@ -59,10 +65,7 @@ def main() -> None:
 
     incumbent_manifest_path = args.registry / "best-model-manifest.json"
     incumbent = read_json(incumbent_manifest_path) if incumbent_manifest_path.is_file() else None
-    if candidate_manifest.get("training_complete") is not True:
-        promote, reason = False, "training_incomplete_checkpoint_saved_for_resume"
-    else:
-        promote, reason = compare(candidate_manifest, incumbent)
+    promote, reason = decide(candidate_manifest, incumbent)
 
     result = {
         "promoted": promote,
