@@ -76,9 +76,9 @@ def main() -> None:
     physical_cores = max(1, int(resources["physical_cores"]))
     threads = max(1, physical_cores - 1)
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
-    torch.set_num_threads(threads)
-    if hasattr(torch.backends, "mkldnn"):
-        torch.backends.mkldnn.enabled = True
+    from .core import configure_virtual_core
+    virtual_core, core_report = configure_virtual_core(torch, resources)
+    threads = int(core_report["selected_threads"])
     try:
         torch.set_num_interop_threads(1)
     except RuntimeError:
@@ -125,6 +125,9 @@ def main() -> None:
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
     ))
     model.print_trainable_parameters()
+    (args.output_dir / "cvna-virtual-core-report.json").write_text(
+        json.dumps(core_report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+    )
 
     class TimeLimit(TrainerCallback):
         def __init__(self):
@@ -212,6 +215,7 @@ def main() -> None:
         "elapsed_seconds": round(elapsed, 2),
         "eval_loss": float(eval_loss),
         "bf16": use_bf16,
+        "virtual_tensor_core": core_report,
         "resources": resources,
         "train_examples": len(train_rows),
         "eval_examples": len(eval_rows),
