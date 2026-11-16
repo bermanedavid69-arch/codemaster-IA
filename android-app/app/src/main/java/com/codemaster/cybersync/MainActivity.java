@@ -321,7 +321,7 @@ public final class MainActivity extends Activity {
                     responseMode = "distant";
                     conversationId = result.optString("conversation_id", conversationId);
                 } else if (mode == 2) {
-                    reply = callLocal(local, message);
+                    reply = callLocal(message);
                     responseMode = "local";
                 } else {
                     try {
@@ -330,7 +330,7 @@ public final class MainActivity extends Activity {
                         responseMode = "distant";
                         conversationId = result.optString("conversation_id", conversationId);
                     } catch (Exception remoteError) {
-                        reply = callLocal(local, message);
+                        reply = callLocal(message);
                         responseMode = "local (secours après erreur distante)";
                     }
                 }
