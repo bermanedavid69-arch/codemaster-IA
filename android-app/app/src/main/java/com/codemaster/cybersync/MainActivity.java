@@ -112,8 +112,9 @@ public final class MainActivity extends Activity {
         saveServer.setOnClickListener(v -> {
             String endpoint = serverUrl.getText().toString().trim().replaceAll("/+$", "");
             int selectedMode = modeSpinner.getSelectedItemPosition();
-            if (selectedMode != 2 && !endpoint.startsWith("https://")) {
-                status.setText("Le mode distant nécessite une adresse HTTPS.");
+            if ((selectedMode == 1 && !endpoint.startsWith("https://"))
+                    || (selectedMode == 0 && !endpoint.isEmpty() && !endpoint.startsWith("https://"))) {
+                status.setText("Le mode distant nécessite une adresse HTTPS. En mode hybride, tu peux laisser le serveur vide pour utiliser directement le moteur local.");
                 return;
             }
             getPreferences(0).edit()
@@ -303,8 +304,9 @@ public final class MainActivity extends Activity {
         if (message.isEmpty()) return;
         String remote = serverUrl.getText().toString().trim().replaceAll("/+$", "");
         int mode = modeSpinner.getSelectedItemPosition();
-        if (mode != 2 && !remote.startsWith("https://")) {
-            status.setText("Configure une URL HTTPS pour le moteur distant.");
+        if ((mode == 1 && !remote.startsWith("https://"))
+                || (mode == 0 && !remote.isEmpty() && !remote.startsWith("https://"))) {
+            status.setText("Le mode distant nécessite une URL HTTPS. En mode hybride, laisse le serveur vide pour utiliser le moteur local.");
             return;
         }
         String key = apiKey.getText().toString().trim();
