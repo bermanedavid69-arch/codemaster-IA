@@ -1,5 +1,5 @@
 import unittest
-from promote_best_model import compare
+from promote_best_model import compare, decide
 
 
 class BestModelComparisonTests(unittest.TestCase):
@@ -9,6 +9,18 @@ class BestModelComparisonTests(unittest.TestCase):
             "eval_dataset_sha256": "same-fixed-eval-split",
             "eval_loss": 2.10,
         }
+
+    def test_incomplete_training_is_never_promoted(self):
+        candidate = dict(self.champion, training_complete=False)
+        accepted, reason = decide(candidate, None)
+        self.assertFalse(accepted)
+        self.assertEqual(reason, "training_incomplete_checkpoint_saved_for_resume")
+
+    def test_completed_training_can_be_compared(self):
+        candidate = dict(self.champion, training_complete=True)
+        accepted, reason = decide(candidate, None)
+        self.assertTrue(accepted)
+        self.assertEqual(reason, "initial_champion")
 
     def test_first_valid_candidate_becomes_initial_champion(self):
         candidate = dict(self.champion)
