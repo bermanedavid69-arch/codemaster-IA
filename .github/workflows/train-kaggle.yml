@@ -25,6 +25,13 @@ on:
         default: "300"
   schedule:
     - cron: "0 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/train-kaggle.yml"
+      - "training/train_qlora.py"
+      - "training/merge_adapter.py"
+      - "training/kaggle_kernel/train.py"
 
 permissions:
   contents: write
