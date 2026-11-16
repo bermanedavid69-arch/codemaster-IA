@@ -180,7 +180,7 @@ def main() -> int:
     repair = safe_manifest_repair(manifest, report_dir)
     findings.append(repair)
     network_config = app_dir / "src" / "main" / "res" / "xml" / "network_security_config.xml"
-    if "network_security_config" in manifest.read_text(encoding="utf-8", errors="replace") and not network_config.is_file():
+    if manifest.is_file() and "network_security_config" in manifest.read_text(encoding="utf-8", errors="replace") and not network_config.is_file():
         findings.append("Configuration réseau référencée mais absente.")
 
     if any(item.startswith("Java 17+") or item.startswith("Java introuvable") or item.startswith("Android SDK introuvable") or "Plateforme Android 35 absente" in item or "Build Tools 35.0.0 absents" in item for item in findings):
