@@ -13,7 +13,7 @@ from .profile import inspect_resources
 def main() -> None:
     root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description="Route CodeMaster training to CUDA or the guarded CPU engine.")
-    parser.add_argument("--data-dir", type=Path, default=root / "training" / "data" / "pilot")
+    parser.add_argument("--data-dir", type=Path, default=root / "training" / "data")
     parser.add_argument("--output-dir", type=Path, default=root / "training" / "outputs" / "cvna")
     parser.add_argument("--cpu-max-seconds", type=int, default=3600)
     parser.add_argument("--max-length", type=int, default=512)
