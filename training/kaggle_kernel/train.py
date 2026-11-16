@@ -108,7 +108,7 @@ def main():
         print("Aucun checkpoint persistant trouvé : premier entraînement.")
 
     subprocess.run([
-        sys.executable, "-m", "pip", "install",
+        sys.executable, "-m", "pip", "install", "--retries", "5", "--timeout", "60",
         "transformers==4.57.6", "datasets==3.6.0", "peft>=0.17.1,<1",
         "bitsandbytes==0.50.2", "accelerate>=1,<2", "sentencepiece>=0.2,<1",
     ], check=True)
