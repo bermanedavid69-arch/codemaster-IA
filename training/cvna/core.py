@@ -112,9 +112,26 @@ class VirtualTensorCore:
     def __init__(self, torch, profile: VirtualCoreProfile):
         self.torch = torch
         self.profile = profile
+        self.commands_executed = 0
+
+    def submit(self, kernel, *args, **kwargs):
+        result = kernel(*args, **kwargs)
+        self.commands_executed += 1
+        return result
 
     def matmul(self, left, right):
-        return self.torch.matmul(left, right)
+        return self.submit(self.torch.matmul, left, right)
+
+    def linear(self, inputs, weights, bias=None):
+        return self.submit(self.torch.nn.functional.linear, inputs, weights, bias)
+
+    def attention(self, query, key, value, **kwargs):
+        kernel = self.torch.nn.functional.scaled_dot_product_attention
+        return self.submit(kernel, query, key, value, **kwargs)
+
+    def synchronize(self):
+        # CPU kernels are synchronous; preserve a familiar accelerator API.
+        return None
 
     def autocast(self):
         if self.profile.bf16_acceleration:
@@ -123,7 +140,11 @@ class VirtualTensorCore:
         return nullcontext()
 
     def report(self) -> dict:
-        return asdict(self.profile)
+        report = asdict(self.profile)
+        report["logical_device"] = "CVNA-VirtualTensorCore"
+        report["commands_executed"] = self.commands_executed
+        report["execution_backend"] = "real CPU / PyTorch / oneDNN where available"
+        return report
 
 
 def configure_virtual_core(torch, resources: dict) -> tuple[VirtualTensorCore, dict]:
