@@ -109,20 +109,21 @@ public final class MainActivity extends Activity {
         connection.addView(apiKey);
         Button saveServer = button("Enregistrer le serveur");
         saveServer.setOnClickListener(v -> {
-            String endpoint = serverUrl.getText().toString().trim();
-            if (!endpoint.startsWith("https://")) {
-                status.setText("Sécurité : indique une adresse HTTPS valide.");
+            String endpoint = serverUrl.getText().toString().trim().replaceAll("/+$", "");
+            String local = localUrl.getText().toString().trim().replaceAll("/+$", "");
+            int selectedMode = modeSpinner.getSelectedItemPosition();
+            if (selectedMode != 2 && !endpoint.startsWith("https://")) {
+                status.setText("Le mode distant nécessite une adresse HTTPS.");
                 return;
             }
-            String local = localUrl.getText().toString().trim().replaceAll("/+$", "");
-            if (!(local.startsWith("http://localhost:") || local.startsWith("https://"))) {
+            if (selectedMode != 1 && !(local.startsWith("http://localhost:") || local.startsWith("https://"))) {
                 status.setText("Le moteur local doit utiliser localhost en HTTP ou une URL HTTPS.");
                 return;
             }
             getPreferences(0).edit()
-                    .putString("server_url", endpoint.replaceAll("/+$", ""))
+                    .putString("server_url", endpoint)
                     .putString("local_url", local)
-                    .putInt("engine_mode", modeSpinner.getSelectedItemPosition())
+                    .putInt("engine_mode", selectedMode)
                     .apply();
             status.setText("Configuration hybride enregistrée.");
         });
