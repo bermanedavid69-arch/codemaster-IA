@@ -2,7 +2,7 @@ name: CodeMaster training data validation
 
 on:
   push:
-    branches: [main, feature/android-cyber-sync, fix/torchao-merge-kaggle-20261116]
+    branches: [main, feature/android-cyber-sync, fix/torchao-merge-kaggle-20261116, fix/merge-torchao-final]
     paths:
       - "training/**"
       - ".github/workflows/train-kaggle.yml"
