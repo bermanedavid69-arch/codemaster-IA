@@ -90,6 +90,10 @@ def main():
         "transformers==4.57.6", "datasets==3.6.0", "peft>=0.14,<1",
         "bitsandbytes==0.50.2", "accelerate>=1,<2", "sentencepiece>=0.2,<1",
     ], check=True)
+    subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "torchao"], check=False)
+    import importlib.util
+    if importlib.util.find_spec("torchao") is not None:
+        raise RuntimeError("torchao reste installé malgré la désinstallation ; fusion interrompue pour éviter le conflit de versions.")
     import inspect
     import transformers
     from transformers import TrainingArguments
@@ -110,14 +114,6 @@ def main():
     gc.collect()
     torch.cuda.empty_cache()
 
-    # Kaggle images may ship an old torchao build. PEFT detects it during
-    # adapter loading and raises instead of falling back to standard LoRA.
-    # This project does not use torchao quantization, so remove the optional
-    # package before merging the trained adapter into the base model.
-    subprocess.run(
-        [sys.executable, "-m", "pip", "uninstall", "-y", "torchao"],
-        check=False,
-    )
     runpy.run_path(str(dataset_dir / "merge_adapter.py"), run_name="__main__")
 
     if not (ADAPTER_DIR / "adapter_config.json").is_file() or not list(ADAPTER_DIR.glob("adapter_model.*")):
