@@ -51,7 +51,7 @@ def verify_training_payload(path: Path) -> None:
     guard_lines = [index for index, line in enumerate(lines) if line == "_remove_unsupported_torchao()"]
     torch_import = next((index for index, line in enumerate(lines) if line == "import torch"), -1)
     peft_import = next((index for index, line in enumerate(lines) if line == "from peft import PeftModel"), -1)
-    guard = guard_lines[-1] if guard_lines else -1
+    guard = guard_lines[0] if guard_lines else -1
     if guard < 0 or torch_import < 0 or peft_import < 0 or not (guard < torch_import and guard < peft_import):
         raise RuntimeError(
             "Script de fusion Kaggle ancien ou non sécurisé : l’appel du garde TorchAO doit "
