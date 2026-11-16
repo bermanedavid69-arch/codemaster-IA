@@ -40,6 +40,8 @@ def repo_guard():
         "training/merge_adapter.py",
         "training/kaggle_kernel/train.py",
         "training/kaggle_kernel/preflight.py",
+        "training/promote_best_model.py",
+        "training/test_promote_best_model.py",
     ]
     missing = [p for p in required if not (ROOT / p).is_file()]
     if missing:
@@ -73,6 +75,12 @@ def repo_guard():
     for token in ("torch.cuda.is_available()", "optimizer.pt", "trainer_state.json", "preflight.py"):
         if token not in source:
             raise RuntimeError(f"Protection Kaggle manquante dans train.py : {token}")
+    promotion = (ROOT / "training/promote_best_model.py").read_text(encoding="utf-8")
+    if "candidate.get(\"training_complete\") is not True" not in promotion:
+        raise RuntimeError("Promotion non protégée : un entraînement incomplet pourrait devenir champion.")
+    promotion_tests = (ROOT / "training/test_promote_best_model.py").read_text(encoding="utf-8")
+    if "test_incomplete_training_is_never_promoted" not in promotion_tests:
+        raise RuntimeError("Test de non-promotion des checkpoints incomplets absent.")
     merge = (ROOT / "training/merge_adapter.py").read_text(encoding="utf-8")
     for token in ("merge_and_unload(safe_merge=True)", "torch.isfinite", "check_model = AutoModelForCausalLM.from_pretrained(", "check_model(**prompt)")
         if token not in merge:
