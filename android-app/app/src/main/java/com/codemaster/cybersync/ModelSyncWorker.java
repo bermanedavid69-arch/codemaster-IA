@@ -20,6 +20,10 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
+import android.util.Log;
 
 public final class ModelSyncWorker extends Worker {
     private static final String CHANNEL = "codemaster_model_sync";
@@ -39,6 +43,9 @@ public final class ModelSyncWorker extends Worker {
             String version = manifest.getString("model_version");
             String filename = manifest.getString("model_asset");
             String expectedHash = manifest.getString("sha256").toLowerCase();
+            if (!version.matches("[A-Za-z0-9._-]{1,80}")) throw new SecurityException("Version de modèle invalide");
+            if (!filename.matches("[A-Za-z0-9._-]{1,160}\\.gguf")) throw new SecurityException("Nom de fichier GGUF invalide");
+            if (!expectedHash.matches("[0-9a-f]{64}")) throw new SecurityException("Empreinte SHA-256 invalide");
             JSONObject modelAsset = findAsset(assets, filename);
             if (modelAsset == null) return Result.failure(new Data.Builder().putString("error", "Fichier GGUF absent de la Release").build());
 
