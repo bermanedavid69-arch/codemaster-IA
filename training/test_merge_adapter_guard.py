@@ -17,6 +17,22 @@ class MergeAdapterGuardTests(unittest.TestCase):
         self.assertIn("check_model(**prompt)", source)
         self.assertIn("torch.isfinite(output.logits).all().item()", source)
 
+    def test_kaggle_payload_is_hashed_and_checked_before_training(self):
+        root = Path(__file__).resolve().parent
+        payload_builder = (root / "prepare_kaggle_payload.py").read_text(encoding="utf-8")
+        kernel = (root / "kaggle_kernel" / "train.py").read_text(encoding="utf-8")
+        self.assertIn("codemaster-payload-manifest.json", payload_builder)
+        self.assertIn("hashlib.sha256(source.read_bytes()).hexdigest()", payload_builder)
+        self.assertIn("def verify_training_payload(path: Path)", kernel)
+        self.assertIn("verify_training_payload(dataset_dir)", kernel)
+        self.assertLess(kernel.index("verify_training_payload(dataset_dir)"),
+                        kernel.index('runpy.run_path(str(dataset_dir / "train_qlora.py")'))
+
+    def test_kaggle_rejects_a_merge_script_without_torchao_guard(self):
+        kernel = (Path(__file__).resolve().parent / "kaggle_kernel" / "train.py").read_text(encoding="utf-8")
+        self.assertIn("_remove_unsupported_torchao()", kernel)
+        self.assertIn("Script de fusion Kaggle ancien ou non sécurisé", kernel)
+
 
 if __name__ == "__main__":
     unittest.main()
