@@ -22,8 +22,38 @@ def is_training_dataset(path: Path) -> bool:
         path / "data" / "train.jsonl",
         path / "data" / "eval.jsonl",
         path / "data" / "manifest.json",
+        path / "codemaster-payload-manifest.json",
     )
     return all(item.is_file() for item in required)
+
+
+def verify_training_payload(path: Path) -> None:
+    manifest_path = path / "codemaster-payload-manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("schema_version") != 1:
+        raise RuntimeError("Version du manifeste de scripts Kaggle inconnue.")
+
+    required_scripts = ("train_qlora.py", "merge_adapter.py", "prepare_dataset.py", "check_dataset_quality.py")
+    hashes = manifest.get("scripts", {})
+    for name in required_scripts:
+        script_path = path / name
+        expected = hashes.get(name)
+        if not script_path.is_file() or not isinstance(expected, str):
+            raise RuntimeError(f"Payload Kaggle incomplet : empreinte absente pour {name}.")
+        actual = hashlib.sha256(script_path.read_bytes()).hexdigest()
+        if actual != expected:
+            raise RuntimeError(f"Payload Kaggle altéré ou périmé : empreinte incorrecte pour {name}.")
+
+    merge_source = (path / "merge_adapter.py").read_text(encoding="utf-8")
+    guard = merge_source.find("_remove_unsupported_torchao()")
+    torch_import = merge_source.find("import torch\\n")
+    peft_import = merge_source.find("from peft import PeftModel")
+    if guard < 0 or torch_import < 0 or peft_import < 0 or guard > torch_import or guard > peft_import:
+        raise RuntimeError(
+            "Script de fusion Kaggle ancien ou non sécurisé : le contrôle TorchAO doit "
+            "être exécuté avant les imports de torch et PEFT. Republie le dataset depuis la branche corrigée."
+        )
+    print("Intégrité du payload Kaggle validée : scripts et garde TorchAO conformes.")
 
 
 def locate_dataset() -> Path:
@@ -65,6 +95,7 @@ def main():
         raise RuntimeError("Aucun GPU CUDA n'a été attribué à cette session Kaggle.")
 
     dataset_dir = locate_dataset()
+    verify_training_payload(dataset_dir)
     data_dir = dataset_dir / "data"
     os.environ["CODEMASTER_DATA_DIR"] = str(data_dir)
     os.environ["CODEMASTER_OUTPUT_DIR"] = str(ADAPTER_DIR)
