@@ -4,7 +4,6 @@ on:
   workflow_run:
     workflows:
       - CodeMaster private GPU training (Kaggle)
-      - CodeMaster training data validation
     types:
       - completed
     branches:
@@ -38,6 +37,32 @@ jobs:
             );
             if (!failed.length) {
               core.info("No failed job to recover.");
+              return;
+            }
+
+            // A runner_id of 0 and no steps means GitHub never allocated a runner.
+            // Retrying this as an application failure cannot help and can create a retry storm.
+            const unassigned = failed.filter(job => !job.runner_id && (!job.steps || job.steps.length === 0));
+            if (unassigned.length) {
+              const title = "[Runner indisponible] CodeMaster training not started";
+              const existing = await github.rest.search.issuesAndPullRequests({
+                q: 'repo:' + owner + '/' + repo + ' is:issue is:open "[Runner indisponible] CodeMaster training not started"'
+              });
+              if (!existing.data.items.length) {
+                await github.rest.issues.create({
+                  owner, repo, title,
+                  body: [
+                    "GitHub a marqué le job en échec sans lui attribuer de runner.",
+                    "",
+                    "Run : " + run.html_url,
+                    "Job(s) : " + unassigned.map(job => job.name + " (runner_id=0, aucune étape)").join(", "),
+                    "",
+                    "Ce n'est pas une erreur Python/Kaggle/QLoRA : aucun code du job n'a été exécuté.",
+                    "Aucune relance automatique n'est lancée pour éviter une boucle. Vérifier la disponibilité et les quotas GitHub Actions, puis relancer manuellement le workflow."
+                  ].join("\n")
+                });
+              }
+              core.warning("No GitHub runner was allocated. Training did not start; automatic retry intentionally suppressed.");
               return;
             }
 
