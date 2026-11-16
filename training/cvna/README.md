@@ -18,7 +18,7 @@ From the repository root:
     python -m training.cvna.profile
     python -m training.cvna.core
     python -m training.cvna.benchmark --size 1024 --iterations 10
-    python -m training.cvna.cpu_train --data-dir training/data/pilot --output-dir training/outputs/cvna-cpu --max-length 512 --epochs 1 --max-seconds 3600
+    python -m training.cvna.cpu_train --data-dir training/data --output-dir training/outputs/cvna-cpu --max-length 512 --epochs 1 --max-seconds 3600
 
 Install in a dedicated Python environment:
 
@@ -44,3 +44,7 @@ The thread-count benchmark is a matrix-multiplication proxy, not a guarantee of 
 By default, Qwen2.5-1.5B CPU training is refused unless at least 24 GiB of available memory and four physical CPU cores are detected. This intentionally excludes the user's known 4 GiB laptop: it should not be used to load and train this 1.5B model.
 
 A CPU LoRA run can be dramatically slower than a GPU run. It is a continuity/fallback path, not a replacement for a modern GPU. No cloud machine is provisioned and no paid service is activated by these scripts.
+
+## Automatic backend selection
+
+Run `python -m training.cvna.dispatch` from the repository root. It uses the existing `training/data/train.jsonl` and `training/data/eval.jsonl` splits, selects the existing CUDA QLoRA trainer when CUDA is present, and otherwise starts the guarded CPU LoRA path only if the host passes the memory/core checks. If the CPU host is too small, it exits safely instead of swapping or corrupting a checkpoint.
