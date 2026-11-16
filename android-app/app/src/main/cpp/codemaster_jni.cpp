@@ -119,8 +119,8 @@ Java_com_codemaster_cybersync_LocalLlamaEngine_nativeComplete(
                 vocab, prompt.c_str(), static_cast<int32_t>(prompt.size()),
                 tokens.data(), static_cast<int32_t>(tokens.size()), true, true);
     }
-    if (token_count <= 0 || token_count > 1800) {
-        throw_java(env, "Conversation trop longue pour le contexte mobile. Réduis l'historique et réessaie.");
+    if (token_count <= 0 || token_count > 1600) {
+        throw_java(env, "Conversation trop longue : 1600 tokens maximum sont réservés au contexte et à la réponse mobile. Réduis l'historique et réessaie.");
         return nullptr;
     }
     tokens.resize(static_cast<size_t>(token_count));
