@@ -38,6 +38,7 @@ Lancer :
 ```bash
 python3 android-app/tools/android_repair.py --self-test
 python3 android-app/tools/android_repair.py --project android-app --attempts 3
+python3 android-app/tools/android_repair.py --project android-app --attempts 1 --device-diagnostics
 ```
 
 Le script :
@@ -45,6 +46,7 @@ Le script :
 - répare uniquement l'attribut `android:exported` manquant sur une activité launcher, après sauvegarde ;
 - relance les erreurs transitoires connues avec un nombre maximal de tentatives ;
 - conserve les journaux et un rapport JSON ;
+- peut, en option, relancer une application déjà installée via ADB et capturer logcat avec `--device-diagnostics` (n'installe ni ne désinstalle rien) ;
 - ne réécrit pas automatiquement le code Java en cas d'erreur de compilation déterministe : il s'arrête et conserve le diagnostic pour éviter de casser une fonction qui marche.
 
 ## Validation requise avant installation
