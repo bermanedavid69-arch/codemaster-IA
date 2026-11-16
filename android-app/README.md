@@ -1,36 +1,59 @@
-# CodeMaster Cyber — application Android
+# CodeMaster Cyber Android
 
-L'application propose une interface de chat avec historique local, identifiant de conversation persistant et connexion au moteur CodeMaster via HTTPS. Elle conserve également la connexion GitHub et la synchronisation du modèle.
+## Compatibilité
 
-## Chat
+- Application ID : `com.codemaster.cybersync`
+- Android minimum : API 26 (Android 8.0)
+- Android cible : API 35
+- Le Samsung Galaxy Note 10 Plus sous Android 12 (API 31) est compatible avec ces niveaux SDK.
 
-1. Démarrer le moteur FastAPI CodeMaster (`engine/main.py`) sur un ordinateur ou serveur accessible depuis le téléphone.
-2. Configurer une adresse HTTPS publique ou privée joignable par le téléphone et terminant sur le moteur (par exemple un reverse proxy HTTPS vers le port 8000).
-3. Dans l'application, saisir cette URL, puis envoyer un message.
-4. Si le moteur est configuré avec `CODEMASTER_API_KEY`, saisir la même clé dans le champ dédié. Le serveur vérifie `Authorization: Bearer <clé>`.
+## Modes de conversation
 
-Ne pas exposer directement le port du moteur sur Internet sans HTTPS et clé API. Le moteur Ollama doit être accessible au serveur CodeMaster, pas directement au téléphone. Le chat actuel est connecté au moteur distant : il ne prétend pas exécuter localement le GGUF sur le téléphone.
+Dans l'application, le sélecteur de moteur propose :
 
-## Connexion GitHub et mises à jour
+1. **Hybride : distant puis local** — utilise d'abord le moteur CodeMaster HTTPS (`POST /chat`). En cas d'échec de connexion, tente le serveur local llama.cpp.
+2. **Moteur distant CodeMaster** — utilise uniquement le moteur HTTPS.
+3. **Moteur local llama.cpp** — utilise l'API compatible OpenAI de llama.cpp à `/v1/chat/completions`.
 
-Le dépôt CodeMaster est privé. Créer une OAuth App GitHub, activer Device Flow, puis saisir son **Client ID public** dans l'application. Le jeton est chiffré avec Android Keystore.
+Le moteur local par défaut est `http://localhost:8080`. Pour des raisons de sécurité, le trafic HTTP en clair n'est autorisé que vers `localhost`; les autres destinations doivent utiliser HTTPS.
 
-Scopes : `repo` pour lire les Releases privées. Le jeton peut être révoqué depuis GitHub ou par le bouton Déconnecter.
+## Limite importante de cette version
 
-La synchronisation utilise WorkManager avec `NetworkType.CONNECTED` : Wi-Fi et données mobiles sont acceptés. Elle vérifie périodiquement les Releases, reprend après le retour du réseau, contrôle le SHA-256 et active seulement le modèle vérifié.
+L'application sait dialoguer avec un serveur llama.cpp local, mais **elle n'embarque pas encore le runtime natif llama.cpp**. Le mode local nécessite donc qu'un serveur llama.cpp soit déjà lancé sur le téléphone et écoute sur le port configuré. Le téléchargement d'un fichier GGUF par la synchronisation GitHub ne lance pas à lui seul le modèle. L'intégration native du moteur et le démarrage automatique du modèle restent à réaliser et à tester avant de promettre un fonctionnement hors connexion immédiat.
 
-## Manifeste mobile attendu
+## Synchronisation du modèle
 
-La dernière GitHub Release doit contenir `codemaster-mobile-manifest.json` et le GGUF nommé dans `model_asset`.
+- GitHub OAuth Device Flow.
+- Jeton GitHub chiffré dans Android Keystore.
+- Téléchargement d'un GGUF depuis la dernière Release.
+- Vérification SHA-256 avant activation.
+- Activation du pointeur de modèle par remplacement atomique lorsque le système de fichiers le permet.
+- L'ancien pointeur actif est préservé si l'activation échoue.
+- Les erreurs permanentes et les tentatives de synchronisation sont bornées pour éviter une boucle infinie en arrière-plan.
 
-```json
-{
-  "model_version": "2026.11.15.1",
-  "model_asset": "codemaster-cyber-q4_k_m.gguf",
-  "sha256": "HASH_SHA256_HEXADECIMAL",
-  "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
-  "specialization": "cybersecurity_defensive_authorized_audit"
-}
+## Diagnostic et compilation
+
+Lancer :
+
+```bash
+python3 android-app/tools/android_repair.py --self-test
+python3 android-app/tools/android_repair.py --project android-app --attempts 3
 ```
 
-Android n'autorise pas une application ordinaire à s'installer silencieusement elle-même : l'APK doit être installé une première fois par l'utilisateur. Les modèles, eux, peuvent être téléchargés et activés automatiquement.
+Le script :
+- vérifie Java, Gradle, Android SDK, Build Tools et la configuration Gradle ;
+- répare uniquement l'attribut `android:exported` manquant sur une activité launcher, après sauvegarde ;
+- relance les erreurs transitoires connues avec un nombre maximal de tentatives ;
+- conserve les journaux et un rapport JSON ;
+- ne réécrit pas automatiquement le code Java en cas d'erreur de compilation déterministe : il s'arrête et conserve le diagnostic pour éviter de casser une fonction qui marche.
+
+## Validation requise avant installation
+
+Une compilation verte ne suffit pas. Vérifier également :
+- présence et intégrité de `app-debug.apk` ;
+- installation sur Android 12 ;
+- ouverture et conservation de l'application ;
+- connexion au moteur HTTPS ;
+- réponse du mode local avec un serveur llama.cpp réel ;
+- bascule hybride après indisponibilité du moteur distant ;
+- synchronisation GGUF et conservation du modèle actif après un échec de téléchargement.
