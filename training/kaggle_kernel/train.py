@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, os, runpy, sys, subprocess, shutil, hashlib, re
+import json, os, runpy, sys, subprocess, shutil, hashlib, re, re
 from datetime import datetime, timezone
 from pathlib import Path
 import torch
@@ -23,6 +23,7 @@ def is_training_dataset(path: Path) -> bool:
         path / "data" / "eval.jsonl",
         path / "data" / "manifest.json",
         path / "codemaster-payload-manifest.json",
+        path / "constraints-kaggle.txt",
         path / "constraints-kaggle.txt",
     )
     return all(item.is_file() for item in required)
@@ -139,12 +140,15 @@ def main():
     else:
         print("Aucun checkpoint persistant trouvé : premier entraînement.")
 
+    constraints_file = dataset_dir / "constraints-kaggle.txt"
+    if not constraints_file.is_file():
+        raise RuntimeError("Fichier de versions figées constraints-kaggle.txt absent du dataset Kaggle.")
     subprocess.run([
         sys.executable, "-m", "pip", "install", "--retries", "5", "--timeout", "60",
-        "transformers==4.57.6", "datasets==3.6.0", "peft>=0.17.1,<1",
-        "bitsandbytes==0.50.2", "accelerate>=1,<2", "sentencepiece>=0.2,<1",
+        "-c", str(constraints_file), "transformers", "peft", "accelerate",
+        "bitsandbytes", "datasets", "sentencepiece", "safetensors", "packaging",
     ], check=True)
-    subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "torchao"], check=False)
+    subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "torchao"], check=True)
     # Fail before loading the base model if CUDA, corpus, disk or dependencies are unhealthy.
     subprocess.run([
         sys.executable, str(Path(__file__).with_name("preflight.py")),
