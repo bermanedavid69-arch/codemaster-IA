@@ -1,12 +1,14 @@
 package com.codemaster.cybersync;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -30,7 +32,10 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private EditText clientId, code, serverUrl, localUrl, apiKey, messageInput;
-    private Spinner modeSpinner;
+    private Spinner modeSpinner, trainingQuality, trainingDomain;
+    private EditText trainingCorrection;
+    private CheckBox trainingPrivacyReview;
+    private ConversationTrainer conversationTrainer;
     private TextView status, transcript;
     private ScrollView chatScroll;
     private TokenVault vault;
@@ -42,6 +47,7 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         vault = new TokenVault(this);
+        conversationTrainer = new ConversationTrainer(this);
         conversationId = getPreferences(0).getString("conversation_id", UUID.randomUUID().toString());
         buildUi();
         restoreHistory();
@@ -151,6 +157,35 @@ public final class MainActivity extends Activity {
         composer.addView(send);
         root.addView(composer);
 
+        root.addView(text("Mode apprentissage — tu peux corriger CodeMaster", 18, true));
+        root.addView(text("Rien n'est envoyé automatiquement à l'entraînement. Chaque exemple reste privé sur le téléphone jusqu'à ton export et ta validation.", 12, false));
+        trainingQuality = new Spinner(this);
+        String[] qualityOptions = {"Je confirme que la réponse est correcte", "La réponse doit être corrigée"};
+        ArrayAdapter<String> qualityAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, qualityOptions);
+        qualityAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        trainingQuality.setAdapter(qualityAdapter);
+        root.addView(trainingQuality);
+        trainingDomain = new Spinner(this);
+        String[] domainOptions = {"mobile_money_security", "cybersecurity_defensive", "android", "programming", "general"};
+        ArrayAdapter<String> domainAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, domainOptions);
+        domainAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        trainingDomain.setAdapter(domainAdapter);
+        root.addView(trainingDomain);
+        trainingCorrection = new EditText(this);
+        trainingCorrection.setHint("Correction ou réponse idéale (obligatoire si la réponse est incorrecte)");
+        trainingCorrection.setMinLines(2);
+        trainingCorrection.setMaxLines(5);
+        root.addView(trainingCorrection);
+        trainingPrivacyReview = new CheckBox(this);
+        trainingPrivacyReview.setText("Je confirme que l'exemple est fictif/anonymisé et ne contient aucun numéro, compte, PIN, OTP, jeton ou donnée client réelle.");
+        root.addView(trainingPrivacyReview);
+        Button saveExample = button("Enregistrer cet échange comme exemple");
+        saveExample.setOnClickListener(v -> saveTrainingExample());
+        root.addView(saveExample);
+        Button shareExamples = button("Exporter les exemples validés");
+        shareExamples.setOnClickListener(v -> shareTrainingExamples());
+        root.addView(shareExamples);
+
         clientId = new EditText(this);
         clientId.setSingleLine(true);
         clientId.setHint("Client ID public de l'application OAuth GitHub");
@@ -213,6 +248,62 @@ public final class MainActivity extends Activity {
             restoreHistory();
             chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
         } catch (Exception e) { status.setText("Impossible d'enregistrer l'historique : " + e.getMessage()); }
+    }
+
+    private void saveTrainingExample() {
+        try {
+            JSONArray history = new JSONArray(getPreferences(0).getString(HISTORY, "[]"));
+            if (history.length() < 2) {
+                status.setText("Il faut d'abord avoir un échange complet avec CodeMaster.");
+                return;
+            }
+            JSONObject lastItem = history.getJSONObject(history.length() - 1);
+            JSONObject previousItem = history.getJSONObject(history.length() - 2);
+            if (!"assistant".equals(lastItem.optString("role")) || !"user".equals(previousItem.optString("role"))) {
+                status.setText("Attends une réponse de CodeMaster avant d'enregistrer cet échange.");
+                return;
+            }
+            String lastUser = previousItem.optString("content");
+            String lastAssistant = lastItem.optString("content");
+            boolean confirmedGood = trainingQuality.getSelectedItemPosition() == 0;
+            String correction = trainingCorrection.getText().toString();
+            int count = conversationTrainer.save(lastUser, lastAssistant, correction,
+                    String.valueOf(trainingDomain.getSelectedItem()), confirmedGood, trainingPrivacyReview.isChecked());
+            trainingCorrection.setText("");
+            trainingPrivacyReview.setChecked(false);
+            status.setText("Exemple enregistré en privé sur le téléphone. Total : " + count
+                    + ". Il reste candidat et ne modifie pas les poids du modèle.");
+        } catch (Exception e) {
+            status.setText("Exemple non enregistré : " + e.getMessage());
+        }
+    }
+
+    private void shareTrainingExamples() {
+        try {
+            java.io.File file = conversationTrainer.getDatasetFile();
+            if (!file.isFile() || file.length() == 0) {
+                status.setText("Aucun exemple à exporter.");
+                return;
+            }
+            if (file.length() > 200000) {
+                status.setText("Corpus trop volumineux pour un partage direct. Exporte-le depuis le dossier privé de l'application.");
+                return;
+            }
+            StringBuilder content = new StringBuilder();
+            try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(new java.io.FileInputStream(file), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) content.append(line).append("\n");
+            }
+            Intent share = new Intent(Intent.ACTION_SEND);
+            share.setType("text/plain");
+            share.putExtra(Intent.EXTRA_SUBJECT, "CodeMaster — exemples de conversation candidats");
+            share.putExtra(Intent.EXTRA_TEXT, content.toString());
+            startActivity(Intent.createChooser(share, "Exporter les exemples pour revue"));
+            status.setText("Vérifie encore l'absence de données confidentielles avant tout envoi.");
+        } catch (Exception e) {
+            status.setText("Export impossible : " + e.getMessage());
+        }
     }
 
     private void sendMessage() {

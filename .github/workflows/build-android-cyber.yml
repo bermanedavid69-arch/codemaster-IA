@@ -6,6 +6,11 @@ on:
     paths:
       - "android-app/**"
       - ".github/workflows/build-android-cyber.yml"
+  pull_request:
+    branches: [feature/android-cyber-sync]
+    paths:
+      - "android-app/**"
+      - ".github/workflows/build-android-cyber.yml"
   workflow_dispatch:
 
 permissions:

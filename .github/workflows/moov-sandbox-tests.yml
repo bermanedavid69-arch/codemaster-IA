@@ -1,0 +1,42 @@
+name: Mobile Money sandbox tests
+
+on:
+  push:
+    branches:
+      - feature/moov-safe-lab-android-20261116
+    paths:
+      - "training/moov_sandbox/**"
+      - ".github/workflows/moov-sandbox-tests.yml"
+  pull_request:
+    branches:
+      - feature/android-cyber-sync
+    paths:
+      - "training/moov_sandbox/**"
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run isolated simulator tests
+        run: python -m unittest discover -s training/moov_sandbox -p "test_*.py" -v
+      - name: Check candidate JSONL structure
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("training/moov_sandbox/moov_defensive_candidates.jsonl")
+          rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+          assert rows, "No candidate examples found"
+          assert len({row["id"] for row in rows}) == len(rows), "Duplicate IDs"
+          assert all(row.get("metadata", {}).get("environment") == "synthetic_only" for row in rows)
+          assert all(len(row.get("messages", [])) >= 2 for row in rows)
+          print(f"Validated {len(rows)} defensive candidates (not yet approved for training)")
+          PY
