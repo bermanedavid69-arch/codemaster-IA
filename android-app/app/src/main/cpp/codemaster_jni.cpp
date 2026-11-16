@@ -125,11 +125,13 @@ Java_com_codemaster_cybersync_LocalLlamaEngine_nativeComplete(
     }
     tokens.resize(static_cast<size_t>(token_count));
 
-    llama_batch batch = llama_batch_get_one(tokens.data(), token_count);
-    const int decode_result = llama_decode(context, batch);
-    if (decode_result != 0) {
-        throw_java(env, "Échec du pré-remplissage du contexte. Essaie de redémarrer la conversation.");
-        return nullptr;
+    for (int32_t offset = 0; offset < token_count; offset += 256) {
+        const int32_t count = std::min<int32_t>(256, token_count - offset);
+        llama_batch batch = llama_batch_get_one(tokens.data() + offset, count);
+        if (llama_decode(context, batch) != 0) {
+            throw_java(env, "Échec du pré-remplissage du contexte. Essaie de réduire l'historique.");
+            return nullptr;
+        }
     }
 
     llama_sampler_chain_params sampler_params = llama_sampler_chain_default_params();
