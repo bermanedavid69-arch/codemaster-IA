@@ -134,8 +134,9 @@ def configure_virtual_core(torch, resources: dict) -> tuple[VirtualTensorCore, d
 
 def main() -> None:
     from .profile import inspect_resources
-    import torch
     resources = inspect_resources()
+    _set_native_thread_env(max(1, int(resources["physical_cores"]) - 1))
+    import torch
     core, report = configure_virtual_core(torch, resources)
     report["resources"] = resources
     print(json.dumps(report, ensure_ascii=False, indent=2))
