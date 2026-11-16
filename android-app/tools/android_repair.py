@@ -29,11 +29,11 @@ def classify_failure(output: str) -> str:
         "503 service unavailable", "429 too many requests",
         "gradle build daemon disappeared", "daemon disappeared unexpectedly",
         "unable to establish a connection", "remote host terminated",
-        "temporary failure in name resolution", "no space left on device",
+        "temporary failure in name resolution",
     )
     if any(marker in text for marker in transient):
         return "transient"
-    if "sdk location not found" in text or "failed to find target" in text:
+    if "sdk location not found" in text or "failed to find target" in text or "no space left on device" in text:
         return "environment"
     if "unsupported class file major version" in text or "requires java" in text:
         return "java"
@@ -106,6 +106,7 @@ def safe_manifest_repair(manifest: Path, report_dir: Path) -> str:
     backup = backup_dir / ("AndroidManifest.xml." + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + ".bak")
     shutil.copy2(manifest, backup)
     tree.write(manifest, encoding="utf-8", xml_declaration=True)
+    ET.parse(manifest)
     return f"CORRECTION SÛRE: android:exported ajouté; sauvegarde: {backup}"
 
 
@@ -183,7 +184,7 @@ def main() -> int:
     if manifest.is_file() and "network_security_config" in manifest.read_text(encoding="utf-8", errors="replace") and not network_config.is_file():
         findings.append("Configuration réseau référencée mais absente.")
 
-    if any(item.startswith("Java 17+") or item.startswith("Java introuvable") or item.startswith("Android SDK introuvable") or "Plateforme Android 35 absente" in item or "Build Tools 35.0.0 absents" in item for item in findings):
+    if any(item.startswith("ERREUR:") or item.startswith("Java 17+") or item.startswith("Java introuvable") or item.startswith("Android SDK introuvable") or "Plateforme Android 35 absente" in item or "Build Tools 35.0.0 absents" in item for item in findings):
         report["result"] = "preflight_failed"
         (report_dir / "android-diagnostic.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
         for item in findings:
@@ -193,7 +194,14 @@ def main() -> int:
     gradle = project / "gradlew"
     if os.name == "nt":
         gradle = project / "gradlew.bat"
-    command = [str(gradle)] if gradle.is_file() else [shutil.which("gradle") or "gradle"]
+    gradle_on_path = shutil.which("gradle")
+    if not gradle.is_file() and not gradle_on_path:
+        findings.append("Gradle introuvable: fournir gradlew ou installer Gradle 8.9 dans PATH.")
+        report["result"] = "preflight_failed"
+        (report_dir / "android-diagnostic.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(findings[-1])
+        return 2
+    command = [str(gradle)] if gradle.is_file() else [gradle_on_path]
     command += ["--no-daemon", "--stacktrace", "--warning-mode", "all", "-p", str(project), "assembleDebug"]
 
     success = False
