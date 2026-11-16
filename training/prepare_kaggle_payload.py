@@ -27,7 +27,7 @@ def prepare(username: str, output: Path) -> Path:
         "scripts": script_hashes,
     }
     (output / "codemaster-payload-manifest.json").write_text(
-        json.dumps(payload_manifest, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(payload_manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     metadata = {
