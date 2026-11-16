@@ -5,6 +5,7 @@ CVNA is a CPU-first fallback for real model training when CUDA is unavailable. I
 ## Engines
 
 - Resource profiler: physical/logical cores, available RAM, AVX2 and BF16 capability.
+- Virtual tensor core: benchmarks candidate CPU thread counts, selects the fastest measured configuration, exposes a GPU-core-like matrix multiplication/autocast interface, and reports CPU ISA, oneDNN availability and measured throughput.
 - Logical accelerator facade: a stable CPU device API with command submission, matrix multiplication, scaled-dot-product attention dispatch, synchronous CPU semantics and runtime telemetry. PyTorch/oneDNN still execute the actual kernels on CPU.
 - Virtual Tensor Core: GPU-core-like execution interface backed by CPU PyTorch/oneDNN matrix kernels; automatically benchmarks safe thread-count candidates and selects the fastest measured configuration.
 - CPU tensor benchmark: measures actual local FP32 matrix multiplication and reports the selected virtual-core profile.
@@ -30,6 +31,9 @@ Do not install bitsandbytes or torchao for this CPU path.
 ## Performance strategy
 
 - Use optimized PyTorch CPU kernels and oneDNN/MKL where the installed PyTorch build supports them.
+- Autotune a small set of CPU thread counts using measured matrix throughput before training; the result is a proxy, not a guarantee of best end-to-end Transformer throughput.
+- Configure OpenMP/MKL affinity before importing PyTorch and centralize CPU core setup through the virtual tensor core.
+- Load Qwen with SDPA attention when supported by the installed Transformers/PyTorch stack.
 - Configure OpenMP/MKL affinity before importing PyTorch and centralize thread/device setup through CVNAAccelerator.
 - Load Qwen with SDPA attention when supported by the installed Transformers/PyTorch stack.
 - Configure OpenMP/MKL before importing PyTorch, disable dynamic thread resizing, use core binding where supported, and leave one physical core for system work.
