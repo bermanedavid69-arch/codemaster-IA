@@ -61,6 +61,9 @@ def repo_guard():
     jobs = train.get("jobs") or {}
     if "train" not in jobs:
         raise RuntimeError("Le workflow Kaggle ne contient plus le job train.")
+    workflow_source = (ROOT / ".github/workflows/train-kaggle.yml").read_text(encoding="utf-8")
+    if "UNKNOWN_POLLS" not in workflow_source or "Trois réponses Kaggle consécutives" not in workflow_source:
+        raise RuntimeError("Surveillance Kaggle sans limite de réponses inconnues : risque de blocage jusqu'au timeout.")
     steps = jobs["train"].get("steps") or []
     step_names = [str(s.get("name", "")) for s in steps]
     for expected in ("Check Kaggle credentials", "Install Kaggle CLI",
