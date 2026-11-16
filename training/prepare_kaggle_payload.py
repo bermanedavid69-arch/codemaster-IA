@@ -4,7 +4,7 @@ from pathlib import Path
 from check_dataset_quality import validate_quality
 
 ROOT = Path(__file__).resolve().parent
-TRAINING_FILES = ("train_qlora.py", "merge_adapter.py", "prepare_dataset.py", "check_dataset_quality.py")
+TRAINING_FILES = ("train_qlora.py", "merge_adapter.py", "prepare_dataset.py", "check_dataset_quality.py", "constraints-kaggle.txt")
 
 def prepare(username: str, output: Path) -> Path:
     if not username or "/" in username or "\\" in username:
