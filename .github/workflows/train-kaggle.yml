@@ -1,5 +1,5 @@
 name: CodeMaster private GPU training (Kaggle)
-run-name: CodeMaster daily cyber training (5h GPU budget)
+run-name: CodeMaster hourly GPU watchdog and training
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ on:
           - "300"
         default: "300"
   schedule:
-    - cron: "0 1 * * *"
+    - cron: "0 * * * *"
 
 permissions:
   contents: write
@@ -35,59 +35,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  daily-gate:
-    runs-on: ubuntu-latest
-    outputs:
-      should_run: ${{ steps.guard.outputs.should_run }}
-    steps:
-      - name: Allow one successful training per local day
-        id: guard
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          TODAY="$(TZ=Africa/Ndjamena date +%F)"
-          export TODAY
-          if ! gh api "repos/$GITHUB_REPOSITORY/actions/workflows/train-kaggle.yml/runs?per_page=100" > "$RUNNER_TEMP/workflow-runs.json"; then
-            echo "::warning::Impossible de lire l'historique GitHub Actions ; la session de formation sera autorisée."
-            echo "should_run=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          python - <<'PY'
-          import json, os
-          from datetime import datetime
-          from zoneinfo import ZoneInfo
-
-          path = os.path.join(os.environ["RUNNER_TEMP"], "workflow-runs.json")
-          today = os.environ["TODAY"]
-          current = int(os.environ["GITHUB_RUN_ID"])
-          tz = ZoneInfo("Africa/Ndjamena")
-          try:
-              data = json.load(open(path, encoding="utf-8"))
-              count = sum(
-                  1 for run in data.get("workflow_runs", [])
-                  if int(run.get("id", 0)) != current
-                  and run.get("status") == "completed"
-                  and run.get("conclusion") == "success"
-                  and str(run.get("name", "")).startswith("CodeMaster daily cyber training")
-                  and datetime.fromisoformat(run["created_at"].replace("Z", "+00:00")).astimezone(tz).date().isoformat() == today
-              )
-          except Exception as exc:
-              print(f"::warning::Lecture de l'historique impossible ({exc}); formation autorisée.")
-              count = 0
-          if count:
-              print("Une session a déjà réussi aujourd'hui à N'Djamena.")
-              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("should_run=false\n")
-          else:
-              print("Aucune session réussie aujourd'hui : formation autorisée.")
-              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("should_run=true\n")
-          PY
-
   train:
-    needs: daily-gate
-    if: needs.daily-gate.outputs.should_run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
@@ -186,7 +134,7 @@ jobs:
           open(script_path, "w", encoding="utf-8").write(script)
           PY
 
-      - name: Submit training or reuse queued Kaggle kernel
+      - name: Check GPU allocation and submit only when no session is active
         shell: bash
         run: |
           KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
@@ -201,7 +149,7 @@ jobs:
               --timeout "$KAGGLE_TIMEOUT_SECONDS"
           fi
 
-      - name: Wait for GPU allocation and five-hour training
+      - name: Monitor the Kaggle GPU queue and keep the training session alive
         shell: bash
         run: |
           KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
@@ -229,7 +177,7 @@ jobs:
               QUEUE_MINUTES=$((QUEUE_MINUTES + 1))
             fi
             if [[ "$RUNNING" -eq 0 && "$QUEUE_MINUTES" -ge "$QUEUE_LIMIT_MINUTES" ]]; then
-              echo "::warning::Aucun GPU attribué après 40 minutes. La prochaine vérification horaire réutilisera la session en attente."
+              echo "::warning::Aucun GPU attribué après 40 minutes. La session Kaggle reste à vérifier au prochain cycle horaire ; aucune disponibilité GPU n'est inventée."
               exit 1
             fi
             if [[ "$RUNNING" -eq 1 && "$RUN_MINUTES" -ge "$RUN_LIMIT_MINUTES" ]]; then
@@ -240,7 +188,7 @@ jobs:
             sleep 60
           done
 
-      - name: Download model artifacts
+      - name: Download and verify model artifacts
         run: |
           mkdir -p "$RUNNER_TEMP/codemaster-artifacts"
           kaggle kernels output "$KAGGLE_USERNAME/codemaster-private-training" \
