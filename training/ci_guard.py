@@ -86,12 +86,13 @@ def repo_guard():
     if "test_incomplete_training_is_never_promoted" not in promotion_tests:
         raise RuntimeError("Test de non-promotion des checkpoints incomplets absent.")
     merge = (ROOT / "training/merge_adapter.py").read_text(encoding="utf-8")
-    guard_match = re.search(r"(?m)^_remove_unsupported_torchao\\(\\)\\s*$", merge)
-    guard_position = guard_match.start() if guard_match else -1
-    torch_position = merge.find("import torch" + chr(10))
-    peft_position = merge.find("from peft import PeftModel")
+    merge_lines = merge.splitlines()
+    guard_lines = [index for index, line in enumerate(merge_lines) if line == "_remove_unsupported_torchao()"]
+    guard_position = guard_lines[-1] if guard_lines else -1
+    torch_position = next((index for index, line in enumerate(merge_lines) if line == "import torch"), -1)
+    peft_position = next((index for index, line in enumerate(merge_lines) if line == "from peft import PeftModel"), -1)
     if min(guard_position, torch_position, peft_position) < 0 or not (guard_position < torch_position and guard_position < peft_position):
-        raise RuntimeError("L’appel réel du garde TorchAO doit précéder les imports torch et PEFT dans merge_adapter.py.")
+        raise RuntimeError("L’appel autonome du garde TorchAO doit précéder les imports torch et PEFT dans merge_adapter.py.")
     constraints = (ROOT / "training/constraints-kaggle.txt").read_text(encoding="utf-8")
     for pin in ("transformers==4.57.6", "peft==0.19.0", "accelerate==1.12.0", "bitsandbytes==0.50.2", "datasets==3.6.0"):
         if pin not in constraints:
