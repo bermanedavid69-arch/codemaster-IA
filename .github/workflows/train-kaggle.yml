@@ -24,15 +24,7 @@ on:
           - "300"
         default: "300"
   schedule:
-    - cron: "0 * * * *"
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/train-kaggle.yml"
-      - "training/**/*.py"
-      - "training/data/*.jsonl"
-      - "training/data/**/*.jsonl"
+    - cron: "0 1 * * *"
 
 permissions:
   contents: write
@@ -86,11 +78,11 @@ jobs:
           if count:
               print("Une session a déjà réussi aujourd'hui à N'Djamena.")
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("should_run=false\\n")
+                  output.write("should_run=false\n")
           else:
               print("Aucune session réussie aujourd'hui : formation autorisée.")
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("should_run=true\\n")
+                  output.write("should_run=true\n")
           PY
 
   train:
