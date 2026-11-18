@@ -118,6 +118,47 @@ jobs:
           echo "training_complete=$COMPLETE" >> "$GITHUB_OUTPUT"
           echo "État de formation déjà terminé : $COMPLETE"
 
+          # Recover the last Kaggle kernel output before starting any new training.
+          # This is a merge-only recovery path when the previous kernel saved the LoRA adapter
+          # but failed later while loading PEFT or merging the base model.
+          KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
+          ADAPTER_ID="$KAGGLE_USERNAME/codemaster-recovered-adapter"
+          PREVIOUS_OUTPUT="$RUNNER_TEMP/codemaster-previous-output"
+          RECOVERY_PAYLOAD="$RUNNER_TEMP/codemaster-recovered-adapter"
+          mkdir -p "$PREVIOUS_OUTPUT"
+          ADAPTER_AVAILABLE=false
+          if kaggle kernels output "$KERNEL_ID" -p "$PREVIOUS_OUTPUT" --force >/dev/null 2>&1; then
+            LORA_DIR="$PREVIOUS_OUTPUT/codemaster-lora"
+            if [ -f "$LORA_DIR/adapter_config.json" ] \
+              && find "$LORA_DIR" -maxdepth 1 -type f -name 'adapter_model*.safetensors' -print -quit | grep -q . \
+              && [ -f "$LORA_DIR/training_metrics.json" ] \
+              && [ -f "$LORA_DIR/training_state.json" ]; then
+              mkdir -p "$RECOVERY_PAYLOAD/codemaster-lora"
+              cp "$LORA_DIR"/* "$RECOVERY_PAYLOAD/codemaster-lora/" 2>/dev/null || true
+              cat > "$RECOVERY_PAYLOAD/dataset-metadata.json" <<EOF
+          {
+            "title": "CodeMaster Recovered LoRA Adapter",
+            "id": "$ADAPTER_ID",
+            "licenses": [{"name": "other"}],
+            "description": "Private recovered CodeMaster LoRA adapter and original training evidence. Do not redistribute."
+          }
+          EOF
+              if kaggle datasets status "$ADAPTER_ID" >/dev/null 2>&1; then
+                kaggle datasets version -p "$RECOVERY_PAYLOAD" \
+                  -m "Recover existing CodeMaster adapter $GITHUB_SHA" -q -t -r zip
+              else
+                kaggle datasets create -p "$RECOVERY_PAYLOAD" -q -t -r zip
+              fi
+              ADAPTER_AVAILABLE=true
+              echo "Adaptateur LoRA existant récupéré et publié dans le dataset privé $ADAPTER_ID."
+            else
+              echo "Aucun adaptateur LoRA complet avec preuves d'entraînement dans la dernière sortie Kaggle."
+            fi
+          else
+            echo "La sortie du kernel Kaggle précédent n'est pas accessible ; aucun adaptateur n'a été récupéré."
+          fi
+          echo "adapter_dataset_available=$ADAPTER_AVAILABLE" >> "$GITHUB_OUTPUT"
+
       - name: Build non-destructive pilot corpus
         if: steps.state.outputs.training_complete != 'true'
         run: python training/build_pilot_dataset.py --output-dir training/data/pilot
@@ -155,11 +196,16 @@ jobs:
 
       - name: Configure private GPU kernel
         if: steps.state.outputs.training_complete != 'true'
+        env:
+          CODEMASTER_RECOVERED_ADAPTER: ${{ steps.state.outputs.adapter_dataset_available }}
         shell: bash
         run: |
           python - <<'PY'
           import json, os
           username = os.environ["KAGGLE_USERNAME"]
+          sources = [f"{username}/codemaster-training-data", f"{username}/codemaster-training-state"]
+          if os.environ.get("CODEMASTER_RECOVERED_ADAPTER", "false").lower() == "true":
+              sources.append(f"{username}/codemaster-recovered-adapter")
           metadata = {
               "id": f"{username}/codemaster-private-training",
               "title": "CodeMaster Private Training",
@@ -170,7 +216,7 @@ jobs:
               "enable_gpu": True,
               "enable_internet": True,
               "machine_shape": "NvidiaTeslaT4",
-              "dataset_sources": [f"{username}/codemaster-training-data", f"{username}/codemaster-training-state"],
+              "dataset_sources": sources,
               "competition_sources": [],
               "kernel_sources": [],
               "model_sources": []
