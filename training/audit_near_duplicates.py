@@ -8,6 +8,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
+MIN_TOKEN_SET_SIZE_RATIO = 0.75
+
 REQUIRED_METADATA = (
     "id", "domain", "difficulty", "task",
     "authorization_scope", "source_type", "split",
@@ -94,7 +96,7 @@ def near_pairs(texts: list[str], threshold: float, max_rows: int) -> dict:
             right = sets[right_index]
             if not right:
                 continue
-            if min(len(left), len(right)) / max(len(left), len(right)) < threshold:
+            if min(len(left), len(right)) / max(len(left), len(right)) < MIN_TOKEN_SET_SIZE_RATIO:
                 continue
             compared += 1
             score = jaccard(left, right)
@@ -189,10 +191,10 @@ def analyze(paths: list[Path], threshold: float = 0.80, max_rows_per_file: int =
         "invalid_rows": len(invalid),
         "records_with_limited_secret_pattern_matches": secret_flag_records,
         "missing_metadata_fields": dict(missing_metadata),
-        "exact_duplicate_summary_across_all_input_files": duplicate_summary,
+        "normalized_duplicate_summary_across_all_input_files": duplicate_summary,
         "per_file": per_file,
         "scope_limitations": [
-            "Near-duplicate comparisons are exhaustive only within each file and only when that file does not exceed max_rows_per_file.",
+            "Near-duplicate comparisons are exhaustive only within each file and only when that file does not exceed max_rows_per_file; a 0.75 vocabulary-size ratio prefilter is applied.",
             "Cross-file exact duplicates are counted, but cross-file near-duplicate pairs are not compared by this utility.",
             "Jaccard is a lexical similarity heuristic, not semantic equivalence or expert review.",
             "Secret patterns are limited indicators and do not certify privacy or absence of credentials.",
