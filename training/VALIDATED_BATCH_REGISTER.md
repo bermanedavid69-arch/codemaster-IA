@@ -1,6 +1,6 @@
 # Registre cumulatif des lots cybersécurité validés
 
-Dernière mise à jour : 2026-11-17
+Dernière mise à jour : 2026-11-18
 
 ## Objectif
 
