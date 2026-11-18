@@ -37,7 +37,7 @@ Le chiffre agrégé correspond aux comparaisons effectuées **à l'intérieur de
 - Lignes sans champ `id` : 10 000/10 000.
 - Les fichiers examinés utilisent essentiellement un objet contenant `messages` ; les champs `domain`, `difficulty`, `task`, `authorization_scope`, `source_type` et `split` sont absents dans les enregistrements observés.
 - L'audit de similarité n'a pas effectué de revue technique ligne par ligne, de scan exhaustif de secrets, ni de vérification de licences.
-- Les rôles de toutes les lignes n'ont pas été recomptés dans cette passe ; l'outil ajouté dans cette PR inclut désormais un contrôle des rôles pour les audits suivants.
+- Contrôle des rôles : 10 000/10 000 conversations respectent le début `user`, la fin `assistant`, l'alternance et les contenus non vides.
 
 ## Exemple de cause probable
 
