@@ -152,13 +152,17 @@ def main() -> None:
     prompt = {key: value.to(input_device) for key, value in prompt.items()}
     with torch.inference_mode():
         output = check_model(**prompt)
+        generated = check_model.generate(**prompt, max_new_tokens=8, do_sample=False)
     if not torch.isfinite(output.logits).all().item():
         raise RuntimeError("Le modèle fusionné chargé produit des logits non finis.")
     if output.logits.shape[0] != 1 or output.logits.shape[-1] < 1000:
         raise RuntimeError("La vérification d'inférence du modèle fusionné a retourné une forme invalide.")
+    generated_count = int(generated.shape[1] - prompt["input_ids"].shape[1])
+    if generated_count < 1:
+        raise RuntimeError("Le modèle fusionné rechargé n'a généré aucun nouveau token.")
     (staging / "merge-report.json").write_text(
         json.dumps({"status":"passed","base_model":BASE_MODEL,"adapter_tensors_checked":checked_tensors,
-                    "torchao":TORCHAO_AUDIT}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    "generated_tokens":generated_count,"torchao":TORCHAO_AUDIT}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if MERGED_DIR.exists():
         import shutil
         backup = MERGED_DIR.with_name(MERGED_DIR.name + ".previous")
