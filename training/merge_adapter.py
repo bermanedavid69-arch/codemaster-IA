@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from importlib import invalidate_caches
+import importlib.util
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import subprocess
@@ -32,6 +33,20 @@ def _remove_unsupported_torchao() -> dict:
         remaining = None
     try:
         spec = importlib.util.find_spec("torchao")
+        if spec is not None:
+            import site
+            import sysconfig
+            import shutil
+            allowed_roots = {Path(p).resolve() for p in site.getsitepackages()}
+            purelib = sysconfig.get_paths().get("purelib")
+            if purelib:
+                allowed_roots.add(Path(purelib).resolve())
+            for location in list(spec.submodule_search_locations or []):
+                package_dir = Path(location).resolve()
+                if package_dir.name == "torchao" and package_dir.parent in allowed_roots:
+                    shutil.rmtree(package_dir)
+            invalidate_caches()
+            spec = importlib.util.find_spec("torchao")
     except (ImportError, ValueError) as exc:
         raise RuntimeError(f"Vérification importlib de TorchAO impossible : {exc}") from exc
     if remaining is not None or spec is not None:
@@ -77,7 +92,7 @@ def main() -> None:
         raise FileNotFoundError(f"Adaptateur absent : {ADAPTER_DIR}")
     if not (ADAPTER_DIR / "adapter_config.json").is_file():
         raise FileNotFoundError(f"Configuration LoRA absente dans : {ADAPTER_DIR}")
-    if not list(ADAPTER_DIR.glob("adapter_model.*")):
+    if not list(ADAPTER_DIR.glob("adapter_model*")):
         raise FileNotFoundError(f"Poids LoRA absents : {ADAPTER_DIR}")
 
     from safetensors import safe_open
