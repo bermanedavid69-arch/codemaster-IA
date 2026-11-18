@@ -64,6 +64,17 @@ Rapport : [MAIN_CORPUS_SIMILARITY_2026-11-17.md](audits/MAIN_CORPUS_SIMILARITY_2
 - Le contrôle existant `training/check_dataset_quality.py` vérifie les répétitions exactes mais pas la similarité lexicale/sémantique ni la concentration thématique.
 - Ce contrôle ponctuel ne remplace pas un audit complet des 24 shards, des branches, des secrets, des licences ou une revue experte.
 
+## Audit des dix séries hacking — 2026-11-18
+
+Rapport : [HACKING_SERIES_NEAR_DUPLICATE_AUDIT_2026-11-18.md](audits/HACKING_SERIES_NEAR_DUPLICATE_AUDIT_2026-11-18.md)
+
+- 20 shards lus sur `main`, 10 000 lignes JSON analysables.
+- 10 000 lignes sans identifiant stable ; les métadonnées de lot prévues par le plan sont absentes.
+- Chaque shard de 500 lignes possède 500 prompts et 500 réponses exactement distincts après normalisation.
+- 1 153 015 paires de réponses sur 2 495 000 comparées à l'intérieur des shards atteignent un Jaccard lexical de 0,80 ou plus (46,21 %).
+- Les comparaisons inter-shards, inter-séries et contre les autres corpus n'ont pas été réalisées dans cette passe.
+- Un outil de mesure reproductible et ses tests sont ajoutés dans la PR #46 ; il ne remplace ni la revue experte ni une comparaison sémantique inter-fichiers.
+
 ## Prochaine priorité
 
 Le prochain lot candidat doit privilégier la sécurité Mobile Money : architectures USSD/SMS/STK, applications Android, API d'agrégateurs, webhooks/callbacks, idempotence, contrôle d'accès objet, SIM swap, KYC, agents et marchands, QR, rapprochement, interconnexion opérateurs/banques, disponibilité, clés, journalisation et réponse aux incidents.
