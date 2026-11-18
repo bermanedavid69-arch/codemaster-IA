@@ -2,8 +2,15 @@ name: CodeMaster automatic Kaggle model merge
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - CodeMaster private GPU training (Kaggle)
+    types:
+      - completed
+    branches:
+      - main
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "0 */6 * * *"
 
 permissions:
   contents: read
