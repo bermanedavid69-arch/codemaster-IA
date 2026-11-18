@@ -23,7 +23,6 @@ class MergeAdapterGuardTests(unittest.TestCase):
     def test_kaggle_runs_merge_in_a_fresh_process(self):
         kernel = (Path(__file__).resolve().parent / "kaggle_kernel" / "train.py").read_text(encoding="utf-8")
         self.assertIn('subprocess.run([sys.executable, str(dataset_dir / "merge_adapter.py")], check=True)', kernel)
-        self.assertIn('subprocess.run([sys.executable, str(dataset_dir / "merge_adapter.py")], check=True)', kernel)
         self.assertNotIn('shutil.rmtree(MERGED_DIR)', kernel)
 
     def test_merge_rejects_missing_adapter_weights_before_loading(self):
@@ -44,7 +43,7 @@ class MergeAdapterGuardTests(unittest.TestCase):
 
     def test_kaggle_rejects_a_merge_script_without_torchao_guard(self):
         kernel = (Path(__file__).resolve().parent / "kaggle_kernel" / "train.py").read_text(encoding="utf-8")
-        self.assertIn("_remove_unsupported_torchao()", kernel)
+        self.assertIn("TORCHAO_AUDIT = _remove_unsupported_torchao()", kernel)
         self.assertIn("Script de fusion Kaggle ancien ou non sécurisé", kernel)
 
 
