@@ -2,7 +2,6 @@ from __future__ import annotations
 import json, os, runpy, sys, subprocess, shutil, hashlib
 from datetime import datetime, timezone
 from pathlib import Path
-import torch
 
 INPUT_ROOT = Path("/kaggle/input")
 EXPECTED_DATASET_DIR = INPUT_ROOT / "codemaster-training-data"
@@ -91,6 +90,32 @@ def locate_dataset() -> Path:
 
 
 def main():
+    # Install the complete Python stack before importing torch, PEFT or Transformers.
+    subprocess.run([
+        sys.executable, "-m", "pip", "install", "--retries", "5", "--timeout", "60",
+        "--upgrade-strategy", "only-if-needed",
+        "packaging==25.0", "transformers==4.57.6", "datasets==3.6.0",
+        "peft==0.18.0", "bitsandbytes==0.50.2", "accelerate==1.12.0",
+        "safetensors>=0.6.2,<1.0", "sentencepiece==0.2.1",
+    ], check=True)
+    subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "torchao"],
+                    check=False, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+    import importlib
+    import importlib.util
+    from importlib.metadata import PackageNotFoundError, version
+    importlib.invalidate_caches()
+    try:
+        torchao_dist = version("torchao")
+    except PackageNotFoundError:
+        torchao_dist = None
+    try:
+        torchao_spec = importlib.util.find_spec("torchao")
+    except (ImportError, ValueError) as exc:
+        raise RuntimeError(f"Vérification TorchAO impossible : {exc}") from exc
+    if torchao_dist is not None or torchao_spec is not None:
+        raise RuntimeError(f"TorchAO non supprimé : distribution={torchao_dist!r}, module={getattr(torchao_spec, 'origin', None)!r}")
+    subprocess.run([sys.executable, "-m", "pip", "check"], check=True)
+    import torch
     if not torch.cuda.is_available():
         raise RuntimeError("Aucun GPU CUDA n'a été attribué à cette session Kaggle.")
 
@@ -138,12 +163,6 @@ def main():
     else:
         print("Aucun checkpoint persistant trouvé : premier entraînement.")
 
-    subprocess.run([
-        sys.executable, "-m", "pip", "install", "--retries", "5", "--timeout", "60",
-        "transformers==4.57.6", "datasets==3.6.0", "peft>=0.17.1,<1",
-        "bitsandbytes==0.50.2", "accelerate>=1,<2", "sentencepiece>=0.2,<1",
-    ], check=True)
-    subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "torchao"], check=False)
     # Fail before loading the base model if CUDA, corpus, disk or dependencies are unhealthy.
     subprocess.run([
         sys.executable, str(Path(__file__).with_name("preflight.py")),
@@ -166,11 +185,35 @@ def main():
     )
     print(f"Pré-vol logiciel validé : Transformers {transformers.__version__}")
 
-    runpy.run_path(str(dataset_dir / "prepare_dataset.py"), run_name="__main__")
-    runpy.run_path(str(dataset_dir / "train_qlora.py"), run_name="__main__")
+    # Reuse a previously recovered adapter if Kaggle attached it as an input dataset.
+    recovered_adapters = []
+    for config_file in INPUT_ROOT.rglob("adapter_config.json"):
+        candidate = config_file.parent
+        if list(candidate.glob("adapter_model*.safetensors")):
+            recovered_adapters.append(candidate)
+    if not (ADAPTER_DIR / "adapter_config.json").is_file() and recovered_adapters:
+        if len(recovered_adapters) != 1:
+            raise RuntimeError("Plusieurs adaptateurs LoRA candidats trouvés : "
+                               + ", ".join(str(p) for p in recovered_adapters))
+        shutil.copytree(recovered_adapters[0], ADAPTER_DIR, dirs_exist_ok=True)
+        print(f"Adaptateur LoRA récupéré : {recovered_adapters[0]}")
+    if not (ADAPTER_DIR / "adapter_config.json").is_file():
+        runpy.run_path(str(dataset_dir / "prepare_dataset.py"), run_name="__main__")
+        runpy.run_path(str(dataset_dir / "train_qlora.py"), run_name="__main__")
+    else:
+        print("Adaptateur existant trouvé : entraînement ignoré, fusion seule.")
     import gc
     gc.collect()
     torch.cuda.empty_cache()
+    package_audit = {}
+    for package in ("torch","transformers","datasets","peft","bitsandbytes","accelerate","safetensors","packaging"):
+        package_audit[package] = version(package)
+    loaded_torchao = sorted(name for name in sys.modules if name == "torchao" or name.startswith("torchao."))
+    if loaded_torchao:
+        raise RuntimeError("Modules TorchAO chargés dans le processus principal : " + ", ".join(loaded_torchao[:20]))
+    print("Audit des versions et modules du processus principal : "
+          + json.dumps({"packages":package_audit,"torchao_distribution":torchao_dist,
+                        "torchao_import_spec":None,"torchao_loaded_modules":loaded_torchao},ensure_ascii=False))
 
     # Run the merge in a fresh interpreter. QLoRA imports may leave optional
     # TorchAO/PEFT modules resident in this process; the child process executes
@@ -221,6 +264,10 @@ def main():
         "training_epoch": training_state.get("epoch"),
         "train_examples": sum(1 for line in (data_dir / "train.jsonl").open(encoding="utf-8") if line.strip()),
         "eval_examples": sum(1 for line in eval_file.open(encoding="utf-8") if line.strip()),
+        "package_audit": package_audit,
+        "torchao_distribution": torchao_dist,
+        "torchao_import_spec": None,
+        "torchao_loaded_modules": loaded_torchao,
         "note": "Pilot candidate; promote only after same-split comparison.",
     }
     (OUTPUT_DIR / "codemaster-training-manifest.json").write_text(
