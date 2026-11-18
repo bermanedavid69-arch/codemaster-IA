@@ -77,12 +77,14 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 def _assert_torchao_absent(stage: str) -> None:
     loaded = sorted(name for name in sys.modules if name == "torchao" or name.startswith("torchao."))
+    if loaded:
+        raise RuntimeError(f"TorchAO modules loaded at {stage}: {loaded[:20]!r}")
     try:
         dist = version("torchao")
     except PackageNotFoundError:
         dist = None
     spec = importlib.util.find_spec("torchao")
-    if loaded or dist is not None or spec is not None:
+    if dist is not None or spec is not None:
         raise RuntimeError(
             f"TorchAO réapparu au stade {stage} : distribution={dist!r}, "
             f"module={getattr(spec, 'origin', None)!r}, modules={loaded[:20]!r}"
