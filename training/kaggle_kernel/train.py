@@ -225,11 +225,26 @@ def main():
             "Adaptateur trouvé mais preuves d'entraînement absentes (training_metrics.json/training_state.json). "
             "Il est conservé sans modification ; ne pas le promouvoir ni relancer un entraînement automatiquement."
         )
-    if not (ADAPTER_DIR / "adapter_config.json").is_file():
+    if (ADAPTER_DIR / "adapter_config.json").is_file():
+        recovered_state = json.loads((ADAPTER_DIR / "training_state.json").read_text(encoding="utf-8"))
+        if recovered_state.get("training_complete") is True:
+            print("Adaptateur déjà entraîné jusqu'au bout : entraînement ignoré, fusion seule.")
+        else:
+            resumable = [
+                path for path in ADAPTER_DIR.glob("checkpoint-*")
+                if (path / "trainer_state.json").is_file() and (path / "optimizer.pt").is_file()
+            ]
+            if not resumable:
+                raise RuntimeError(
+                    "L'adaptateur récupéré est incomplet et aucun checkpoint complet avec optimizer.pt "
+                    "n'a été restauré. Adaptateur conservé ; aucun réentraînement depuis zéro ne sera lancé."
+                )
+            print("Adaptateur incomplet mais checkpoint exact disponible : reprise de l'entraînement.")
+            runpy.run_path(str(dataset_dir / "prepare_dataset.py"), run_name="__main__")
+            runpy.run_path(str(dataset_dir / "train_qlora.py"), run_name="__main__")
+    else:
         runpy.run_path(str(dataset_dir / "prepare_dataset.py"), run_name="__main__")
         runpy.run_path(str(dataset_dir / "train_qlora.py"), run_name="__main__")
-    else:
-        print("Adaptateur existant trouvé : entraînement ignoré, fusion seule.")
     import gc
     gc.collect()
     torch.cuda.empty_cache()
