@@ -75,6 +75,22 @@ import torch
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+def _assert_torchao_absent(stage: str) -> None:
+    loaded = sorted(name for name in sys.modules if name == "torchao" or name.startswith("torchao."))
+    try:
+        dist = version("torchao")
+    except PackageNotFoundError:
+        dist = None
+    spec = importlib.util.find_spec("torchao")
+    if loaded or dist is not None or spec is not None:
+        raise RuntimeError(
+            f"TorchAO réapparu au stade {stage} : distribution={dist!r}, "
+            f"module={getattr(spec, 'origin', None)!r}, modules={loaded[:20]!r}"
+        )
+
+
+_assert_torchao_absent("après import de torch/PEFT/Transformers")
+
 ROOT = Path(__file__).resolve().parent
 BASE_MODEL = os.getenv("CODEMASTER_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
 ADAPTER_DIR = Path(os.getenv("CODEMASTER_ADAPTER_DIR", str(ROOT / "outputs" / "codemaster-lora")))
@@ -126,6 +142,7 @@ def main() -> None:
         device_map="auto",
     )
     tuned = PeftModel.from_pretrained(base, ADAPTER_DIR, is_trainable=False)
+    _assert_torchao_absent("après chargement de l'adaptateur PEFT")
     merged = tuned.merge_and_unload(safe_merge=True)
     staging = MERGED_DIR.with_name(MERGED_DIR.name + ".staging")
     if staging.exists():
