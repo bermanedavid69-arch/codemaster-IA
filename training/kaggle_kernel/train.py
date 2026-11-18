@@ -44,7 +44,7 @@ def verify_training_payload(path: Path) -> None:
             raise RuntimeError(f"Payload Kaggle altéré ou périmé : empreinte incorrecte pour {name}.")
 
     merge_source = (path / "merge_adapter.py").read_text(encoding="utf-8")
-    guard = merge_source.find("_remove_unsupported_torchao()")
+    guard = merge_source.find("TORCHAO_AUDIT = _remove_unsupported_torchao()")
     torch_import = merge_source.find("import torch\n")
     peft_import = merge_source.find("from peft import PeftModel")
     if guard < 0 or torch_import < 0 or peft_import < 0 or guard > torch_import or guard > peft_import:
@@ -248,7 +248,7 @@ def main():
     # the TorchAO compatibility guard before importing torch or PEFT.
     subprocess.run([sys.executable, str(dataset_dir / "merge_adapter.py")], check=True)
 
-    if not (ADAPTER_DIR / "adapter_config.json").is_file() or not list(ADAPTER_DIR.glob("adapter_model.*")):
+    if not (ADAPTER_DIR / "adapter_config.json").is_file() or not list(ADAPTER_DIR.glob("adapter_model*")):
         raise RuntimeError("Artefact LoRA incomplet : configuration ou poids manquants.")
     if not (MERGED_DIR / "config.json").is_file() or not list(MERGED_DIR.glob("*.safetensors")):
         raise RuntimeError("Modèle fusionné incomplet : config.json ou poids safetensors manquants.")
