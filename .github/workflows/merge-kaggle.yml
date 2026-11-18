@@ -145,12 +145,31 @@ jobs:
           echo "$STATUS"
           if [[ "$LOWER" == *"running"* || "$LOWER" == *"queued"* ]]; then
             echo "active=true" >> "$GITHUB_OUTPUT"
+            echo "already_complete=false" >> "$GITHUB_OUTPUT"
+          elif [[ "$LOWER" == *"complete"* ]]; then
+            mkdir -p "$RUNNER_TEMP/existing-merge-output"
+            if kaggle kernels output "$KERNEL_ID" -p "$RUNNER_TEMP/existing-merge-output" --force >/dev/null 2>&1 \\
+              && test -f "$RUNNER_TEMP/existing-merge-output/codemaster-merged/merge-report.json" \\
+              && test -f "$RUNNER_TEMP/existing-merge-output/codemaster-merge-manifest.json"; then
+              python - "$RUNNER_TEMP/existing-merge-output/codemaster-merged/merge-report.json" "$RUNNER_TEMP/existing-merge-output/codemaster-merge-manifest.json" <<'PY'
+          import json,sys
+          report=json.load(open(sys.argv[1],encoding="utf-8"))
+          manifest=json.load(open(sys.argv[2],encoding="utf-8"))
+          if report.get("status")!="passed" or manifest.get("status")!="passed":
+              raise SystemExit("La sortie précédente ne contient pas une fusion validée.")
+          PY
+              echo "already_complete=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "already_complete=false" >> "$GITHUB_OUTPUT"
+            fi
+            echo "active=false" >> "$GITHUB_OUTPUT"
           else
             echo "active=false" >> "$GITHUB_OUTPUT"
+            echo "already_complete=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Submit merge kernel when Kaggle has no active session
-        if: steps.session.outputs.active != 'true'
+        if: steps.session.outputs.active != 'true' && steps.session.outputs.already_complete != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -158,6 +177,7 @@ jobs:
           kaggle kernels push -p "$RUNNER_TEMP/merge-kernel"             --accelerator NvidiaTeslaT4             --timeout 21600
 
       - name: Wait for Kaggle GPU allocation and merge completion
+        if: steps.session.outputs.already_complete != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -191,6 +211,7 @@ jobs:
             ELAPSED=$((ELAPSED + 1))
           done
           echo "::warning::La session Kaggle est encore en attente ou en cours. Le prochain cycle reprendra la surveillance sans soumettre un doublon."
+          exit 1
 
       - name: Download and verify merged model
         if: success()
