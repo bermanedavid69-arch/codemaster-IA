@@ -127,6 +127,9 @@ jobs:
           RECOVERY_PAYLOAD="$RUNNER_TEMP/codemaster-recovered-adapter"
           mkdir -p "$PREVIOUS_OUTPUT"
           ADAPTER_AVAILABLE=false
+          if kaggle datasets status "$ADAPTER_ID" >/dev/null 2>&1; then
+            ADAPTER_AVAILABLE=true
+          fi
           if kaggle kernels output "$KERNEL_ID" -p "$PREVIOUS_OUTPUT" --force >/dev/null 2>&1; then
             LORA_DIR="$PREVIOUS_OUTPUT/codemaster-lora"
             if [ -f "$LORA_DIR/adapter_config.json" ] \
@@ -134,7 +137,7 @@ jobs:
               && [ -f "$LORA_DIR/training_metrics.json" ] \
               && [ -f "$LORA_DIR/training_state.json" ]; then
               mkdir -p "$RECOVERY_PAYLOAD/codemaster-lora"
-              cp "$LORA_DIR"/* "$RECOVERY_PAYLOAD/codemaster-lora/" 2>/dev/null || true
+              find "$LORA_DIR" -maxdepth 1 -type f -exec cp {} "$RECOVERY_PAYLOAD/codemaster-lora/" \;
               cat > "$RECOVERY_PAYLOAD/dataset-metadata.json" <<EOF
           {
             "title": "CodeMaster Recovered LoRA Adapter",
@@ -332,14 +335,20 @@ jobs:
           STATE_PAYLOAD="$RUNNER_TEMP/codemaster-state-payload"
           mkdir -p "$STATE_PAYLOAD"
           cp "$RUNNER_TEMP/codemaster-training-state/dataset-metadata.json" "$STATE_PAYLOAD/dataset-metadata.json"
-          LATEST_CHECKPOINT="$(find "$RUNNER_TEMP/codemaster-artifacts/codemaster-lora" -mindepth 1 -maxdepth 1 -type d -name 'checkpoint-*' | sort -V | tail -n 1)"
-          if [ -z "$LATEST_CHECKPOINT" ] || [ ! -f "$LATEST_CHECKPOINT/optimizer.pt" ] || [ ! -f "$LATEST_CHECKPOINT/trainer_state.json" ]; then
-            echo "::error::Checkpoint complet absent ; la session ne peut pas être reprise en sécurité."
-            exit 1
-          fi
-          cp -a "$LATEST_CHECKPOINT" "$STATE_PAYLOAD/"
           cp "$RUNNER_TEMP/codemaster-artifacts/codemaster-lora/training_state.json" "$STATE_PAYLOAD/training_state.json"
-          python - "$STATE_PAYLOAD/codemaster-state-manifest.json" "$STATE_PAYLOAD/training_state.json" <<'PY'
+          LATEST_CHECKPOINT="$(find "$RUNNER_TEMP/codemaster-artifacts/codemaster-lora" -mindepth 1 -maxdepth 1 -type d -name 'checkpoint-*' | sort -V | tail -n 1)"
+          TRAINING_COMPLETE="$(python -c 'import json; print(str(bool(json.load(open("'"$STATE_PAYLOAD"'/training_state.json",encoding="utf-8")).get("training_complete",False))).lower())')"
+          CHECKPOINT_NAME=""
+          if [ -n "$LATEST_CHECKPOINT" ] && [ -f "$LATEST_CHECKPOINT/optimizer.pt" ] && [ -f "$LATEST_CHECKPOINT/trainer_state.json" ]; then
+            cp -a "$LATEST_CHECKPOINT" "$STATE_PAYLOAD/"
+            CHECKPOINT_NAME="$(basename "$LATEST_CHECKPOINT")"
+          elif [ "$TRAINING_COMPLETE" != "true" ]; then
+            echo "::error::Checkpoint complet absent pour un entraînement inachevé ; aucune reprise sûre possible."
+            exit 1
+          else
+            echo "Entraînement déjà terminé : conservation de l'état final sans checkpoint d'optimiseur."
+          fi
+          python - "$STATE_PAYLOAD/codemaster-state-manifest.json" "$STATE_PAYLOAD/training_state.json" "$CHECKPOINT_NAME" <<'PY'
           import json,sys
           state=json.load(open(sys.argv[2],encoding="utf-8"))
           out={
@@ -347,7 +356,7 @@ jobs:
             "global_step":state.get("global_step",0),
             "max_steps":state.get("max_steps"),
             "epoch":state.get("epoch"),
-            "checkpoint_directory":next((p for p in __import__("os").listdir(__import__("os").path.dirname(sys.argv[1])) if p.startswith("checkpoint-")),None)
+            "checkpoint_directory":sys.argv[3] or None
           }
           json.dump(out,open(sys.argv[1],"w",encoding="utf-8"),ensure_ascii=False,indent=2)
           PY
