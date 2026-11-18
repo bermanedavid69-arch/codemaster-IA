@@ -112,8 +112,13 @@ def main():
         torchao_spec = importlib.util.find_spec("torchao")
     except (ImportError, ValueError) as exc:
         raise RuntimeError(f"Vérification TorchAO impossible : {exc}") from exc
-    if torchao_dist is not None or torchao_spec is not None:
-        raise RuntimeError(f"TorchAO non supprimé : distribution={torchao_dist!r}, module={getattr(torchao_spec, 'origin', None)!r}")
+    loaded_torchao_before_torch = sorted(
+        name for name in sys.modules if name == "torchao" or name.startswith("torchao.")
+    )
+    if torchao_dist is not None or torchao_spec is not None or loaded_torchao_before_torch:
+        raise RuntimeError(f"TorchAO non supprimé : distribution={torchao_dist!r}, "
+                           f"module={getattr(torchao_spec, 'origin', None)!r}, "
+                           f"modules_chargés={loaded_torchao_before_torch!r}")
     subprocess.run([sys.executable, "-m", "pip", "check"], check=True)
     import torch
     if not torch.cuda.is_available():
@@ -189,7 +194,9 @@ def main():
     recovered_adapters = []
     for config_file in INPUT_ROOT.rglob("adapter_config.json"):
         candidate = config_file.parent
-        if list(candidate.glob("adapter_model*.safetensors")):
+        if (list(candidate.glob("adapter_model*.safetensors"))
+                and (candidate / "training_metrics.json").is_file()
+                and (candidate / "training_state.json").is_file()):
             recovered_adapters.append(candidate)
     if not (ADAPTER_DIR / "adapter_config.json").is_file() and recovered_adapters:
         if len(recovered_adapters) != 1:
@@ -197,6 +204,14 @@ def main():
                                + ", ".join(str(p) for p in recovered_adapters))
         shutil.copytree(recovered_adapters[0], ADAPTER_DIR, dirs_exist_ok=True)
         print(f"Adaptateur LoRA récupéré : {recovered_adapters[0]}")
+    if (ADAPTER_DIR / "adapter_config.json").is_file() and (
+        not (ADAPTER_DIR / "training_metrics.json").is_file()
+        or not (ADAPTER_DIR / "training_state.json").is_file()
+    ):
+        raise RuntimeError(
+            "Adaptateur trouvé mais preuves d'entraînement absentes (training_metrics.json/training_state.json). "
+            "Il est conservé sans modification ; ne pas le promouvoir ni relancer un entraînement automatiquement."
+        )
     if not (ADAPTER_DIR / "adapter_config.json").is_file():
         runpy.run_path(str(dataset_dir / "prepare_dataset.py"), run_name="__main__")
         runpy.run_path(str(dataset_dir / "train_qlora.py"), run_name="__main__")
