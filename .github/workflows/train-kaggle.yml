@@ -127,8 +127,19 @@ jobs:
           RECOVERY_PAYLOAD="$RUNNER_TEMP/codemaster-recovered-adapter"
           mkdir -p "$PREVIOUS_OUTPUT"
           ADAPTER_AVAILABLE=false
+          EXISTING_RECOVERY="$RUNNER_TEMP/codemaster-existing-recovery"
           if kaggle datasets status "$ADAPTER_ID" >/dev/null 2>&1; then
-            ADAPTER_AVAILABLE=true
+            mkdir -p "$EXISTING_RECOVERY"
+            if kaggle datasets download -d "$ADAPTER_ID" -p "$EXISTING_RECOVERY" --unzip >/dev/null 2>&1 \
+              && [ -f "$EXISTING_RECOVERY/codemaster-lora/adapter_config.json" ] \
+              && find "$EXISTING_RECOVERY/codemaster-lora" -maxdepth 1 -type f -name 'adapter_model*.safetensors' -print -quit | grep -q . \
+              && [ -f "$EXISTING_RECOVERY/codemaster-lora/training_metrics.json" ] \
+              && [ -f "$EXISTING_RECOVERY/codemaster-lora/training_state.json" ]; then
+              ADAPTER_AVAILABLE=true
+              echo "Dataset de récupération existant vérifié."
+            else
+              echo "::warning::Dataset de récupération existant incomplet ; il ne sera pas attaché."
+            fi
           fi
           if kaggle kernels output "$KERNEL_ID" -p "$PREVIOUS_OUTPUT" --force >/dev/null 2>&1; then
             LORA_DIR="$PREVIOUS_OUTPUT/codemaster-lora"
@@ -142,6 +153,7 @@ jobs:
           {
             "title": "CodeMaster Recovered LoRA Adapter",
             "id": "$ADAPTER_ID",
+            "is_private": true,
             "licenses": [{"name": "other"}],
             "description": "Private recovered CodeMaster LoRA adapter and original training evidence. Do not redistribute."
           }
