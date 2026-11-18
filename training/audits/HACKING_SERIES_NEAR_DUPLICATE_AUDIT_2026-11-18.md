@@ -60,6 +60,8 @@ Exécution locale après récupération du dépôt :
 python training/audit_near_duplicates.py training/data/cybersecurity_hacking_series_01_1000_part1.jsonl training/data/cybersecurity_hacking_series_01_1000_part2.jsonl --threshold 0.80 --output training/audits/near_duplicates_series_01.json
 ```
 
+Tests unitaires exécutés dans un environnement local isolé : **6/6 réussis**. Aucun workflow GitHub Actions n'a été déclenché pour cette branche.
+
 Tests :
 
 ```bash
