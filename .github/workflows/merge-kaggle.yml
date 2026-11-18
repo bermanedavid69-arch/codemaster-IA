@@ -50,7 +50,7 @@ jobs:
           AVAILABLE=false
 
           if kaggle datasets status "$ADAPTER_DATASET_ID" >/dev/null 2>&1; then
-            if kaggle datasets download -d "$ADAPTER_DATASET_ID" -p "$RUNNER_TEMP/recovered" --unzip >/dev/null 2>&1               && find "$RUNNER_TEMP/recovered" -name adapter_config.json -print -quit | grep -q .               && find "$RUNNER_TEMP/recovered" -name 'adapter_model*.safetensors' -print -quit | grep -q .               && find "$RUNNER_TEMP/recovered" -name training_metrics.json -print -quit | grep -q .               && find "$RUNNER_TEMP/recovered" -name training_state.json -print -quit | grep -q .; then
+            if kaggle datasets download -d "$ADAPTER_DATASET_ID" -p "$RUNNER_TEMP/recovered" --unzip >/dev/null 2>&1 && find "$RUNNER_TEMP/recovered" -name adapter_config.json -print -quit | grep -q . && find "$RUNNER_TEMP/recovered" -name 'adapter_model*.safetensors' -print -quit | grep -q . && find "$RUNNER_TEMP/recovered" -name training_metrics.json -print -quit | grep -q . && find "$RUNNER_TEMP/recovered" -name training_state.json -print -quit | grep -q .; then
               AVAILABLE=true
               echo "Dataset de récupération présent et structurellement vérifié."
             fi
@@ -58,9 +58,9 @@ jobs:
 
           if [ "$AVAILABLE" != true ]; then
             echo "Tentative de récupération depuis la dernière sortie du kernel d'entraînement."
-            if kaggle kernels output "$KAGGLE_USERNAME/codemaster-private-training"               -p "$RUNNER_TEMP/kernel-output" --force >/dev/null 2>&1; then
+            if kaggle kernels output "$KAGGLE_USERNAME/codemaster-private-training" -p "$RUNNER_TEMP/kernel-output" --force >/dev/null 2>&1; then
               LORA="$RUNNER_TEMP/kernel-output/codemaster-lora"
-              if [ -f "$LORA/adapter_config.json" ]                 && find "$LORA" -maxdepth 1 -name 'adapter_model*.safetensors' -print -quit | grep -q .                 && [ -f "$LORA/training_metrics.json" ]                 && [ -f "$LORA/training_state.json" ]; then
+              if [ -f "$LORA/adapter_config.json" ] && find "$LORA" -maxdepth 1 -name 'adapter_model*.safetensors' -print -quit | grep -q . && [ -f "$LORA/training_metrics.json" ] && [ -f "$LORA/training_state.json" ]; then
                 mkdir -p "$RUNNER_TEMP/adapter-payload/codemaster-lora"
                 find "$LORA" -maxdepth 1 -type f -exec cp {} "$RUNNER_TEMP/adapter-payload/codemaster-lora/" \;
                 cat > "$RUNNER_TEMP/adapter-payload/dataset-metadata.json" <<EOF
@@ -73,7 +73,7 @@ jobs:
           }
           EOF
                 if kaggle datasets status "$ADAPTER_DATASET_ID" >/dev/null 2>&1; then
-                  kaggle datasets version -p "$RUNNER_TEMP/adapter-payload"                     -m "Refresh recovered CodeMaster adapter for merge" -q -t -r zip
+                  kaggle datasets version -p "$RUNNER_TEMP/adapter-payload" -m "Refresh recovered CodeMaster adapter for merge" -q -t -r zip
                 else
                   kaggle datasets create -p "$RUNNER_TEMP/adapter-payload" -q -t -r zip
                 fi
@@ -148,9 +148,7 @@ jobs:
             echo "already_complete=false" >> "$GITHUB_OUTPUT"
           elif [[ "$LOWER" == *"complete"* ]]; then
             mkdir -p "$RUNNER_TEMP/existing-merge-output"
-            if kaggle kernels output "$KERNEL_ID" -p "$RUNNER_TEMP/existing-merge-output" --force >/dev/null 2>&1 \\
-              && test -f "$RUNNER_TEMP/existing-merge-output/codemaster-merged/merge-report.json" \\
-              && test -f "$RUNNER_TEMP/existing-merge-output/codemaster-merge-manifest.json"; then
+            if kaggle kernels output "$KERNEL_ID" -p "$RUNNER_TEMP/existing-merge-output" --force >/dev/null 2>&1 && test -f "$RUNNER_TEMP/existing-merge-output/codemaster-merged/merge-report.json" && test -f "$RUNNER_TEMP/existing-merge-output/codemaster-merge-manifest.json"; then
               python - "$RUNNER_TEMP/existing-merge-output/codemaster-merged/merge-report.json" "$RUNNER_TEMP/existing-merge-output/codemaster-merge-manifest.json" <<'PY'
           import json,sys
           report=json.load(open(sys.argv[1],encoding="utf-8"))
@@ -173,8 +171,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Kaggle owns GPU scheduling: a queued kernel waits for an available GPU.
-          kaggle kernels push -p "$RUNNER_TEMP/merge-kernel"             --accelerator NvidiaTeslaT4             --timeout 21600
+          kaggle kernels push -p "$RUNNER_TEMP/merge-kernel" --accelerator NvidiaTeslaT4 --timeout 21600
 
       - name: Wait for Kaggle GPU allocation and merge completion
         if: steps.session.outputs.already_complete != 'true'
@@ -188,7 +185,6 @@ jobs:
             STATUS="$(kaggle kernels status "$KERNEL_ID" 2>&1 || true)"
             echo "Kaggle status après $ELAPSED min : $STATUS"
             LOWER="$(printf '%s' "$STATUS" | tr '[:upper:]' '[:lower:]')"
-
             if [[ "$LOWER" == *"complete"* ]]; then
               exit 0
             fi
