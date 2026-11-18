@@ -252,11 +252,21 @@ def main():
     for package in ("torch","transformers","datasets","peft","bitsandbytes","accelerate","safetensors","packaging"):
         package_audit[package] = version(package)
     loaded_torchao = sorted(name for name in sys.modules if name == "torchao" or name.startswith("torchao."))
-    if loaded_torchao:
-        raise RuntimeError("Modules TorchAO chargés dans le processus principal : " + ", ".join(loaded_torchao[:20]))
+    try:
+        torchao_dist_after = version("torchao")
+    except PackageNotFoundError:
+        torchao_dist_after = None
+    torchao_spec_after = importlib.util.find_spec("torchao")
+    if loaded_torchao or torchao_dist_after is not None or torchao_spec_after is not None:
+        raise RuntimeError("TorchAO est réapparu dans le processus principal : "
+                           + json.dumps({"distribution":torchao_dist_after,
+                                         "import_spec":getattr(torchao_spec_after,"origin",None),
+                                         "loaded_modules":loaded_torchao}))
     print("Audit des versions et modules du processus principal : "
-          + json.dumps({"packages":package_audit,"torchao_distribution":torchao_dist,
-                        "torchao_import_spec":None,"torchao_loaded_modules":loaded_torchao},ensure_ascii=False))
+          + json.dumps({"packages":package_audit,"torchao_distribution_before_import":torchao_dist,
+                        "torchao_distribution_after_training":torchao_dist_after,
+                        "torchao_import_spec_after_training":None,
+                        "torchao_loaded_modules":loaded_torchao},ensure_ascii=False))
 
     # Run the merge in a fresh interpreter. QLoRA imports may leave optional
     # TorchAO/PEFT modules resident in this process; the child process executes
@@ -306,7 +316,7 @@ def main():
         "train_examples": sum(1 for line in (data_dir / "train.jsonl").open(encoding="utf-8") if line.strip()),
         "eval_examples": sum(1 for line in eval_file.open(encoding="utf-8") if line.strip()),
         "package_audit": package_audit,
-        "torchao_distribution": torchao_dist,
+        "torchao_distribution": torchao_dist_after,
         "torchao_import_spec": None,
         "torchao_loaded_modules": loaded_torchao,
         "note": "Pilot candidate; promote only after same-split comparison.",
