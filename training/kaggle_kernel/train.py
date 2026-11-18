@@ -95,7 +95,7 @@ def main():
         sys.executable, "-m", "pip", "install", "--retries", "5", "--timeout", "60",
         "--upgrade-strategy", "only-if-needed",
         "packaging==25.0", "transformers==4.57.6", "datasets==3.6.0",
-        "peft==0.18.0", "bitsandbytes==0.50.2", "accelerate==1.12.0",
+        "peft==0.21.3", "bitsandbytes==0.50.2", "accelerate==1.12.0",
         "safetensors>=0.6.2,<1.0", "sentencepiece==0.2.1",
     ], check=True)
     subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "torchao"],
@@ -110,6 +110,19 @@ def main():
         torchao_dist = None
     try:
         torchao_spec = importlib.util.find_spec("torchao")
+        if torchao_spec is not None:
+            import site
+            import sysconfig
+            allowed_roots = {Path(p).resolve() for p in site.getsitepackages()}
+            purelib = sysconfig.get_paths().get("purelib")
+            if purelib:
+                allowed_roots.add(Path(purelib).resolve())
+            for location in list(torchao_spec.submodule_search_locations or []):
+                package_dir = Path(location).resolve()
+                if package_dir.name == "torchao" and package_dir.parent in allowed_roots:
+                    shutil.rmtree(package_dir)
+            importlib.invalidate_caches()
+            torchao_spec = importlib.util.find_spec("torchao")
     except (ImportError, ValueError) as exc:
         raise RuntimeError(f"Vérification TorchAO impossible : {exc}") from exc
     loaded_torchao_before_torch = sorted(
@@ -233,8 +246,6 @@ def main():
     # Run the merge in a fresh interpreter. QLoRA imports may leave optional
     # TorchAO/PEFT modules resident in this process; the child process executes
     # the TorchAO compatibility guard before importing torch or PEFT.
-    if MERGED_DIR.exists():
-        shutil.rmtree(MERGED_DIR)
     subprocess.run([sys.executable, str(dataset_dir / "merge_adapter.py")], check=True)
 
     if not (ADAPTER_DIR / "adapter_config.json").is_file() or not list(ADAPTER_DIR.glob("adapter_model.*")):
