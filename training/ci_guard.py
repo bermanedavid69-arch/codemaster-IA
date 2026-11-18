@@ -86,12 +86,12 @@ def repo_guard():
     if "test_incomplete_training_is_never_promoted" not in promotion_tests:
         raise RuntimeError("Test de non-promotion des checkpoints incomplets absent.")
     merge = (ROOT / "training/merge_adapter.py").read_text(encoding="utf-8")
-    guard_position = merge.find("_remove_unsupported_torchao()" + chr(10) * 2 + "import gc")
+    guard_position = merge.find("TORCHAO_AUDIT = _remove_unsupported_torchao()")
     torch_position = merge.find("import torch" + chr(10))
     peft_position = merge.find("from peft import PeftModel")
     if min(guard_position, torch_position, peft_position) < 0 or not (guard_position < torch_position < peft_position):
         raise RuntimeError("Le garde TorchAO doit précéder les imports torch et PEFT dans merge_adapter.py.")
-    for token in ("merge_and_unload(safe_merge=True)", "torch.isfinite", "check_model = AutoModelForCausalLM.from_pretrained(", "check_model(**prompt)"):
+    for token in ("merge_and_unload(safe_merge=True)", "torch.isfinite", "check_model = AutoModelForCausalLM.from_pretrained(", "check_model(**prompt)", "find_spec(\"torchao\")", "verified_absent", "packaging"):
         if token not in merge:
             raise RuntimeError(f"Vérification de fusion absente : {token}")
     print(json.dumps({"guard":"repo","status":"passed","checked_files":len(required),
