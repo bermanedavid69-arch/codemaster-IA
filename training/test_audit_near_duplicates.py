@@ -38,7 +38,7 @@ class NearDuplicateAuditTests(unittest.TestCase):
             write_jsonl(second, [sample])
             report = analyze([first, second])
             self.assertEqual(report["valid_conversations"], 2)
-            self.assertEqual(report["exact_duplicate_summary_across_all_input_files"]["conversation_excess_occurrences"], 1)
+            self.assertEqual(report["normalized_duplicate_summary_across_all_input_files"]["conversation_excess_occurrences"], 1)
 
     def test_missing_metadata_is_reported_without_rejecting_legacy_row(self):
         with tempfile.TemporaryDirectory() as directory:
