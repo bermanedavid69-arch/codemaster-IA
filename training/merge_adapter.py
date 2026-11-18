@@ -169,7 +169,12 @@ def main() -> None:
         if backup.exists():
             shutil.rmtree(backup)
         MERGED_DIR.rename(backup)
-        staging.rename(MERGED_DIR)
+        try:
+            staging.rename(MERGED_DIR)
+        except Exception:
+            if backup.exists() and not MERGED_DIR.exists():
+                backup.rename(MERGED_DIR)
+            raise
         shutil.rmtree(backup)
     else:
         staging.rename(MERGED_DIR)
