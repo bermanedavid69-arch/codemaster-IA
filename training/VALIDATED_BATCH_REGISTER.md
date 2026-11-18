@@ -73,7 +73,7 @@ Rapport : [HACKING_SERIES_NEAR_DUPLICATE_AUDIT_2026-11-18.md](audits/HACKING_SER
 - Chaque shard de 500 lignes possède 500 prompts et 500 réponses exactement distincts après normalisation.
 - 1 153 015 paires de réponses sur 2 495 000 comparées à l'intérieur des shards atteignent un Jaccard lexical de 0,80 ou plus (46,21 %).
 - Les comparaisons inter-shards, inter-séries et contre les autres corpus n'ont pas été réalisées dans cette passe.
-- Un outil de mesure reproductible et ses tests sont ajoutés dans la PR #46 ; il ne remplace ni la revue experte ni une comparaison sémantique inter-fichiers.
+- Un outil de mesure reproductible et ses tests sont ajoutés dans la PR #46 ; 6 tests unitaires ont réussi localement. Aucun workflow CI n'a été déclenché ; l'outil ne remplace ni la revue experte ni une comparaison sémantique inter-fichiers.
 
 ## Prochaine priorité
 
