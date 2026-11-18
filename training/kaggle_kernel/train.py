@@ -252,12 +252,14 @@ def main():
     for package in ("torch","transformers","datasets","peft","bitsandbytes","accelerate","safetensors","packaging"):
         package_audit[package] = version(package)
     loaded_torchao = sorted(name for name in sys.modules if name == "torchao" or name.startswith("torchao."))
+    if loaded_torchao:
+        raise RuntimeError("Modules TorchAO chargés dans le processus principal : " + ", ".join(loaded_torchao[:20]))
     try:
         torchao_dist_after = version("torchao")
     except PackageNotFoundError:
         torchao_dist_after = None
     torchao_spec_after = importlib.util.find_spec("torchao")
-    if loaded_torchao or torchao_dist_after is not None or torchao_spec_after is not None:
+    if torchao_dist_after is not None or torchao_spec_after is not None:
         raise RuntimeError("TorchAO est réapparu dans le processus principal : "
                            + json.dumps({"distribution":torchao_dist_after,
                                          "import_spec":getattr(torchao_spec_after,"origin",None),
