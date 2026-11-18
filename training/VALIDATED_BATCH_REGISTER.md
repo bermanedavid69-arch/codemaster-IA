@@ -1,6 +1,6 @@
 # Registre cumulatif des lots cybersécurité validés
 
-Dernière mise à jour : 2026-11-14
+Dernière mise à jour : 2026-11-18
 
 ## Objectif
 
@@ -27,6 +27,7 @@ Aucun lot de 1 000 exemples n'a encore franchi l'ensemble des critères. Cette s
 | PR #24 — exercices pratiques ADB, JADX, Python, Burp Suite Community, Wireshark et SQLite | 100 | Contrôles structurels et de similarité annoncés réussis, PR fusionnée | Lot inférieur à 1 000 ; revue indépendante des résultats d'exécution encore recommandée |
 | Corpus pilote de préparation QLoRA | 1 144 train + 193 eval | Pipeline et séparation vérifiés par CI | Corpus pilote multi-source, pas un lot thématique de 1 000 validé selon tous les critères |
 | Corpus transversal de branches (audit du 2026-11-14) | 35 321 conversations exactes distinctes hors évaluation | Audit structurel et déduplication exacte | Les conversations distinctes ne sont pas automatiquement exactes, sûres, pédagogiques ou sémantiquement indépendantes |
+| Échantillon main du 2026-11-17 : `merged_training_01`, `merged_training_02`, `merged_training_24`, `train_1000` | 1 591 lignes | JSON/rôles valides ; audit Jaccard lexical | Aucun ID/métadonnée ; très forte similarité de réponses dans `merged_training_24` ; échantillon seulement |
 
 ## Sources mises en quarantaine ou à revoir
 
@@ -35,6 +36,7 @@ Aucun lot de 1 000 exemples n'a encore franchi l'ensemble des critères. Cette s
 - `deep_dark_web_navigation_series_011_020.jsonl` : 10 réponses exactes distinctes sur 100 exemples (10 %).
 - Les séries `hacking_*`, `new_cybersecurity_domains`, `attacker_tools`, `android_windows` et administration distante : échantillons fortement templatisés signalés ; revue sémantique requise.
 - Les fichiers historiques dupliqués et les sources de branches non fusionnées ne doivent pas être comptés plusieurs fois.
+- L'échantillon de `merged_training_24.jsonl` du 2026-11-17 : 97 784 paires de réponses sur 124 750 ont un Jaccard lexical ≥ 0,80 ; signal de forte répétition de canevas, à examiner avant réutilisation.
 
 ## Dernier audit transversal connu
 
@@ -49,9 +51,35 @@ Rapport : [ALL_BRANCHES_CORPUS_AUDIT_2026-11-14.md](ALL_BRANCHES_CORPUS_AUDIT_20
 - 96 occurrences d'évaluation correspondant à 6 conversations uniques ; elles restent exclues du train.
 - Les quasi-doublons sémantiques, l'exactitude technique, les licences et la qualité pédagogique ne sont pas validés par cet audit structurel.
 
+## Audit ponctuel du corpus principal — 2026-11-17
+
+Rapport : [MAIN_CORPUS_SIMILARITY_2026-11-17.md](audits/MAIN_CORPUS_SIMILARITY_2026-11-17.md)
+
+- Quatre fichiers lus intégralement : 1 591 lignes JSONL, toutes analysables.
+- Aucun défaut d'alternance des rôles dans l'échantillon.
+- Aucun identifiant `id` ni champ `metadata` dans les 1 591 lignes.
+- Aucun chevauchement exact de prompt, réponse ou conversation entre ces quatre fichiers.
+- `train_1000.jsonl` contient 191 lignes non vides dans l'état observé, et non 1 000.
+- Dans `merged_training_24.jsonl`, 97 784/124 750 paires de réponses (78,39 %) ont un Jaccard lexical ≥ 0,80.
+- Le contrôle existant `training/check_dataset_quality.py` vérifie les répétitions exactes mais pas la similarité lexicale/sémantique ni la concentration thématique.
+- Ce contrôle ponctuel ne remplace pas un audit complet des 24 shards, des branches, des secrets, des licences ou une revue experte.
+
+## Audit des dix séries hacking — 2026-11-18
+
+Rapport : [HACKING_SERIES_NEAR_DUPLICATE_AUDIT_2026-11-18.md](audits/HACKING_SERIES_NEAR_DUPLICATE_AUDIT_2026-11-18.md)
+
+- 20 shards lus sur `main`, 10 000 lignes JSON analysables.
+- 10 000 lignes sans identifiant stable ; les métadonnées de lot prévues par le plan sont absentes.
+- Chaque shard de 500 lignes possède 500 prompts et 500 réponses exactement distincts après normalisation.
+- 1 153 015 paires de réponses sur 2 495 000 comparées à l'intérieur des shards atteignent un Jaccard lexical de 0,80 ou plus (46,21 %).
+- Les comparaisons inter-shards, inter-séries et contre les autres corpus n'ont pas été réalisées dans cette passe.
+- Un outil de mesure reproductible et ses tests sont ajoutés dans la PR #46 ; 6 tests unitaires ont réussi localement. Aucun workflow CI n'a été déclenché ; l'outil ne remplace ni la revue experte ni une comparaison sémantique inter-fichiers.
+
 ## Prochaine priorité
 
 Le prochain lot candidat doit privilégier la sécurité Mobile Money : architectures USSD/SMS/STK, applications Android, API d'agrégateurs, webhooks/callbacks, idempotence, contrôle d'accès objet, SIM swap, KYC, agents et marchands, QR, rapprochement, interconnexion opérateurs/banques, disponibilité, clés, journalisation et réponse aux incidents.
+
+Les nouveaux exemples doivent partir de cas métier et d'éléments de preuve synthétiques indépendants, pas de simples variations d'outils, de secteurs ou de formulations autour d'une même réponse. Chaque exemple doit apporter un problème, des indices, des hypothèses, une réponse technique spécifique, une validation et des critères de réussite.
 
 Aucun lot ne doit être généré pour atteindre artificiellement le quota. Si 1 000 scénarios distincts et de qualité suffisante ne peuvent pas être établis et contrôlés, le compteur reste inchangé et le rapport doit expliquer le blocage.
 
