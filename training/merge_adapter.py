@@ -143,7 +143,7 @@ def main() -> None:
         raise RuntimeError("La vérification d'inférence du modèle fusionné a retourné une forme invalide.")
     (staging / "merge-report.json").write_text(
         json.dumps({"status":"passed","base_model":BASE_MODEL,"adapter_tensors_checked":checked_tensors,
-                    "torchao":TORCHAO_AUDIT}, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    "torchao":TORCHAO_AUDIT}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if MERGED_DIR.exists():
         import shutil
         backup = MERGED_DIR.with_name(MERGED_DIR.name + ".previous")
