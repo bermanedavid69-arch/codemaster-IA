@@ -1,6 +1,6 @@
 # Registre cumulatif des lots cybersécurité validés
 
-Dernière mise à jour : 2026-11-18
+Dernière mise à jour : 2026-11-19
 
 ## Objectif
 
@@ -26,13 +26,14 @@ Aucun lot de 1 000 exemples n'a encore franchi l'ensemble des critères. Cette s
 |---|---:|---|---|
 | PR #24 — exercices pratiques ADB, JADX, Python, Burp Suite Community, Wireshark et SQLite | 100 | Contrôles structurels et de similarité annoncés réussis, PR fusionnée | Lot inférieur à 1 000 ; revue indépendante des résultats d'exécution encore recommandée |
 | Corpus pilote de préparation QLoRA | 1 144 train + 193 eval | Pipeline et séparation vérifiés par CI | Corpus pilote multi-source, pas un lot thématique de 1 000 validé selon tous les critères |
+| PR #11–13 — sources Mobile Money | 132 | 132 JSONL valides, 132 IDs et prompts distincts | Seulement 42 réponses distinctes ; 450 paires de réponses ont un Jaccard ≥ 0,80 ; PR non fusionnées |
 | Corpus transversal de branches (audit du 2026-11-14) | 35 321 conversations exactes distinctes hors évaluation | Audit structurel et déduplication exacte | Les conversations distinctes ne sont pas automatiquement exactes, sûres, pédagogiques ou sémantiquement indépendantes |
 | Échantillon main du 2026-11-17 : `merged_training_01`, `merged_training_02`, `merged_training_24`, `train_1000` | 1 591 lignes | JSON/rôles valides ; audit Jaccard lexical | Aucun ID/métadonnée ; très forte similarité de réponses dans `merged_training_24` ; échantillon seulement |
 
 ## Sources mises en quarantaine ou à revoir
 
 - Les dix fichiers `advanced_*_1000.jsonl` : seulement 20 réponses exactes distinctes par fichier de 1 000 lignes (2 %).
-- `mobile_money_security_series_001_010.jsonl` : 10 réponses exactes distinctes sur 100 exemples (10 %).
+- `mobile_money_security_series_001_010.jsonl` : 10 réponses exactes distinctes sur 100 exemples (10 %). Les sources Mobile Money des PR #11–13 totalisent 132 exemples et 42 réponses exactes distinctes ; elles ne forment pas un lot validé.
 - `deep_dark_web_navigation_series_011_020.jsonl` : 10 réponses exactes distinctes sur 100 exemples (10 %).
 - Les séries `hacking_*`, `new_cybersecurity_domains`, `attacker_tools`, `android_windows` et administration distante : échantillons fortement templatisés signalés ; revue sémantique requise.
 - Les fichiers historiques dupliqués et les sources de branches non fusionnées ne doivent pas être comptés plusieurs fois.
@@ -74,6 +75,17 @@ Rapport : [HACKING_SERIES_NEAR_DUPLICATE_AUDIT_2026-11-18.md](audits/HACKING_SER
 - 1 153 015 paires de réponses sur 2 495 000 comparées à l'intérieur des shards atteignent un Jaccard lexical de 0,80 ou plus (46,21 %).
 - Les comparaisons inter-shards, inter-séries et contre les autres corpus n'ont pas été réalisées dans cette passe.
 - Un outil de mesure reproductible et ses tests sont ajoutés dans la PR #46 ; 6 tests unitaires ont réussi localement. Aucun workflow CI n'a été déclenché ; l'outil ne remplace ni la revue experte ni une comparaison sémantique inter-fichiers.
+
+## Audit d'intégrité du dépôt — 2026-11-19
+
+Rapport : [CORPUS_INTEGRITY_2026-11-19.md](audits/CORPUS_INTEGRITY_2026-11-19.md)
+
+- L'arbre main contient 63 chemins JSONL et 43 contenus distincts par SHA de blob ; 20 groupes de deux chemins sont des copies exactes entre les séries `cybersecurity_hacking_series_01..10` et `merged_training_05..24`.
+- Le builder du corpus pilote lit explicitement `merged_training_01..24`, pas les chemins `cybersecurity_hacking_series_*` ; les copies n'entraînent donc pas un double comptage dans cette liste de sources actuelle, mais elles présentent un risque pour un futur import récursif.
+- Les 24 shards merged_training contiennent 11 377 lignes JSON valides avec structure user/assistant correcte ; les 11 377 lignes sont dépourvues de `id`, `metadata`, `domain` et `difficulty`.
+- Le manifeste annonce 11 377 exemples mais son inventaire décrit 23 shards et des tailles qui ne correspondent pas à l'arbre actuel (24 shards : 450, 450, 450, 27, puis 20 × 500).
+- Les PR Mobile Money #11–13 totalisent 132 lignes valides, 132 IDs et prompts distincts, mais seulement 42 réponses distinctes ; 450 paires de réponses atteignent Jaccard ≥ 0,80.
+- La PR #46 a été fusionnée dans main le 2026-11-18 ; les rapports antérieurs la décrivant comme ouverte sont obsolètes.
 
 ## Prochaine priorité
 
