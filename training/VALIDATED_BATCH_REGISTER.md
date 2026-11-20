@@ -1,6 +1,6 @@
 # Registre cumulatif des lots cybersécurité validés
 
-Dernière mise à jour : 2026-11-19
+Dernière mise à jour : 2026-11-20
 
 ## Objectif
 
@@ -105,3 +105,15 @@ Aucun lot ne doit être généré pour atteindre artificiellement le quota. Si 1
 6. Garder les exemples d'évaluation séparés du train.
 7. Conserver les sources originales ; proposer les nouveaux lots dans une branche et une pull request en brouillon.
 8. N'incrémenter le compteur qu'après tous les contrôles et une décision explicite de validation. Ne jamais fusionner automatiquement une pull request.
+
+## Réconciliation du manifeste et des copies exactes — 2026-11-20
+
+Rapport : [CORPUS_MANIFEST_RECONCILIATION_2026-11-20.md](audits/CORPUS_MANIFEST_RECONCILIATION_2026-11-20.md)
+
+- Le manifeste a été corrigé dans la PR #48 : les 24 shards `merged_training` sont maintenant listés avec leurs tailles observées (450, 450, 450, 27 puis 20 × 500), totalisant 11 377 lignes.
+- Les dix séries `cybersecurity_hacking_series_01..10` sont documentées comme copies exactes des shards `merged_training_05..24`; elles ne doivent pas être additionnées une seconde fois.
+- Le constructeur du pilote utilise une liste explicite `merged_training_01..24` et ne charge pas ces chemins de copies dans sa configuration actuelle.
+- Le manifeste marque désormais le corpus historique comme candidat non certifié pour l'objectif des 700 000 exemples.
+- Le JSON du manifeste a été reparsé avec succès après modification ; aucun contrôle CI GitHub n'a été lancé.
+
+Cette correction de traçabilité n'ajoute aucun exemple et ne change pas le compteur officiel.
