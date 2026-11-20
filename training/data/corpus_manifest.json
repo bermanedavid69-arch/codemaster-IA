@@ -37,7 +37,12 @@
         "cybersecurity_hacking_series_01_1000_part1.jsonl",
         "cybersecurity_hacking_series_01_1000_part2.jsonl"
       ],
-      "examples": 1000
+      "examples": 1000,
+      "duplicate_of": [
+        "merged_training_05.jsonl",
+        "merged_training_06.jsonl"
+      ],
+      "counting_note": "Ces deux fichiers sont des copies exactes des shards merged_training indiqués ; ne pas les compter comme des exemples supplémentaires."
     },
     {
       "series": 2,
@@ -46,7 +51,12 @@
         "cybersecurity_hacking_series_02_1000_part1.jsonl",
         "cybersecurity_hacking_series_02_1000_part2.jsonl"
       ],
-      "examples": 1000
+      "examples": 1000,
+      "duplicate_of": [
+        "merged_training_07.jsonl",
+        "merged_training_08.jsonl"
+      ],
+      "counting_note": "Ces deux fichiers sont des copies exactes des shards merged_training indiqués ; ne pas les compter comme des exemples supplémentaires."
     },
     {
       "series": 3,
@@ -55,7 +65,12 @@
         "cybersecurity_hacking_series_03_1000_part1.jsonl",
         "cybersecurity_hacking_series_03_1000_part2.jsonl"
       ],
-      "examples": 1000
+      "examples": 1000,
+      "duplicate_of": [
+        "merged_training_09.jsonl",
+        "merged_training_10.jsonl"
+      ],
+      "counting_note": "Ces deux fichiers sont des copies exactes des shards merged_training indiqués ; ne pas les compter comme des exemples supplémentaires."
     },
     {
       "series": 4,
@@ -64,7 +79,12 @@
         "cybersecurity_hacking_series_04_1000_part1.jsonl",
         "cybersecurity_hacking_series_04_1000_part2.jsonl"
       ],
-      "examples": 1000
+      "examples": 1000,
+      "duplicate_of": [
+        "merged_training_11.jsonl",
+        "merged_training_12.jsonl"
+      ],
+      "counting_note": "Ces deux fichiers sont des copies exactes des shards merged_training indiqués ; ne pas les compter comme des exemples supplémentaires."
     },
     {
       "series": 5,
@@ -73,7 +93,12 @@
         "cybersecurity_hacking_series_05_1000_part1.jsonl",
         "cybersecurity_hacking_series_05_1000_part2.jsonl"
       ],
-      "examples": 1000
+      "examples": 1000,
+      "duplicate_of": [
+        "merged_training_13.jsonl",
+        "merged_training_14.jsonl"
+      ],
+      "counting_note": "Ces deux fichiers sont des copies exactes des shards merged_training indiqués ; ne pas les compter comme des exemples supplémentaires."
     },
     {
       "series": 6,
@@ -82,7 +107,12 @@
         "cybersecurity_hacking_series_06_1000_part1.jsonl",
         "cybersecurity_hacking_series_06_1000_part2.jsonl"
       ],
-      "examples": 1000
+      "examples": 1000,
+      "duplicate_of": [
+        "merged_training_15.jsonl",
+        "merged_training_16.jsonl"
+      ],
+      "counting_note": "Ces deux fichiers sont des copies exactes des shards merged_training indiqués ; ne pas les compter comme des exemples supplémentaires."
     },
     {
       "series": 7,
@@ -91,7 +121,12 @@
         "cybersecurity_hacking_series_07_1000_part1.jsonl",
         "cybersecurity_hacking_series_07_1000_part2.jsonl"
       ],
-      "examples": 1000
+      "examples": 1000,
+      "duplicate_of": [
+        "merged_training_17.jsonl",
+        "merged_training_18.jsonl"
+      ],
+      "counting_note": "Ces deux fichiers sont des copies exactes des shards merged_training indiqués ; ne pas les compter comme des exemples supplémentaires."
     },
     {
       "series": 8,
@@ -100,7 +135,12 @@
         "cybersecurity_hacking_series_08_1000_part1.jsonl",
         "cybersecurity_hacking_series_08_1000_part2.jsonl"
       ],
-      "examples": 1000
+      "examples": 1000,
+      "duplicate_of": [
+        "merged_training_19.jsonl",
+        "merged_training_20.jsonl"
+      ],
+      "counting_note": "Ces deux fichiers sont des copies exactes des shards merged_training indiqués ; ne pas les compter comme des exemples supplémentaires."
     },
     {
       "series": 9,
@@ -109,7 +149,12 @@
         "cybersecurity_hacking_series_09_1000_part1.jsonl",
         "cybersecurity_hacking_series_09_1000_part2.jsonl"
       ],
-      "examples": 1000
+      "examples": 1000,
+      "duplicate_of": [
+        "merged_training_21.jsonl",
+        "merged_training_22.jsonl"
+      ],
+      "counting_note": "Ces deux fichiers sont des copies exactes des shards merged_training indiqués ; ne pas les compter comme des exemples supplémentaires."
     },
     {
       "series": 10,
@@ -118,7 +163,12 @@
         "cybersecurity_hacking_series_10_1000_part1.jsonl",
         "cybersecurity_hacking_series_10_1000_part2.jsonl"
       ],
-      "examples": 1000
+      "examples": 1000,
+      "duplicate_of": [
+        "merged_training_23.jsonl",
+        "merged_training_24.jsonl"
+      ],
+      "counting_note": "Ces deux fichiers sont des copies exactes des shards merged_training indiqués ; ne pas les compter comme des exemples supplémentaires."
     }
   ],
   "merged_training": {
@@ -132,19 +182,19 @@
     "shards": [
       {
         "file": "merged_training_01.jsonl",
-        "examples": 500
+        "examples": 450
       },
       {
         "file": "merged_training_02.jsonl",
-        "examples": 500
+        "examples": 450
       },
       {
         "file": "merged_training_03.jsonl",
-        "examples": 500
+        "examples": 450
       },
       {
         "file": "merged_training_04.jsonl",
-        "examples": 500
+        "examples": 27
       },
       {
         "file": "merged_training_05.jsonl",
@@ -220,11 +270,24 @@
       },
       {
         "file": "merged_training_23.jsonl",
-        "examples": 377
+        "examples": 500
+      },
+      {
+        "file": "merged_training_24.jsonl",
+        "examples": 500
       }
     ],
-    "validation": "Dix séries de 1 000 exemples; prompts construits avec combinaisons distinctes et comparés au corpus antérieur; structure JSONL user/assistant.",
-    "shard_size": 500
+    "validation": "Audit structurel du 2026-11-19 : 11 377 lignes JSONL analysables dans 24 shards (450, 450, 450, 27 puis 20 x 500), conversations user/assistant valides. Ce contrôle ne certifie pas la diversité sémantique, l'exactitude technique, la sécurité, les licences ou la qualité pédagogique. Voir training/audits/CORPUS_MANIFEST_RECONCILIATION_2026-11-20.md.",
+    "shard_size": 500,
+    "quality_status": {
+      "status": "candidate_not_quality_certified",
+      "eligible_for_700k_validated_target": false,
+      "reasons": [
+        "Les lignes historiques ne possèdent pas d'identifiant stable ni de métadonnées domain/difficulty/provenance.",
+        "Des similarités lexicales élevées ont été relevées dans certains shards.",
+        "Une revue technique, sémantique, sécurité et provenance reste nécessaire."
+      ]
+    }
   },
   "evaluation_file": {
     "file": "eval.jsonl",
