@@ -8,6 +8,11 @@ on:
       - ".github/workflows/train-kaggle.yml"
       - ".github/workflows/validate-training.yml"
       - ".github/workflows/recover-training.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "training/**"
+      - ".github/workflows/validate-training.yml"
   workflow_dispatch:
 
 permissions:
