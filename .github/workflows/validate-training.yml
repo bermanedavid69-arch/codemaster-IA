@@ -4,14 +4,18 @@ on:
   push:
     branches: [main, feature/android-cyber-sync]
     paths:
-      - "training/**"
+      - "training/**/*.py"
+      - "training/data/**/*.jsonl"
+      - "training/data/corpus_manifest.json"
       - ".github/workflows/train-kaggle.yml"
       - ".github/workflows/validate-training.yml"
       - ".github/workflows/recover-training.yml"
   pull_request:
     branches: [main]
     paths:
-      - "training/**"
+      - "training/**/*.py"
+      - "training/data/**/*.jsonl"
+      - "training/data/corpus_manifest.json"
       - ".github/workflows/validate-training.yml"
   workflow_dispatch:
 
