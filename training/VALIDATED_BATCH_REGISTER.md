@@ -1,6 +1,6 @@
 # Registre cumulatif des lots cybersécurité validés
 
-Dernière mise à jour : 2026-11-20
+Dernière mise à jour : 2026-11-21
 
 ## Objectif
 
@@ -117,3 +117,18 @@ Rapport : [CORPUS_MANIFEST_RECONCILIATION_2026-11-20.md](audits/CORPUS_MANIFEST_
 - Le JSON du manifeste a été reparsé avec succès après modification ; aucun contrôle CI GitHub n'a été lancé.
 
 Cette correction de traçabilité n'ajoute aucun exemple et ne change pas le compteur officiel.
+
+
+## Contrôle du validateur strict et de la CI PR — 2026-11-21
+
+Rapport : [CORPUS_VALIDATION_GATE_2026-11-21.md](audits/CORPUS_VALIDATION_GATE_2026-11-21.md)
+
+- La PR #48 est toujours ouverte en brouillon et non fusionnée ; le manifeste corrigé est présent sur sa branche, pas encore sur main.
+- Ajout de training/validate_corpus_batch.py : validation stricte des métadonnées, provenance synthétique, identifiants stables, structure des conversations, doublons exacts et quasi-doublons lexicaux entre candidats et références.
+- Ajout de huit tests unitaires couvrant lot valide, métadonnées absentes, IDs dupliqués, doublon exact inter-fichiers, quasi-doublon inter-fichiers, référence invalide, motif de secret et séquence de rôles incorrecte.
+- Les huit tests ont réussi localement dans cet environnement Python.
+- Le workflow validate-training.yml a été étendu à pull_request pour les changements sous training/** et dans le workflow lui-même ; le CI GitHub doit encore confirmer le résultat.
+- Aucun candidat Mobile Money de 1 000 exemples n'a été créé ni accepté pendant cette exécution.
+- Compteur inchangé : **0/700 lots**, **0/700 000 exemples** ; prochain lot accepté : LOT-0001.
+
+Limites : SimHash/LSH puis Jaccard sur trigrammes est un filtre lexical approximatif, pas un détecteur sémantique garanti. La validation ne prouve pas l'exactitude technique, la qualité pédagogique, les licences, ni l'absence exhaustive de données personnelles. Toutes les sources de référence pertinentes doivent être passées explicitement au validateur. La revue humaine demeure obligatoire.
