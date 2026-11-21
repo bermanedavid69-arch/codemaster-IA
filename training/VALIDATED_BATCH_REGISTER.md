@@ -132,3 +132,10 @@ Rapport : [CORPUS_VALIDATION_GATE_2026-11-21.md](audits/CORPUS_VALIDATION_GATE_2
 - Compteur inchangé : **0/700 lots**, **0/700 000 exemples** ; prochain lot accepté : LOT-0001.
 
 Limites : SimHash/LSH puis Jaccard sur trigrammes est un filtre lexical approximatif, pas un détecteur sémantique garanti. La validation ne prouve pas l'exactitude technique, la qualité pédagogique, les licences, ni l'absence exhaustive de données personnelles. Toutes les sources de référence pertinentes doivent être passées explicitement au validateur. La revue humaine demeure obligatoire.
+
+
+### Résultat CI final du 2026-11-21
+
+- Run #205 : échec, y compris après une seconde tentative.
+- Run #208 sur la tête finale de la branche : échec également.
+- Pour les deux runs, l'API GitHub n'a retourné aucune étape et les journaux n'étaient pas disponibles (`BlobNotFound`). La cause racine reste inconnue ; ne pas considérer le CI comme réussi.
