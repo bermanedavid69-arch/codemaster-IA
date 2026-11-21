@@ -44,7 +44,7 @@ Fichier : `training/test_validate_corpus_batch.py`
 
 Les cas testés couvrent un candidat valide, métadonnées manquantes, IDs dupliqués, doublon exact inter-fichiers, quasi-doublon inter-fichiers, référence invalide, motif de secret et séquence de rôles invalide.
 
-La CI GitHub a bien été déclenchée sur la PR #48 (workflow run #205, commit `5ae5a4975e814889cb22ccf44ccad3e9d06855bd`) mais s'est terminée en échec ; une seconde tentative a également échoué. Les étapes n'ont pas été retournées par l'API et le téléchargement des logs a répondu `BlobNotFound`, donc la cause exacte reste indéterminée. Le workflow `.github/workflows/validate-training.yml` a été étendu à l'événement `pull_request` pour les changements de `training/**` et du workflow lui-même. La CI ne peut donc pas être déclarée verte.
+La CI GitHub a bien été déclenchée sur la PR #48 (workflow run #205, commit `5ae5a4975e814889cb22ccf44ccad3e9d06855bd`) mais s'est terminée en échec ; une seconde tentative a également échoué. Les étapes n'ont pas été retournées par l'API et le téléchargement des logs a répondu `BlobNotFound`, donc la cause exacte reste indéterminée. Le workflow `.github/workflows/validate-training.yml` a été étendu à l'événement `pull_request`, puis ses filtres de chemins ont été resserrés aux scripts Python, aux JSONL, au manifeste et au workflow lui-même afin d'éviter de relancer toute la suite sur de simples mises à jour de rapports. La CI ne peut donc pas être déclarée verte.
 
 ## Exemple d'utilisation
 
@@ -68,7 +68,7 @@ Il faut fournir **toutes** les références pertinentes : les 24 shards historiq
 - Les drapeaux de sécurité demandent une revue humaine ; ils ne remplacent pas une analyse du caractère défensif de chaque réponse.
 - Le validateur ne certifie ni exactitude factuelle, ni qualité pédagogique, ni provenance/licence externe.
 - Les résultats de tests locaux ne sont pas un résultat CI GitHub.
-- Les workflows GitHub Actions #205 (deux tentatives) et #208 ont échoué ; aucun détail d'étape n'a été retourné et les logs sont indisponibles via l'API connectée, donc aucune cause racine n'est affirmée.
+- Les workflows GitHub Actions #205 (deux tentatives), #208 et #211 ont échoué ; aucun détail d'étape n'a été retourné et les logs sont indisponibles via l'API connectée, donc aucune cause racine n'est affirmée.
 
 ## Comptabilisation
 
