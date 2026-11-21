@@ -139,3 +139,5 @@ Limites : SimHash/LSH puis Jaccard sur trigrammes est un filtre lexical approxim
 - Run #205 : échec, y compris après une seconde tentative.
 - Run #208 sur la tête finale de la branche : échec également.
 - Pour les deux runs, l'API GitHub n'a retourné aucune étape et les journaux n'étaient pas disponibles (`BlobNotFound`). La cause racine reste inconnue ; ne pas considérer le CI comme réussi.
+
+- Run #211, déclenché sur le commit `4b311a02c9cbfb11334c3760a1274fb0cb3be542`, a également échoué sans étapes ni logs récupérables (`BlobNotFound`). Les filtres du workflow ont ensuite été resserrés aux scripts Python, JSONL, manifeste et workflow afin que les rapports et le registre ne déclenchent pas à eux seuls la suite complète.
