@@ -68,7 +68,7 @@ Il faut fournir **toutes** les références pertinentes : les 24 shards historiq
 - Les drapeaux de sécurité demandent une revue humaine ; ils ne remplacent pas une analyse du caractère défensif de chaque réponse.
 - Le validateur ne certifie ni exactitude factuelle, ni qualité pédagogique, ni provenance/licence externe.
 - Les résultats de tests locaux ne sont pas un résultat CI GitHub.
-- Le workflow GitHub Actions #205 a échoué deux fois ; ses logs n'étaient pas récupérables via l'API connectée, donc aucune cause racine n'est affirmée.
+- Les workflows GitHub Actions #205 (deux tentatives) et #208 ont échoué ; aucun détail d'étape n'a été retourné et les logs sont indisponibles via l'API connectée, donc aucune cause racine n'est affirmée.
 
 ## Comptabilisation
 
