@@ -1,6 +1,6 @@
 # Registre cumulatif des lots cybersécurité validés
 
-Dernière mise à jour : 2026-11-21
+Dernière mise à jour : 2026-11-22
 
 ## Objectif
 
@@ -141,3 +141,18 @@ Limites : SimHash/LSH puis Jaccard sur trigrammes est un filtre lexical approxim
 - Pour les deux runs, l'API GitHub n'a retourné aucune étape et les journaux n'étaient pas disponibles (`BlobNotFound`). La cause racine reste inconnue ; ne pas considérer le CI comme réussi.
 
 - Run #211, déclenché sur le commit `4b311a02c9cbfb11334c3760a1274fb0cb3be542`, a également échoué sans étapes ni logs récupérables (`BlobNotFound`). Les filtres du workflow ont ensuite été resserrés aux scripts Python, JSONL, manifeste et workflow afin que les rapports et le registre ne déclenchent pas à eux seuls la suite complète.
+
+
+## Diagnostic CI et précontrôle — 2026-11-22
+
+Rapport : [CORPUS_CI_RUNNER_DIAGNOSTIC_2026-11-22.md](audits/CORPUS_CI_RUNNER_DIAGNOSTIC_2026-11-22.md)
+
+- La PR #48 reste ouverte en brouillon et non fusionnée.
+- Le registre et le manifeste corrigé ont été relus sur la branche ; le manifeste de `main` reste inchangé tant que la PR n'est pas fusionnée.
+- Le run GitHub Actions #214 a été relancé. La tentative 2 s'est terminée en échec après environ deux secondes, avec aucune étape déclarée, `runner_id=0` et `runner_name` vide. Les logs répondent `BlobNotFound`.
+- Ces indices suggèrent que le job n'a pas été affecté à un runner, mais ne démontrent pas la cause racine. La CI reste non vérifiée.
+- Aucun nouveau candidat Mobile Money de 1 000 exemples n'a été produit ; les sources #11–13 restent insuffisantes (132 lignes, 42 réponses exactes distinctes, 450 paires de réponses Jaccard ≥ 0,80 selon l'audit antérieur).
+- Compteur inchangé : **0/700 lots**, **0/700 000 exemples** ; prochain lot accepté : **LOT-0001**.
+- Aucun fichier JSONL source n'a été modifié, aucune fusion automatique et aucun entraînement.
+
+La prochaine étape reste de reprendre la validation CI lorsque GitHub pourra affecter un runner, puis de préparer un lot Mobile Money uniquement à partir de scénarios indépendants et revus.
