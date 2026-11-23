@@ -190,6 +190,7 @@ def file_apply(request: ConfirmationRequest, authorization: str | None = Header(
     require_agent_auth(authorization)
     try:
         result = apply_write(request.confirmation_token)
+        complete_linked_action(result["action_id"], result["status"], str(result))
         log_event("file.apply", {"action_id": result.get("action_id"), "status": result.get("status")})
         return result
     except Exception as exc:
