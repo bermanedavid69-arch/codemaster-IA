@@ -156,3 +156,15 @@ Rapport : [CORPUS_CI_RUNNER_DIAGNOSTIC_2026-11-22.md](audits/CORPUS_CI_RUNNER_DI
 - Aucun fichier JSONL source n'a été modifié, aucune fusion automatique et aucun entraînement.
 
 La prochaine étape reste de reprendre la validation CI lorsque GitHub pourra affecter un runner, puis de préparer un lot Mobile Money uniquement à partir de scénarios indépendants et revus.
+
+## Exécution du 2026-11-23 — diagnostic transversal des runners
+
+Rapport : [CORPUS_AUTOMATION_RUN_2026-11-23.md](audits/CORPUS_AUTOMATION_RUN_2026-11-23.md)
+
+- Le registre de la branche confirme toujours **0/700 lots** et **0/700 000 exemples** ; prochain lot accepté : **LOT-0001**.
+- Le manifeste de la branche décrit 24 shards merged_training totalisant 11 377 lignes. La version sur main reste antérieure à la réconciliation tant que la PR #48 n'est pas fusionnée.
+- Aucun nouveau lot Mobile Money n'a été produit : les 132 exemples des PR #11–13 restent insuffisants selon l'audit précédent (42 réponses exactes distinctes et 450 paires de réponses Jaccard ≥ 0,80). Ces métriques n'ont pas été recalculées dans cette passe.
+- Les runs #214 (tentative 2), #190 et #208 échouent tous avant la première étape, avec runner_id=0, nom de runner vide et zéro étape. Les trois utilisent ubuntu-latest.
+- Ce motif transversal indique un problème d'attribution/provisionnement des runners ou de disponibilité Actions avant l'exécution du code ; il ne prouve pas un défaut du validateur. Les paramètres de facturation, quotas et politiques Actions du compte ne sont pas accessibles via la connexion utilisée et doivent être vérifiés par le propriétaire du dépôt.
+- Aucun candidat JSONL n'a été créé, aucun exemple validé ou rejeté après génération, aucune source modifiée, aucun entraînement et aucune fusion.
+- La CI reste non vérifiée. Les huit tests locaux rapportés antérieurement ne sont pas réexécutés pendant cette passe.
