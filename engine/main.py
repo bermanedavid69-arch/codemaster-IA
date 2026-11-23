@@ -122,10 +122,7 @@ def security_policy(authorization: str | None = Header(default=None)) -> dict:
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest, authorization: str | None = Header(default=None)) -> ChatResponse:
-    if API_KEY:
-        supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
-        if not secrets.compare_digest(supplied, API_KEY):
-            raise HTTPException(status_code=401, detail="Authentification API invalide.")
+    require_agent_auth(authorization)
     conversation_id = request.conversation_id or str(uuid4())
     history = get_history(conversation_id)
     save_message(conversation_id, "user", request.message)
