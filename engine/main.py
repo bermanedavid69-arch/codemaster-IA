@@ -57,6 +57,10 @@ class RejectActionRequest(BaseModel):
     plan_id: str = Field(min_length=1, max_length=100)
 
 
+class RollbackRequest(BaseModel):
+    action_id: str = Field(min_length=1, max_length=100)
+
+
 class CommandPreviewRequest(BaseModel):
     command: str
     package_name: str = Field(default="", max_length=100)
@@ -196,10 +200,10 @@ def file_apply(request: ConfirmationRequest, authorization: str | None = Header(
 
 
 @app.post("/files/rollback")
-def file_rollback(request: ConfirmationRequest, authorization: str | None = Header(default=None)) -> dict:
+def file_rollback(request: RollbackRequest, authorization: str | None = Header(default=None)) -> dict:
     require_agent_auth(authorization)
     try:
-        return rollback_write(request.confirmation_token)
+        return rollback_write(request.action_id)
     except Exception as exc:
         raise _http_error(exc) from exc
 
