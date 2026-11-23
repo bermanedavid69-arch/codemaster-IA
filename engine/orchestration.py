@@ -140,7 +140,7 @@ def complete_linked_action(action_id, status, result=""):
     link = get_action_link(action_id)
     if not link:
         return None
-    final_status = "completed" if status in {"success", "completed"} else "blocked"
+    final_status = "completed" if status in {"success", "completed", "applied"} else "blocked"
     return update_step(link["plan_id"], link["step_order"], final_status, result)
 
 
