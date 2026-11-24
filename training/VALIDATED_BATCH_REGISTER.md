@@ -1,6 +1,6 @@
 # Registre cumulatif des lots cybersécurité validés
 
-Dernière mise à jour : 2026-11-18
+Dernière mise à jour : 2026-11-24
 
 ## Objectif
 
@@ -93,3 +93,23 @@ Aucun lot ne doit être généré pour atteindre artificiellement le quota. Si 1
 6. Garder les exemples d'évaluation séparés du train.
 7. Conserver les sources originales ; proposer les nouveaux lots dans une branche et une pull request en brouillon.
 8. N'incrémenter le compteur qu'après tous les contrôles et une décision explicite de validation. Ne jamais fusionner automatiquement une pull request.
+
+
+## Inventaire des branches candidates — 2026-11-24
+
+Rapport : [CORPUS_CANDIDATE_INVENTORY_2026-11-24.md](audits/CORPUS_CANDIDATE_INVENTORY_2026-11-24.md)
+
+- L'examen des branches candidates et des PR #10 à #21 confirme qu'aucun lot Mobile Money de 1 000 exemples n'est actuellement validable.
+- Sources Mobile Money des PR #11–13 : 132 lignes JSONL, 132 IDs et prompts distincts, mais 42 réponses distinctes seulement ; 90 occurrences de réponses répétées en excès et 450 paires de réponses avec Jaccard trigrammes ≥ 0,80 dans la série de 100 lignes. Les 132 lignes n'ont pas de provenance synthétique structurée conforme au validateur.
+- Le dossier `training/data/merged_clean` de la branche `data/cybersecurity-corpus-deduplicated-13954` contient 254 lignes dans les cinq fichiers inspectés ; le sous-ensemble Mobile Money dédupliqué représente 42 lignes, pas un lot de 1 000.
+- Les dix fichiers `advanced_*_1000.jsonl` totalisent 10 000 lignes JSON valides. Chaque fichier a 1 000 IDs et prompts distincts, mais seulement 20 réponses normalisées distinctes ; les 19 900 paires d'un échantillon de 200 réponses par fichier dépassent toutes le seuil Jaccard de 0,80. Les champs difficulty, task, scenario, provenance et tags manquent dans chaque ligne ; la valeur authorization_scope ne correspond pas au schéma strict.
+- `new_cybersecurity_domains_practical_001_1000.jsonl` contient 1 000 lignes JSON valides, IDs/prompts/réponses exactement distincts, réparties en 50 sujets × 20 exercices. Les champs difficulty, task, scenario, provenance et tags manquent dans les 1 000 lignes ; authorization_scope est incompatible. Dans le premier groupe de 20 exercices, les 190 paires de réponses ont un Jaccard ≥ 0,80. Les 1 000 exemples sont aussi présents à l'identique dans le fichier consolidé PR #18–19 ; ne pas les compter deux fois.
+- Le fichier consolidé PR #15–17 contient 1 500 lignes JSON valides et IDs/prompts/réponses distincts, mais provenance manque dans les 1 500 lignes ; difficulty, task, scenario et tags manquent dans 500 lignes et authorization_scope est incompatible.
+- Le fichier consolidé PR #18–19 contient 2 000 lignes JSON valides et IDs/prompts/réponses distincts, mais difficulty, task, scenario, provenance et tags manquent dans les 2 000 lignes ; il recopie les 1 000 lignes du candidat PR #19.
+- Le fichier `cybersecurity_verified_001_core.jsonl` contient 254 lignes, mais provenance manque dans les 254, authorization_scope ne correspond pas au schéma dans 200, et 12 lignes n'ont pas scenario/tags ; il reste inférieur à 1 000.
+- Sur les 13 artefacts volumineux analysés (10 fichiers avancés, le lot nouveaux domaines et deux consolidations), 14 500 occurrences de lignes correspondent à 13 500 prompts normalisés distincts et 3 700 réponses normalisées distinctes ; 1 000 occurrences de prompts et 10 800 occurrences de réponses sont répétées entre artefacts. Ces volumes ne sont pas additifs.
+- Le scan de motifs courants n'a détecté aucun e-mail, Bearer token, jeton GitHub, clé AWS, clé privée ou secret de paiement dans les 14 500 lignes analysées. Ce contrôle ne constitue pas une revue exhaustive des données personnelles.
+- Le manifeste de `main` reste incohérent : il inventorie 23 shards merged_training alors que l'arbre contient 24. La correction à 24 shards est présente dans la PR #48, toujours ouverte en brouillon et non fusionnée.
+- Les deux exécutions Actions les plus récentes (#45356181305 et #45356166225) sont en échec ; l'API ne fournit aucune étape exploitable. Aucune validation CI verte n'est confirmée.
+
+Décision : aucun lot accepté, aucun exemple crédité. Prochain lot accepté : LOT-0001. Ne pas compter les copies consolidées comme de nouvelles données.
