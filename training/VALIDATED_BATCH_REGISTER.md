@@ -124,7 +124,7 @@ Rapport : [CORPUS_AUTOMATION_2026-11-25.md](audits/CORPUS_AUTOMATION_2026-11-25.
 - L'arbre `main` contient 24 shards `merged_training`, tandis que le manifeste sur `main` en inventorie 23 avec des tailles incohérentes. La correction est proposée dans la PR #48 et n'est pas fusionnée.
 - Les sources Mobile Money PR #11–13 restent à 132 lignes et 42 réponses distinctes ; elles ne constituent pas un lot de 1 000. La PR #38 est un laboratoire synthétique et un flux de revue humaine, pas un lot validé.
 - Les runs Actions #45565889382 (entraînement planifié) et #45565909247 (récupération automatique) ont échoué le 25 novembre vers 07:09 UTC. Les jobs retournent une liste d'étapes vide et les logs sont indisponibles (`BlobNotFound`) ; la cause exacte n'est pas établie.
-- Le workflow de validation sur `main` n'a pas de déclencheur `pull_request`. La PR #48 propose ce déclencheur, mais elle n'est pas fusionnée.
+- Le workflow de validation sur `main` n'a pas de déclencheur `pull_request`. La PR #48 propose ce déclencheur, mais elle n'est pas fusionnée ; ses filtres proposés excluent toutefois les fichiers Markdown du registre et des rapports de la PR #50.
 - Aucun JSONL n'a été généré ou modifié ; aucun entraînement n'a été lancé ; aucune CI verte n'est confirmée.
 
 Décision : aucun lot accepté. Compteur inchangé à **0/700 lots** et **0/700 000 exemples**. Prochain lot : **LOT-0001**.
