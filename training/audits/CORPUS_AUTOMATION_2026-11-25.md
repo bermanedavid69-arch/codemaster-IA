@@ -49,7 +49,7 @@ Les deux runs datent du 25 novembre 2026 vers 07:09 UTC. Les appels de lecture d
 Autre point de configuration confirmé :
 - Le workflow `.github/workflows/validate-training.yml` sur `main` est déclenché par `push` et `workflow_dispatch`, mais pas par `pull_request`.
 - La version de ce workflow dans la PR #48 ajoute un déclencheur `pull_request` vers `main`, avec filtres sur les scripts Python, les JSONL, le manifeste et le workflow.
-- Tant que la PR #48 n'est pas fusionnée, ce déclencheur n'est pas actif sur `main`. La PR #50, qui ne touche que le registre et les rapports, ne bénéficie donc pas de ce contrôle CI.
+- Tant que la PR #48 n'est pas fusionnée, ce déclencheur n'est pas actif sur `main`. En outre, les filtres `pull_request` proposés dans la PR #48 ne couvrent que les scripts Python, les JSONL, le manifeste et le workflow : ils n'incluent pas les fichiers Markdown du registre et des rapports modifiés par la PR #50. Même après fusion de la PR #48, cette PR #50 ne déclencherait donc pas ce workflow sans élargissement des filtres.
 
 La cause des échecs des deux workflows planifiés reste indéterminée. Aucune CI verte n'est revendiquée.
 
