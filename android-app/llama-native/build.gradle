@@ -1,0 +1,34 @@
+plugins { id "com.android.library" }
+
+// Réglages passés par le script de compilation (-P...) ; valeurs par défaut sinon.
+def llamaDir = (project.findProperty("llamaDir") ?: "${rootProject.projectDir}/third_party/llama.cpp").toString()
+def ndkVer = (project.findProperty("ndkVersion") ?: "27.2.12479018").toString()
+def cmakeVer = (project.findProperty("cmakeVersion") ?: "3.31.6").toString()
+def armArch = (project.findProperty("armArch") ?: "armv8.2-a+dotprod").toString()
+
+android {
+    namespace "com.codemaster.llamanative"
+    compileSdk 35
+    ndkVersion ndkVer
+    defaultConfig {
+        minSdk 26
+        ndk { abiFilters "arm64-v8a" }
+        externalNativeBuild {
+            cmake {
+                arguments "-DCMAKE_BUILD_TYPE=Release",
+                        "-DLLAMA_SRC=${llamaDir}",
+                        "-DCODEMASTER_ARM_ARCH=${armArch}"
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version cmakeVer
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
