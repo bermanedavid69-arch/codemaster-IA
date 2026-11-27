@@ -1,13 +1,17 @@
 from __future__ import annotations
 import argparse, hashlib, json, re, subprocess
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 MAIN_REF = "refs/remotes/origin/main"
 VERIFIED_REF = "refs/remotes/origin/merge/verified-cybersecurity-clean"
 MERGED_CORPUS_FILES = [
     f"training/data/merged_training_{number:02d}.jsonl"
-    for number in range(1, 25)
+    for number in range(1, 5)
+]
+REPETITIVE_EXCLUDED_FILES = [
+    f"training/data/merged_training_{number:02d}.jsonl"
+    for number in range(5, 25)
 ]
 BASE_FILES = MERGED_CORPUS_FILES + [
     "training/data/conversations_courantes_fr_2000.jsonl",
@@ -59,21 +63,38 @@ def messages_of(item: object) -> list[dict] | None:
     if messages[0]["role"] != "user" or messages[-1]["role"] != "assistant": return None
     return messages
 
+def text_ngrams(value: str, size: int = 5) -> set[str]:
+    value = normalize(value)
+    compact = re.sub(r"\s+", " ", value)
+    if len(compact) <= size:
+        return {compact} if compact else set()
+    return {compact[index:index + size] for index in range(len(compact) - size + 1)}
+
+def jaccard(left: set[str], right: set[str]) -> float:
+    if not left or not right:
+        return 0.0
+    return len(left & right) / len(left | right)
+
 def prompt_and_answer(messages: list[dict]) -> tuple[str, str]:
     return (
         "\n".join(m["content"] for m in messages if m["role"] == "user"),
         "\n".join(m["content"] for m in messages if m["role"] == "assistant"),
     )
 
-def select_and_split(candidates, eval_items, excluded_hashes=None, eval_percent=15):
+def select_and_split(candidates, eval_items, excluded_hashes=None, eval_percent=15, repetitive_hashes=None):
     excluded_hashes = excluded_hashes or set()
+    repetitive_hashes = repetitive_hashes or set()
     seen_prompts, seen_answers = {}, set()
     accepted, counts = [], Counter()
+    accepted_signatures = []
+    prompt_gram_index = defaultdict(set)
     for item, source in candidates:
         messages = messages_of(item)
         if messages is None:
             counts["invalid"] += 1; continue
         conv_key = digest(json.dumps(messages, ensure_ascii=False, sort_keys=True))
+        if conv_key in repetitive_hashes:
+            counts["excluded_repetitive_archive"] += 1; continue
         if conv_key in excluded_hashes:
             counts["excluded_darkweb_archive"] += 1; continue
         if str(item.get("split", "")).casefold() in {"eval", "validation", "test"}:
@@ -81,15 +102,41 @@ def select_and_split(candidates, eval_items, excluded_hashes=None, eval_percent=
         prompt, answer = prompt_and_answer(messages)
         if MANUAL_REVIEW.search(prompt + "\n" + answer):
             counts["quarantined_manual_security_review"] += 1; continue
-        prompt_key, answer_key = digest(normalize(prompt)), digest(normalize(answer))
+        normalized_prompt, normalized_answer = normalize(prompt), normalize(answer)
+        prompt_key, answer_key = digest(normalized_prompt), digest(normalized_answer)
         if prompt_key in seen_prompts:
             counts["duplicate_prompt"] += 1
             if seen_prompts[prompt_key] != answer_key: counts["conflicting_prompt_answers"] += 1
             continue
         if answer_key in seen_answers:
             counts["repeated_exact_answer"] += 1; continue
+
+        prompt_grams = text_ngrams(normalized_prompt)
+        answer_grams = text_ngrams(normalized_answer)
+        near_duplicate = False
+        candidate_indices = set()
+        rarest_existing = None
+        for gram in prompt_grams:
+            matches = prompt_gram_index.get(gram)
+            if matches and (rarest_existing is None or len(matches) < len(rarest_existing)):
+                rarest_existing = matches
+        if rarest_existing:
+            candidate_indices = rarest_existing
+        for index in candidate_indices:
+            prior_prompt_grams, prior_answer_grams = accepted_signatures[index]
+            if jaccard(prompt_grams, prior_prompt_grams) >= 0.92 and jaccard(answer_grams, prior_answer_grams) >= 0.92:
+                near_duplicate = True
+                break
+        if near_duplicate:
+            counts["near_duplicate_prompt_and_answer"] += 1
+            continue
+
         seen_prompts[prompt_key] = answer_key
         seen_answers.add(answer_key)
+        accepted_signatures.append((prompt_grams, answer_grams))
+        accepted_index = len(accepted_signatures) - 1
+        for gram in prompt_grams:
+            prompt_gram_index[gram].add(accepted_index)
         accepted.append(({"messages": messages, "metadata": {"source": source}}, source, prompt_key))
 
     eval_rows, eval_prompts = [], set()
@@ -140,6 +187,14 @@ def build(output_dir: Path) -> dict:
     core = [row for row in core if row.get("domain") != "wifi_security"]
     candidates.extend((row, f"merge/verified-cybersecurity-clean:{VERIFIED_CORE}") for row in core)
 
+    repetitive_hashes = set()
+    for path in REPETITIVE_EXCLUDED_FILES:
+        rows = load_jsonl_text(git_show(MAIN_REF, path), path)
+        repetitive_hashes.update(
+            digest(json.dumps(messages, ensure_ascii=False, sort_keys=True))
+            for row in rows if (messages := messages_of(row)) is not None
+        )
+
     dark_rows = load_jsonl_text(git_show(MAIN_REF, DARKWEB_EXCLUDED), DARKWEB_EXCLUDED)
     dark_hashes = {
         digest(json.dumps(messages, ensure_ascii=False, sort_keys=True))
@@ -149,7 +204,9 @@ def build(output_dir: Path) -> dict:
         (row, f"main:{EVAL_FILE}")
         for row in load_jsonl_text(git_show(MAIN_REF, EVAL_FILE), EVAL_FILE)
     ]
-    train, evaluation, stats = select_and_split(candidates, eval_items, dark_hashes, 15)
+    train, evaluation, stats = select_and_split(
+        candidates, eval_items, dark_hashes, 15, repetitive_hashes
+    )
     if len(train) < 500: raise ValueError(f"Corpus pilote trop petit : {len(train)} train (minimum 500).")
     if len(evaluation) < 50: raise ValueError(f"Évaluation trop petite : {len(evaluation)} (minimum 50).")
     if stats["train_eval_prompt_overlap"] != 0: raise ValueError("Fuite de prompts entre train et eval.")
@@ -160,7 +217,9 @@ def build(output_dir: Path) -> dict:
         "project": "CodeMaster AI", "dataset_type": "pilot",
         "created_by": "training/build_pilot_dataset.py",
         "sources": BASE_FILES + [f"merge/verified-cybersecurity-clean:{VERIFIED_CORE}"],
-        "excluded_archive": DARKWEB_EXCLUDED, "evaluation_source": EVAL_FILE,
+        "excluded_archive": DARKWEB_EXCLUDED,
+        "excluded_repetitive_sources": REPETITIVE_EXCLUDED_FILES,
+        "evaluation_source": EVAL_FILE,
         "metrics": stats,
         "limitations": [
             "Pilot corpus is still dominated by OSINT and cybersecurity; it is not balanced general-purpose data.",
