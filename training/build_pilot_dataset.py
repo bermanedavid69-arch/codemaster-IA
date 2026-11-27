@@ -63,6 +63,18 @@ def messages_of(item: object) -> list[dict] | None:
     if messages[0]["role"] != "user" or messages[-1]["role"] != "assistant": return None
     return messages
 
+def text_ngrams(value: str, size: int = 5) -> set[str]:
+    value = normalize(value)
+    compact = re.sub(r"\\s+", " ", value)
+    if len(compact) <= size:
+        return {compact} if compact else set()
+    return {compact[index:index + size] for index in range(len(compact) - size + 1)}
+
+def jaccard(left: set[str], right: set[str]) -> float:
+    if not left or not right:
+        return 0.0
+    return len(left & right) / len(left | right)
+
 def prompt_and_answer(messages: list[dict]) -> tuple[str, str]:
     return (
         "\n".join(m["content"] for m in messages if m["role"] == "user"),
@@ -74,6 +86,7 @@ def select_and_split(candidates, eval_items, excluded_hashes=None, eval_percent=
     repetitive_hashes = repetitive_hashes or set()
     seen_prompts, seen_answers = {}, set()
     accepted, counts = [], Counter()
+    accepted_signatures = []
     for item, source in candidates:
         messages = messages_of(item)
         if messages is None:
@@ -88,15 +101,29 @@ def select_and_split(candidates, eval_items, excluded_hashes=None, eval_percent=
         prompt, answer = prompt_and_answer(messages)
         if MANUAL_REVIEW.search(prompt + "\n" + answer):
             counts["quarantined_manual_security_review"] += 1; continue
-        prompt_key, answer_key = digest(normalize(prompt)), digest(normalize(answer))
+        normalized_prompt, normalized_answer = normalize(prompt), normalize(answer)
+        prompt_key, answer_key = digest(normalized_prompt), digest(normalized_answer)
         if prompt_key in seen_prompts:
             counts["duplicate_prompt"] += 1
             if seen_prompts[prompt_key] != answer_key: counts["conflicting_prompt_answers"] += 1
             continue
         if answer_key in seen_answers:
             counts["repeated_exact_answer"] += 1; continue
+
+        prompt_grams = text_ngrams(normalized_prompt)
+        answer_grams = text_ngrams(normalized_answer)
+        near_duplicate = False
+        for prior_prompt_grams, prior_answer_grams in accepted_signatures:
+            if jaccard(prompt_grams, prior_prompt_grams) >= 0.92 and jaccard(answer_grams, prior_answer_grams) >= 0.92:
+                near_duplicate = True
+                break
+        if near_duplicate:
+            counts["near_duplicate_prompt_and_answer"] += 1
+            continue
+
         seen_prompts[prompt_key] = answer_key
         seen_answers.add(answer_key)
+        accepted_signatures.append((prompt_grams, answer_grams))
         accepted.append(({"messages": messages, "metadata": {"source": source}}, source, prompt_key))
 
     eval_rows, eval_prompts = [], set()
