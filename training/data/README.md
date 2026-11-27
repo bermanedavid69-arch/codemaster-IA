@@ -19,13 +19,13 @@ Le corpus pilote reste dominé par OSINT et cybersécurité. Il ne doit pas êtr
 
 ## Scénarios de cybersécurité 001–150 — 27 novembre 2026
 
-Trois fichiers JSONL ont été ajoutés à cette branche :
+Trois fichiers JSONL font désormais partie des entrées actives du corpus principal construit par `training/build_pilot_dataset.py` :
 - `cybersecurity_scenarios_001_050.jsonl`
 - `cybersecurity_scenarios_051_100.jsonl`
 - `cybersecurity_scenarios_101_150.jsonl`
 
 Ils contiennent 150 échanges français au format `messages` (un message utilisateur et une réponse assistant), avec les identifiants `cyber_scenario_001` à `cyber_scenario_150`. Les répétitions des lots 1 et 2 présentes dans le message source n'ont pas été réimportées : chaque numéro apparaît une seule fois. Les réponses ont été reformulées pour corriger plusieurs imprécisions techniques et privilégier des mesures défensives.
 
-Le générateur `training/build_pilot_dataset.py` charge ces trois fichiers depuis le checkout courant (`HEAD`) en plus des sources existantes de `main`. Les filtres de validation JSONL, de prompts/réponses exacts, de séparation train/eval et de quarantaine déjà présents restent appliqués. Les 150 lignes sont donc des exemples candidats du corpus ; le nombre effectivement retenu ne peut être confirmé qu'après exécution du générateur et inspection de son manifeste.
+Le générateur `training/build_pilot_dataset.py` les charge dans `ACTIVE_CORPUS_ADDITIONS` comme sources actives du corpus candidat, puis les soumet aux mêmes filtres et à la même séparation train/eval que les autres sources. Le workflow Kaggle `train-kaggle.yml` reconstruit ce corpus avant chaque entraînement lorsqu'il est lancé depuis cette branche. Les filtres de validation JSONL, de prompts/réponses exacts, de séparation train/eval et de quarantaine déjà présents restent appliqués. Les 150 lignes sont donc des exemples candidats du corpus ; le nombre effectivement retenu ne peut être confirmé qu'après exécution du générateur et inspection de son manifeste.
 
 Limites : ces scénarios sont des données synthétiques pédagogiques, pas des rapports d'incidents réels. Ils nécessitent encore une revue experte, notamment pour les contextes réglementaires, les détails propres aux produits et les recommandations opérationnelles. Leur ajout ne signifie pas qu'un entraînement a été lancé.
