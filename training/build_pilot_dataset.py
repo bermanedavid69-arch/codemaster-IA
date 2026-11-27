@@ -69,7 +69,7 @@ def prompt_and_answer(messages: list[dict]) -> tuple[str, str]:
         "\n".join(m["content"] for m in messages if m["role"] == "assistant"),
     )
 
-def select_and_split(candidates, eval_items, excluded_hashes=None, repetitive_hashes=None, eval_percent=15):
+def select_and_split(candidates, eval_items, excluded_hashes=None, eval_percent=15, repetitive_hashes=None):
     excluded_hashes = excluded_hashes or set()
     repetitive_hashes = repetitive_hashes or set()
     seen_prompts, seen_answers = {}, set()
@@ -165,7 +165,7 @@ def build(output_dir: Path) -> dict:
         for row in load_jsonl_text(git_show(MAIN_REF, EVAL_FILE), EVAL_FILE)
     ]
     train, evaluation, stats = select_and_split(
-        candidates, eval_items, dark_hashes, repetitive_hashes, 15
+        candidates, eval_items, dark_hashes, 15, repetitive_hashes
     )
     if len(train) < 500: raise ValueError(f"Corpus pilote trop petit : {len(train)} train (minimum 500).")
     if len(evaluation) < 50: raise ValueError(f"Évaluation trop petite : {len(evaluation)} (minimum 50).")
