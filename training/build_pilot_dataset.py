@@ -11,7 +11,7 @@ BASE_FILES = [
     "training/data/train.jsonl", "training/data/train_1000.jsonl",
     "training/data/cybersecurity.jsonl", "training/data/cybersecurity_cases.jsonl",
 ]
-BRANCH_FILES = [
+ACTIVE_CORPUS_ADDITIONS = [
     "training/data/cybersecurity_scenarios_001_050.jsonl",
     "training/data/cybersecurity_scenarios_051_100.jsonl",
     "training/data/cybersecurity_scenarios_101_150.jsonl",
@@ -136,7 +136,7 @@ def build(output_dir: Path) -> dict:
     candidates = []
     for path in BASE_FILES:
         candidates.extend((row, f"main:{path}") for row in load_jsonl_text(git_show(MAIN_REF, path), path))
-    for path in BRANCH_FILES:
+    for path in ACTIVE_CORPUS_ADDITIONS:
         candidates.extend((row, f"HEAD:{path}") for row in load_jsonl_text(Path(path).read_text(encoding="utf-8"), path))
     core = load_jsonl_text(git_show(VERIFIED_REF, VERIFIED_CORE), VERIFIED_CORE)
     core = [row for row in core if row.get("domain") != "wifi_security"]
@@ -161,7 +161,7 @@ def build(output_dir: Path) -> dict:
     manifest = {
         "project": "CodeMaster AI", "dataset_type": "pilot",
         "created_by": "training/build_pilot_dataset.py",
-        "sources": BASE_FILES + BRANCH_FILES + [f"merge/verified-cybersecurity-clean:{VERIFIED_CORE}"],
+        "sources": BASE_FILES + ACTIVE_CORPUS_ADDITIONS + [f"merge/verified-cybersecurity-clean:{VERIFIED_CORE}"],
         "excluded_archive": DARKWEB_EXCLUDED, "evaluation_source": EVAL_FILE,
         "metrics": stats,
         "limitations": [
