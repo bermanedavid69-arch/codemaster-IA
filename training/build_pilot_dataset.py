@@ -7,7 +7,11 @@ MAIN_REF = "refs/remotes/origin/main"
 VERIFIED_REF = "refs/remotes/origin/merge/verified-cybersecurity-clean"
 MERGED_CORPUS_FILES = [
     f"training/data/merged_training_{number:02d}.jsonl"
-    for number in range(1, 25)
+    for number in range(1, 5)
+]
+REPETITIVE_EXCLUDED_FILES = [
+    f"training/data/merged_training_{number:02d}.jsonl"
+    for number in range(5, 25)
 ]
 BASE_FILES = MERGED_CORPUS_FILES + [
     "training/data/conversations_courantes_fr_2000.jsonl",
@@ -65,8 +69,9 @@ def prompt_and_answer(messages: list[dict]) -> tuple[str, str]:
         "\n".join(m["content"] for m in messages if m["role"] == "assistant"),
     )
 
-def select_and_split(candidates, eval_items, excluded_hashes=None, eval_percent=15):
+def select_and_split(candidates, eval_items, excluded_hashes=None, repetitive_hashes=None, eval_percent=15):
     excluded_hashes = excluded_hashes or set()
+    repetitive_hashes = repetitive_hashes or set()
     seen_prompts, seen_answers = {}, set()
     accepted, counts = [], Counter()
     for item, source in candidates:
@@ -74,6 +79,8 @@ def select_and_split(candidates, eval_items, excluded_hashes=None, eval_percent=
         if messages is None:
             counts["invalid"] += 1; continue
         conv_key = digest(json.dumps(messages, ensure_ascii=False, sort_keys=True))
+        if conv_key in repetitive_hashes:
+            counts["excluded_repetitive_archive"] += 1; continue
         if conv_key in excluded_hashes:
             counts["excluded_darkweb_archive"] += 1; continue
         if str(item.get("split", "")).casefold() in {"eval", "validation", "test"}:
@@ -140,6 +147,14 @@ def build(output_dir: Path) -> dict:
     core = [row for row in core if row.get("domain") != "wifi_security"]
     candidates.extend((row, f"merge/verified-cybersecurity-clean:{VERIFIED_CORE}") for row in core)
 
+    repetitive_hashes = set()
+    for path in REPETITIVE_EXCLUDED_FILES:
+        rows = load_jsonl_text(git_show(MAIN_REF, path), path)
+        repetitive_hashes.update(
+            digest(json.dumps(messages, ensure_ascii=False, sort_keys=True))
+            for row in rows if (messages := messages_of(row)) is not None
+        )
+
     dark_rows = load_jsonl_text(git_show(MAIN_REF, DARKWEB_EXCLUDED), DARKWEB_EXCLUDED)
     dark_hashes = {
         digest(json.dumps(messages, ensure_ascii=False, sort_keys=True))
@@ -149,7 +164,9 @@ def build(output_dir: Path) -> dict:
         (row, f"main:{EVAL_FILE}")
         for row in load_jsonl_text(git_show(MAIN_REF, EVAL_FILE), EVAL_FILE)
     ]
-    train, evaluation, stats = select_and_split(candidates, eval_items, dark_hashes, 15)
+    train, evaluation, stats = select_and_split(
+        candidates, eval_items, dark_hashes, repetitive_hashes, 15
+    )
     if len(train) < 500: raise ValueError(f"Corpus pilote trop petit : {len(train)} train (minimum 500).")
     if len(evaluation) < 50: raise ValueError(f"Évaluation trop petite : {len(evaluation)} (minimum 50).")
     if stats["train_eval_prompt_overlap"] != 0: raise ValueError("Fuite de prompts entre train et eval.")
@@ -160,7 +177,9 @@ def build(output_dir: Path) -> dict:
         "project": "CodeMaster AI", "dataset_type": "pilot",
         "created_by": "training/build_pilot_dataset.py",
         "sources": BASE_FILES + [f"merge/verified-cybersecurity-clean:{VERIFIED_CORE}"],
-        "excluded_archive": DARKWEB_EXCLUDED, "evaluation_source": EVAL_FILE,
+        "excluded_archive": DARKWEB_EXCLUDED,
+        "excluded_repetitive_sources": REPETITIVE_EXCLUDED_FILES,
+        "evaluation_source": EVAL_FILE,
         "metrics": stats,
         "limitations": [
             "Pilot corpus is still dominated by OSINT and cybersecurity; it is not balanced general-purpose data.",
