@@ -9,6 +9,20 @@ def main():
     ap.add_argument("--dataset-dir",required=True)
     ap.add_argument("--output-dir",default="/kaggle/working/codemaster-lora")
     args=ap.parse_args()
+    import importlib.util
+    from importlib.metadata import PackageNotFoundError, version
+    try:
+        torchao_dist = version("torchao")
+    except PackageNotFoundError:
+        torchao_dist = None
+    try:
+        torchao_spec = importlib.util.find_spec("torchao")
+    except (ImportError, ValueError) as exc:
+        raise RuntimeError(f"Impossible de vérifier TorchAO : {exc}") from exc
+    loaded_torchao = sorted(name for name in sys.modules if name == "torchao" or name.startswith("torchao."))
+    if torchao_dist is not None or torchao_spec is not None or loaded_torchao:
+        raise RuntimeError(f"TorchAO doit être absent : dist={torchao_dist!r}, spec={getattr(torchao_spec, 'origin', None)!r}, modules={loaded_torchao!r}")
+    import packaging
     import torch
     root=Path(args.dataset_dir)
     data=root/"data"
@@ -40,7 +54,7 @@ def main():
     torch.cuda.synchronize()
     del probe
     packages={}
-    for name in ("transformers","datasets","peft","bitsandbytes","accelerate"):
+    for name in ("transformers","datasets","peft","bitsandbytes","accelerate","safetensors","packaging"):
         try: packages[name]=importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
             raise RuntimeError(f"Dépendance absente : {name}")
@@ -61,7 +75,7 @@ def main():
     report={"status":"passed","gpu":torch.cuda.get_device_name(0),
             "gpu_memory_gib":round(props.total_memory/1024**3,2),
             "free_disk_gib":round(free_disk/1024**3,2),"examples":counts,
-            "packages":packages,"resumable_checkpoints":len(checkpoints),
+            "packages":packages,"torchao":{"distribution":torchao_dist,"import_spec":None,"loaded_modules":loaded_torchao,"verified_absent":True},"resumable_checkpoints":len(checkpoints),
             "latest_checkpoint":max(checkpoints,key=lambda x:x["step"]) if checkpoints else None}
     (out/"preflight-report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False))

@@ -1,0 +1,250 @@
+name: CodeMaster automatic Kaggle model merge
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows:
+      - CodeMaster private GPU training (Kaggle)
+    types:
+      - completed
+    branches:
+      - main
+  schedule:
+    - cron: "0 */6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codemaster-kaggle-merge-only
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      KERNEL_ID: ${{ secrets.KAGGLE_USERNAME }}/codemaster-merge-only
+      ADAPTER_DATASET_ID: ${{ secrets.KAGGLE_USERNAME }}/codemaster-recovered-adapter
+    steps:
+      - name: Checkout CodeMaster
+        uses: actions/checkout@v4
+
+      - name: Verify Kaggle credentials
+        shell: bash
+        run: |
+          test -n "$KAGGLE_USERNAME" || { echo "::error::Secret KAGGLE_USERNAME absent."; exit 1; }
+          test -n "$KAGGLE_API_TOKEN" || { echo "::error::Secret KAGGLE_API_TOKEN absent."; exit 1; }
+
+      - name: Install Kaggle CLI and authenticate
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install kaggle
+          mkdir -p "$HOME/.kaggle"
+          printf "%s" "$KAGGLE_API_TOKEN" > "$HOME/.kaggle/access_token"
+          chmod 600 "$HOME/.kaggle/access_token"
+          kaggle kernels list --mine --page-size 1 >/dev/null
+
+      - name: Recover and verify the existing LoRA adapter
+        id: adapter
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/recovered" "$RUNNER_TEMP/kernel-output"
+          AVAILABLE=false
+
+          if kaggle datasets status "$ADAPTER_DATASET_ID" >/dev/null 2>&1; then
+            if kaggle datasets download -d "$ADAPTER_DATASET_ID" -p "$RUNNER_TEMP/recovered" --unzip >/dev/null 2>&1 && find "$RUNNER_TEMP/recovered" -name adapter_config.json -print -quit | grep -q . && find "$RUNNER_TEMP/recovered" -name 'adapter_model*.safetensors' -print -quit | grep -q . && find "$RUNNER_TEMP/recovered" -name training_metrics.json -print -quit | grep -q . && find "$RUNNER_TEMP/recovered" -name training_state.json -print -quit | grep -q .; then
+              AVAILABLE=true
+              echo "Dataset de récupération présent et structurellement vérifié."
+            fi
+          fi
+
+          if [ "$AVAILABLE" != true ]; then
+            echo "Tentative de récupération depuis la dernière sortie du kernel d'entraînement."
+            if kaggle kernels output "$KAGGLE_USERNAME/codemaster-private-training" -p "$RUNNER_TEMP/kernel-output" --force >/dev/null 2>&1; then
+              LORA="$RUNNER_TEMP/kernel-output/codemaster-lora"
+              if [ -f "$LORA/adapter_config.json" ] && find "$LORA" -maxdepth 1 -name 'adapter_model*.safetensors' -print -quit | grep -q . && [ -f "$LORA/training_metrics.json" ] && [ -f "$LORA/training_state.json" ]; then
+                mkdir -p "$RUNNER_TEMP/adapter-payload/codemaster-lora"
+                find "$LORA" -maxdepth 1 -type f -exec cp {} "$RUNNER_TEMP/adapter-payload/codemaster-lora/" \;
+                cat > "$RUNNER_TEMP/adapter-payload/dataset-metadata.json" <<EOF
+          {
+            "title": "CodeMaster Recovered LoRA Adapter",
+            "id": "$ADAPTER_DATASET_ID",
+            "is_private": true,
+            "licenses": [{"name": "other"}],
+            "description": "Private CodeMaster LoRA adapter and training evidence for merge-only kernel."
+          }
+          EOF
+                if kaggle datasets status "$ADAPTER_DATASET_ID" >/dev/null 2>&1; then
+                  kaggle datasets version -p "$RUNNER_TEMP/adapter-payload" -m "Refresh recovered CodeMaster adapter for merge" -q -t -r zip
+                else
+                  kaggle datasets create -p "$RUNNER_TEMP/adapter-payload" -q -t -r zip
+                fi
+                AVAILABLE=true
+              fi
+            fi
+          fi
+
+          if [ "$AVAILABLE" != true ]; then
+            echo "::error::Adaptateur LoRA introuvable. Aucun nouvel entraînement ne sera lancé."
+            exit 1
+          fi
+
+          python - "$RUNNER_TEMP/recovered" "$RUNNER_TEMP/kernel-output" <<'PY'
+          import json, pathlib, sys
+          roots=[pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])]
+          states=[]
+          for root in roots:
+              for p in root.rglob("training_state.json"):
+                  try:
+                      states.append((p, json.loads(p.read_text(encoding="utf-8"))))
+                  except Exception:
+                      pass
+          if not states:
+              raise SystemExit("training_state.json introuvable")
+          valid=[(p,s) for p,s in states if s.get("training_complete") is True]
+          if not valid:
+              raise SystemExit("L'adaptateur existe mais training_complete n'est pas true. Fusion bloquée.")
+          print("Preuve de fin d'entraînement validée :", valid[0][0])
+          PY
+          echo "available=true" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare standalone merge kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/merge-kernel"
+          cp training/kaggle_merge_kernel/merge_only.py "$RUNNER_TEMP/merge-kernel/merge_only.py"
+          cp training/kaggle_merge_kernel/merge_adapter.py "$RUNNER_TEMP/merge-kernel/merge_adapter.py"
+          python - <<'PY'
+          import json, os
+          username=os.environ["KAGGLE_USERNAME"]
+          metadata={
+            "id": f"{username}/codemaster-merge-only",
+            "title": "CodeMaster LoRA Merge Only",
+            "code_file": "merge_only.py",
+            "language": "python",
+            "kernel_type": "script",
+            "is_private": True,
+            "enable_gpu": True,
+            "enable_internet": True,
+            "machine_shape": "NvidiaTeslaT4",
+            "dataset_sources": [f"{username}/codemaster-recovered-adapter"],
+            "competition_sources": [],
+            "kernel_sources": [],
+            "model_sources": []
+          }
+          with open(os.path.join(os.environ["RUNNER_TEMP"],"merge-kernel","kernel-metadata.json"),"w") as f:
+            json.dump(metadata,f,indent=2)
+          PY
+
+      - name: Check for an existing Kaggle merge session
+        id: session
+        shell: bash
+        run: |
+          set -euo pipefail
+          STATUS="$(kaggle kernels status "$KERNEL_ID" 2>&1 || true)"
+          LOWER="$(printf '%s' "$STATUS" | tr '[:upper:]' '[:lower:]')"
+          echo "$STATUS"
+          if [[ "$LOWER" == *"running"* || "$LOWER" == *"queued"* ]]; then
+            echo "active=true" >> "$GITHUB_OUTPUT"
+            echo "already_complete=false" >> "$GITHUB_OUTPUT"
+          elif [[ "$LOWER" == *"complete"* ]]; then
+            mkdir -p "$RUNNER_TEMP/existing-merge-output"
+            if kaggle kernels output "$KERNEL_ID" -p "$RUNNER_TEMP/existing-merge-output" --force >/dev/null 2>&1 && test -f "$RUNNER_TEMP/existing-merge-output/codemaster-merged/merge-report.json" && test -f "$RUNNER_TEMP/existing-merge-output/codemaster-merge-manifest.json"; then
+              python - "$RUNNER_TEMP/existing-merge-output/codemaster-merged/merge-report.json" "$RUNNER_TEMP/existing-merge-output/codemaster-merge-manifest.json" <<'PY'
+          import json,sys
+          report=json.load(open(sys.argv[1],encoding="utf-8"))
+          manifest=json.load(open(sys.argv[2],encoding="utf-8"))
+          if report.get("status")!="passed" or manifest.get("status")!="passed":
+              raise SystemExit("La sortie précédente ne contient pas une fusion validée.")
+          PY
+              echo "already_complete=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "already_complete=false" >> "$GITHUB_OUTPUT"
+            fi
+            echo "active=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "active=false" >> "$GITHUB_OUTPUT"
+            echo "already_complete=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Submit merge kernel when Kaggle has no active session
+        if: steps.session.outputs.active != 'true' && steps.session.outputs.already_complete != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          kaggle kernels push -p "$RUNNER_TEMP/merge-kernel" --accelerator NvidiaTeslaT4 --timeout 21600
+
+      - name: Wait for Kaggle GPU allocation and merge completion
+        if: steps.session.outputs.already_complete != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          KERNEL_WAIT_MINUTES=330
+          ELAPSED=0
+          UNKNOWN=0
+          while [ "$ELAPSED" -lt "$KERNEL_WAIT_MINUTES" ]; do
+            STATUS="$(kaggle kernels status "$KERNEL_ID" 2>&1 || true)"
+            echo "Kaggle status après $ELAPSED min : $STATUS"
+            LOWER="$(printf '%s' "$STATUS" | tr '[:upper:]' '[:lower:]')"
+            if [[ "$LOWER" == *"complete"* ]]; then
+              exit 0
+            fi
+            if [[ "$LOWER" == *"error"* || "$LOWER" == *"failed"* || "$LOWER" == *"cancel"* ]]; then
+              echo "::error::Le kernel Kaggle a échoué. Journaux :"
+              kaggle kernels logs "$KERNEL_ID" || true
+              exit 1
+            fi
+            if [[ "$LOWER" == *"queued"* || "$LOWER" == *"running"* ]]; then
+              UNKNOWN=0
+            else
+              UNKNOWN=$((UNKNOWN + 1))
+              if [ "$UNKNOWN" -ge 3 ]; then
+                echo "::error::Statut Kaggle inconnu trois fois de suite."
+                kaggle kernels logs "$KERNEL_ID" || true
+                exit 1
+              fi
+            fi
+            sleep 60
+            ELAPSED=$((ELAPSED + 1))
+          done
+          echo "::warning::La session Kaggle est encore en attente ou en cours. Le prochain cycle reprendra la surveillance sans soumettre un doublon."
+          exit 1
+
+      - name: Download and verify merged model
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/codemaster-merge-output"
+          kaggle kernels output "$KERNEL_ID" -p "$RUNNER_TEMP/codemaster-merge-output" --force
+          MODEL="$RUNNER_TEMP/codemaster-merge-output/codemaster-merged"
+          test -f "$MODEL/config.json"
+          find "$MODEL" -maxdepth 1 -name '*.safetensors' -print -quit | grep -q .
+          test -f "$MODEL/merge-report.json"
+          test -f "$RUNNER_TEMP/codemaster-merge-output/codemaster-merge-manifest.json"
+          python - "$MODEL/merge-report.json" "$RUNNER_TEMP/codemaster-merge-output/codemaster-merge-manifest.json" <<'PY'
+          import json,sys
+          report=json.load(open(sys.argv[1],encoding="utf-8"))
+          manifest=json.load(open(sys.argv[2],encoding="utf-8"))
+          if report.get("status")!="passed" or manifest.get("status")!="passed":
+              raise SystemExit("Le rapport de fusion n'est pas validé.")
+          if manifest.get("training_restarted") is not False:
+              raise SystemExit("Le kernel a indiqué un redémarrage inattendu de l'entraînement.")
+          print("Fusion vérifiée :", manifest.get("gpu"), manifest.get("weight_files"))
+          PY
+
+      - name: Preserve verified merged model as workflow artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codemaster-merged-model
+          path: ${{ runner.temp }}/codemaster-merge-output/
+          if-no-files-found: error
+          retention-days: 14

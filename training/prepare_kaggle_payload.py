@@ -1,5 +1,5 @@
 from __future__ import annotations
-import argparse, json, shutil
+import argparse, hashlib, json, shutil
 from pathlib import Path
 from check_dataset_quality import validate_quality
 
@@ -17,8 +17,19 @@ def prepare(username: str, output: Path) -> Path:
     data_dir.mkdir(parents=True)
     for name in ("train.jsonl", "eval.jsonl", "manifest.json"):
         shutil.copy2(pilot / name, data_dir / name)
+    script_hashes = {}
     for name in TRAINING_FILES:
-        shutil.copy2(ROOT / name, output / name)
+        source = ROOT / name
+        shutil.copy2(source, output / name)
+        script_hashes[name] = hashlib.sha256(source.read_bytes()).hexdigest()
+    payload_manifest = {
+        "schema_version": 1,
+        "scripts": script_hashes,
+    }
+    (output / "codemaster-payload-manifest.json").write_text(
+        json.dumps(payload_manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
     metadata = {
         "title": "CodeMaster Private Training Data",
         "id": f"{username}/codemaster-training-data",
