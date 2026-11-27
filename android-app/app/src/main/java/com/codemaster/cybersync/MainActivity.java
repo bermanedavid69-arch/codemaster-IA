@@ -1,6 +1,8 @@
 package com.codemaster.cybersync;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.graphics.Typeface;
 import android.view.Gravity;
@@ -19,10 +21,20 @@ import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
+import com.codemaster.cybersync.engine.LocalEngine;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
@@ -38,6 +50,7 @@ public final class MainActivity extends Activity {
     private static final String PERIODIC = "codemaster_automatic_model_sync";
     private static final String PREFS = "codemaster_chat";
     private static final String HISTORY = "history";
+    private static final int PICK_MODEL = 4207;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -45,7 +58,7 @@ public final class MainActivity extends Activity {
         conversationId = getPreferences(0).getString("conversation_id", UUID.randomUUID().toString());
         buildUi();
         restoreHistory();
-        status.setText("Mode hybride prêt. Configure le moteur distant HTTPS ou lance llama.cpp sur localhost:8080 pour le mode local.");
+        status.setText(localModelStatus());
         try {
             if (vault.read() != null) {
                 try {
@@ -60,6 +73,14 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private String localModelStatus() {
+        File model = LocalEngine.activeModel(this);
+        if (model != null) {
+            return "Modèle local actif : " + model.getParentFile().getName() + " (fonctionne sans Internet).";
+        }
+        return "Aucun modèle local. Touche « Importer un modèle (.gguf) » ou synchronise-le via GitHub.";
+    }
+
     private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density); }
 
     private TextView text(String value, int size, boolean bold) {
@@ -72,6 +93,10 @@ public final class MainActivity extends Activity {
 
     private Button button(String label) {
         Button b = new Button(this); b.setText(label); b.setMinHeight(dp(48)); b.setAllCaps(false); return b;
+    }
+
+    private boolean localUsable(String local) {
+        return LocalEngine.hasActiveModel(this) || local.startsWith("http://localhost:") || local.startsWith("https://");
     }
 
     private void buildUi() {
@@ -96,11 +121,11 @@ public final class MainActivity extends Activity {
         localUrl.setText(getPreferences(0).getString("local_url", "http://localhost:8080"));
         connection.addView(localUrl);
         modeSpinner = new Spinner(this);
-        String[] modes = {"Hybride : distant puis local", "Moteur distant CodeMaster", "Moteur local llama.cpp"};
+        String[] modes = {"Hybride : distant puis local", "Moteur distant CodeMaster", "Moteur local (intégré, hors ligne)"};
         ArrayAdapter<String> modeAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, modes);
         modeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         modeSpinner.setAdapter(modeAdapter);
-        modeSpinner.setSelection(getPreferences(0).getInt("engine_mode", 0));
+        modeSpinner.setSelection(getPreferences(0).getInt("engine_mode", 2));
         connection.addView(modeSpinner);
         apiKey = new EditText(this);
         apiKey.setSingleLine(true);
@@ -112,12 +137,17 @@ public final class MainActivity extends Activity {
             String endpoint = serverUrl.getText().toString().trim().replaceAll("/+$", "");
             String local = localUrl.getText().toString().trim().replaceAll("/+$", "");
             int selectedMode = modeSpinner.getSelectedItemPosition();
-            if (selectedMode != 2 && !endpoint.startsWith("https://")) {
+            boolean remoteOk = endpoint.startsWith("https://");
+            if (selectedMode == 1 && !remoteOk) {
                 status.setText("Le mode distant nécessite une adresse HTTPS.");
                 return;
             }
-            if (selectedMode != 1 && !(local.startsWith("http://localhost:") || local.startsWith("https://"))) {
-                status.setText("Le moteur local doit utiliser localhost en HTTP ou une URL HTTPS.");
+            if (selectedMode == 0 && !endpoint.isEmpty() && !remoteOk) {
+                status.setText("L'adresse du moteur distant doit être en HTTPS (ou laissée vide).");
+                return;
+            }
+            if (selectedMode != 1 && !local.isEmpty() && !(local.startsWith("http://localhost:") || local.startsWith("https://"))) {
+                status.setText("Le moteur llama.cpp externe doit utiliser localhost en HTTP ou une URL HTTPS.");
                 return;
             }
             getPreferences(0).edit()
@@ -125,7 +155,7 @@ public final class MainActivity extends Activity {
                     .putString("local_url", local)
                     .putInt("engine_mode", selectedMode)
                     .apply();
-            status.setText("Configuration hybride enregistrée.");
+            status.setText("Configuration enregistrée.");
         });
         connection.addView(saveServer);
         root.addView(connection);
@@ -150,6 +180,18 @@ public final class MainActivity extends Activity {
         send.setOnClickListener(v -> sendMessage());
         composer.addView(send);
         root.addView(composer);
+
+        Button newChat = button("Nouvelle conversation");
+        newChat.setOnClickListener(v -> newConversation());
+        root.addView(newChat);
+        Button importModel = button("Importer un modèle (.gguf) depuis le téléphone");
+        importModel.setOnClickListener(v -> {
+            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            pick.setType("*/*");
+            startActivityForResult(pick, PICK_MODEL);
+        });
+        root.addView(importModel);
 
         clientId = new EditText(this);
         clientId.setSingleLine(true);
@@ -182,7 +224,92 @@ public final class MainActivity extends Activity {
 
         status = text("Initialisation…", 12, false);
         root.addView(status);
-        setContentView(root, new ViewGroup.LayoutParams(-1, -1));
+        ScrollView page = new ScrollView(this);
+        page.addView(root, new ScrollView.LayoutParams(-1, -2));
+        setContentView(page, new ViewGroup.LayoutParams(-1, -1));
+    }
+
+    private void newConversation() {
+        getPreferences(0).edit().remove(HISTORY).putString("conversation_id", UUID.randomUUID().toString()).apply();
+        conversationId = UUID.randomUUID().toString();
+        restoreHistory();
+        status.setText("Nouvelle conversation.");
+        new Thread(LocalEngine::newConversation).start();
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_MODEL && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            importModel(data.getData());
+        }
+    }
+
+    /** Copie un fichier .gguf choisi par l'utilisateur dans le stockage privé de l'appli et l'active. */
+    private void importModel(Uri uri) {
+        status.setText("Import du modèle en cours… (ne ferme pas l'application)");
+        new Thread(() -> {
+            File partial = null;
+            try {
+                long free = getFilesDir().getUsableSpace();
+                if (free < 1_300_000_000L) throw new Exception("Espace libre insuffisant (" + (free / 1_000_000) + " Mo). Il faut environ 1,3 Go.");
+                String version = "manual-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
+                File root = new File(getFilesDir(), "models");
+                File dir = new File(root, version);
+                if (!dir.mkdirs()) throw new Exception("Impossible de créer le dossier du modèle.");
+                partial = new File(dir, "model.gguf.part");
+                File model = new File(dir, "model.gguf");
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                long copied = 0;
+                long lastShown = 0;
+                try (java.io.InputStream in = getContentResolver().openInputStream(uri);
+                     FileOutputStream out = new FileOutputStream(partial)) {
+                    if (in == null) throw new Exception("Fichier illisible.");
+                    byte[] buffer = new byte[1024 * 256];
+                    int n;
+                    while ((n = in.read(buffer)) != -1) {
+                        if (copied == 0) {
+                            if (n < 4 || buffer[0] != 'G' || buffer[1] != 'G' || buffer[2] != 'U' || buffer[3] != 'F')
+                                throw new Exception("Ce fichier n'est pas un modèle GGUF.");
+                        }
+                        out.write(buffer, 0, n);
+                        digest.update(buffer, 0, n);
+                        copied += n;
+                        if (copied - lastShown >= 50_000_000L) {
+                            lastShown = copied;
+                            final long shown = copied / 1_000_000;
+                            runOnUiThread(() -> status.setText("Import du modèle : " + shown + " Mo copiés…"));
+                        }
+                    }
+                    out.getFD().sync();
+                }
+                if (copied < 50L * 1024 * 1024) throw new Exception("Fichier trop petit pour être un modèle.");
+                if (!partial.renameTo(model)) throw new Exception("Finalisation de l'import impossible.");
+                StringBuilder hex = new StringBuilder();
+                for (byte b : digest.digest()) hex.append(String.format("%02x", b));
+                JSONObject active = new JSONObject();
+                active.put("model_version", version);
+                active.put("model_asset", "model.gguf");
+                active.put("sha256", hex.toString());
+                active.put("specialization", "import manuel");
+                File temp = new File(root, "active_model.json.tmp");
+                try (FileOutputStream out = new FileOutputStream(temp)) {
+                    out.write(active.toString(2).getBytes(StandardCharsets.UTF_8));
+                    out.getFD().sync();
+                }
+                File pointer = new File(root, "active_model.json");
+                try {
+                    Files.move(temp.toPath(), pointer.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException unsupported) {
+                    Files.move(temp.toPath(), pointer.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+                final long total = copied / 1_000_000;
+                runOnUiThread(() -> status.setText("Modèle importé (" + total + " Mo) et activé. Choisis le mode « Moteur local (intégré) » puis écris un message. Le premier message est plus lent : le modèle se charge."));
+            } catch (Exception e) {
+                if (partial != null) partial.delete();
+                final String message = e.getMessage();
+                runOnUiThread(() -> status.setText("Import impossible : " + message));
+            }
+        }).start();
     }
 
     private void restoreHistory() {
@@ -221,18 +348,25 @@ public final class MainActivity extends Activity {
         String remote = serverUrl.getText().toString().trim().replaceAll("/+$", "");
         String local = localUrl.getText().toString().trim().replaceAll("/+$", "");
         int mode = modeSpinner.getSelectedItemPosition();
-        if (mode != 2 && !remote.startsWith("https://")) {
+        boolean remoteOk = remote.startsWith("https://");
+        if (mode == 1 && !remoteOk) {
             status.setText("Configure une URL HTTPS pour le moteur distant.");
             return;
         }
-        if (mode != 1 && !(local.startsWith("http://localhost:") || local.startsWith("https://"))) {
-            status.setText("Configure le moteur local sur localhost:8080.");
+        if (mode == 2 && !localUsable(local)) {
+            status.setText("Aucun moteur local : importe un modèle .gguf, ou lance llama.cpp sur localhost:8080.");
+            return;
+        }
+        if (mode == 0 && !remoteOk && !localUsable(local)) {
+            status.setText("Configure une URL HTTPS distante, ou importe un modèle .gguf pour le mode local.");
             return;
         }
         String key = apiKey.getText().toString().trim();
         messageInput.setText("");
         appendMessage("user", message);
-        status.setText("CodeMaster prépare une réponse…");
+        status.setText(LocalEngine.hasActiveModel(this) && mode != 1
+                ? "CodeMaster réfléchit… (le premier message charge le modèle, cela peut prendre une minute)"
+                : "CodeMaster prépare une réponse…");
         new Thread(() -> {
             try {
                 String reply;
@@ -242,9 +376,9 @@ public final class MainActivity extends Activity {
                     reply = result.optString("reply", "Le moteur distant n'a pas renvoyé de réponse.");
                     responseMode = "distant";
                     conversationId = result.optString("conversation_id", conversationId);
-                } else if (mode == 2) {
+                } else if (mode == 2 || !remoteOk) {
                     reply = callLocal(local, message);
-                    responseMode = "local";
+                    responseMode = localLabel();
                 } else {
                     try {
                         JSONObject result = callRemote(remote, key, message);
@@ -253,7 +387,7 @@ public final class MainActivity extends Activity {
                         conversationId = result.optString("conversation_id", conversationId);
                     } catch (Exception remoteError) {
                         reply = callLocal(local, message);
-                        responseMode = "local (secours après erreur distante)";
+                        responseMode = localLabel() + " (secours après erreur distante)";
                     }
                 }
                 getPreferences(0).edit().putString("conversation_id", conversationId).apply();
@@ -269,6 +403,10 @@ public final class MainActivity extends Activity {
         }).start();
     }
 
+    private String localLabel() {
+        return LocalEngine.hasActiveModel(this) ? "local intégré" : "local llama.cpp";
+    }
+
     private JSONObject callRemote(String endpoint, String key, String message) throws Exception {
         JSONObject payload = new JSONObject();
         payload.put("message", message);
@@ -276,7 +414,15 @@ public final class MainActivity extends Activity {
         return postJson(endpoint + "/chat", payload, key);
     }
 
+    private String callEmbedded(String message) throws Exception {
+        String reply = LocalEngine.chat(this, message, 512, (piece, count) -> {
+            if (count % 8 == 0) runOnUiThread(() -> status.setText("Réponse en cours… " + count + " jetons"));
+        });
+        return reply.isEmpty() ? "Réponse vide du modèle." : reply;
+    }
+
     private String callLocal(String endpoint, String message) throws Exception {
+        if (LocalEngine.hasActiveModel(this)) return callEmbedded(message);
         JSONArray messages = new JSONArray();
         try {
             JSONArray history = new JSONArray(getPreferences(0).getString(HISTORY, "[]"));
