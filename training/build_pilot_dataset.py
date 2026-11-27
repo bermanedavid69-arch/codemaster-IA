@@ -15,6 +15,8 @@ ACTIVE_CORPUS_ADDITIONS = [
     "training/data/cybersecurity_scenarios_001_050.jsonl",
     "training/data/cybersecurity_scenarios_051_100.jsonl",
     "training/data/cybersecurity_scenarios_101_150.jsonl",
+    "training/data/cybersecurity_scenarios_151_200.jsonl",
+    "training/data/cybersecurity_scenarios_201_250.jsonl",
 ]
 VERIFIED_CORE = "training/data/cybersecurity_verified_001_core.jsonl"
 DARKWEB_EXCLUDED = "training/data/deep_dark_web_navigation_enriched_100.jsonl"
