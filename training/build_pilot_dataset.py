@@ -65,7 +65,7 @@ def messages_of(item: object) -> list[dict] | None:
 
 def text_ngrams(value: str, size: int = 5) -> set[str]:
     value = normalize(value)
-    compact = re.sub(r"\\s+", " ", value)
+    compact = re.sub(r"\s+", " ", value)
     if len(compact) <= size:
         return {compact} if compact else set()
     return {compact[index:index + size] for index in range(len(compact) - size + 1)}
