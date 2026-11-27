@@ -10,6 +10,7 @@ MERGED_CORPUS_FILES = [
     for number in range(1, 25)
 ]
 BASE_FILES = MERGED_CORPUS_FILES + [
+    "training/data/conversations_courantes_fr_2000.jsonl",
     "training/data/train.jsonl", "training/data/train_1000.jsonl",
     "training/data/cybersecurity.jsonl", "training/data/cybersecurity_cases.jsonl",
     "training/data/tooling/tooling_foundations_fr.jsonl",
