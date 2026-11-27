@@ -8,7 +8,7 @@ import org.json.JSONObject;
 
 /**
  * Moteur local intégré : charge le modèle actif (filesDir/models/active_model.json) et répond sans Internet.
- * Toutes les méthodes sont synchronisées : une seule génération à la fois.
+ * chat() est synchronisé : une seule génération à la fois. stop() peut être appelé depuis un autre fil.
  */
 public final class LocalEngine {
     public interface TokenListener { void onToken(String piece, int count); }
@@ -26,6 +26,7 @@ public final class LocalEngine {
     private static boolean backendReady;
     private static boolean modelReady;
     private static String loadedPath = "";
+    private static volatile boolean cancelled;
 
     private LocalEngine() { }
 
@@ -48,9 +49,13 @@ public final class LocalEngine {
 
     public static boolean hasActiveModel(Context context) { return activeModel(context) != null; }
 
+    /** Demande l'arrêt de la génération en cours (la réponse partielle est renvoyée par chat()). */
+    public static void stop() { cancelled = true; }
+
     public static synchronized String chat(Context context, String message, int maxNewTokens, TokenListener listener) throws Exception {
         File model = activeModel(context);
         if (model == null) throw new IllegalStateException("Aucun modèle local actif : importe un fichier .gguf ou synchronise via GitHub.");
+        cancelled = false;
         ensureLoaded(context, model);
         int status = LlamaNative.processUserPrompt(message, maxNewTokens);
         if (status != 0) {
@@ -62,7 +67,7 @@ public final class LocalEngine {
         StringBuilder reply = new StringBuilder();
         int count = 0;
         String piece;
-        while ((piece = LlamaNative.generateNextToken()) != null) {
+        while (!cancelled && (piece = LlamaNative.generateNextToken()) != null) {
             if (piece.isEmpty()) continue;
             reply.append(piece);
             count++;
