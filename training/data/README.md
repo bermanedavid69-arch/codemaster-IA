@@ -16,3 +16,7 @@ Le corpus d'entraînement utilisé par le workflow Kaggle est construit dans `tr
 - Les doublons sémantiques, la véracité, les licences et la qualité pédagogique doivent être vérifiés au-delà des contrôles automatiques.
 
 Le corpus pilote reste dominé par OSINT et cybersécurité. Il ne doit pas être considéré comme un corpus généraliste final.
+
+## Conversations courantes françaises — lot 2 000
+
+Le fichier `conversations_courantes_fr_2000.jsonl` contient exactement 2 000 échanges user/assistant en français, avec identifiants `daily-fr-0001` à `daily-fr-2000`. Le générateur `training/build_pilot_dataset.py` l'inclut dans `BASE_FILES` afin qu'il soit intégré au corpus pilote lors de la génération. La séparation train/eval et les contrôles existants du générateur restent appliqués. Le lot a été contrôlé pour la validité JSONL, les identifiants uniques et les doublons exacts internes ; sa diversité sémantique n'a pas fait l'objet d'une validation humaine complète.
