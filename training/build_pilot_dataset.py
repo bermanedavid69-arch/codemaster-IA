@@ -1,6 +1,6 @@
 from __future__ import annotations
 import argparse, hashlib, json, re, subprocess
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 MAIN_REF = "refs/remotes/origin/main"
@@ -87,6 +87,7 @@ def select_and_split(candidates, eval_items, excluded_hashes=None, eval_percent=
     seen_prompts, seen_answers = {}, set()
     accepted, counts = [], Counter()
     accepted_signatures = []
+    prompt_gram_index = defaultdict(set)
     for item, source in candidates:
         messages = messages_of(item)
         if messages is None:
@@ -113,7 +114,16 @@ def select_and_split(candidates, eval_items, excluded_hashes=None, eval_percent=
         prompt_grams = text_ngrams(normalized_prompt)
         answer_grams = text_ngrams(normalized_answer)
         near_duplicate = False
-        for prior_prompt_grams, prior_answer_grams in accepted_signatures:
+        candidate_indices = set()
+        rarest_existing = None
+        for gram in prompt_grams:
+            matches = prompt_gram_index.get(gram)
+            if matches and (rarest_existing is None or len(matches) < len(rarest_existing)):
+                rarest_existing = matches
+        if rarest_existing:
+            candidate_indices = rarest_existing
+        for index in candidate_indices:
+            prior_prompt_grams, prior_answer_grams = accepted_signatures[index]
             if jaccard(prompt_grams, prior_prompt_grams) >= 0.92 and jaccard(answer_grams, prior_answer_grams) >= 0.92:
                 near_duplicate = True
                 break
@@ -124,6 +134,9 @@ def select_and_split(candidates, eval_items, excluded_hashes=None, eval_percent=
         seen_prompts[prompt_key] = answer_key
         seen_answers.add(answer_key)
         accepted_signatures.append((prompt_grams, answer_grams))
+        accepted_index = len(accepted_signatures) - 1
+        for gram in prompt_grams:
+            prompt_gram_index[gram].add(accepted_index)
         accepted.append(({"messages": messages, "metadata": {"source": source}}, source, prompt_key))
 
     eval_rows, eval_prompts = [], set()
