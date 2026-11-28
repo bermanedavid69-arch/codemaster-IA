@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -184,24 +185,28 @@ public final class MainActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(16), dp(10), dp(10), dp(10));
+        top.setPadding(dp(14), dp(8), dp(8), dp(8));
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.addView(label("CodeMaster", 20, TEXT, true));
-        subtitle = label("", 12, MUTED, false);
+        TextView appTitle = label("CodeMaster", 18, TEXT, true);
+        appTitle.setSingleLine(true);
+        titles.addView(appTitle);
+        subtitle = label("", 11, MUTED, false);
+        subtitle.setSingleLine(true);
+        subtitle.setEllipsize(TextUtils.TruncateAt.END);
         titles.addView(subtitle);
         top.addView(titles, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView newChat = label("Nouveau", 14, TEXT, false);
-        newChat.setPadding(dp(14), dp(8), dp(14), dp(8));
-        newChat.setBackground(rounded(SURFACE, 18));
+        TextView newChat = label("Nouveau", 13, TEXT, false);
+        newChat.setPadding(dp(10), dp(7), dp(10), dp(7));
+        newChat.setBackground(rounded(SURFACE, 16));
         newChat.setOnClickListener(v -> newConversation());
         top.addView(newChat, new LinearLayout.LayoutParams(-2, -2));
-        TextView settings = label("Réglages", 14, TEXT, false);
-        settings.setPadding(dp(14), dp(8), dp(14), dp(8));
-        settings.setBackground(rounded(SURFACE, 18));
+        TextView settings = label("Réglages", 13, TEXT, false);
+        settings.setPadding(dp(10), dp(7), dp(10), dp(7));
+        settings.setBackground(rounded(SURFACE, 16));
         settings.setOnClickListener(v -> showSettings());
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
-        sp.leftMargin = dp(8);
+        sp.leftMargin = dp(6);
         top.addView(settings, sp);
         chatPage.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
@@ -270,8 +275,8 @@ public final class MainActivity extends Activity {
     private void refreshSubtitle() {
         File model = LocalEngine.activeModel(this);
         subtitle.setText(model != null
-                ? "Hors ligne · modèle " + model.getParentFile().getName()
-                : "Aucun modèle local · ouvre Réglages pour en importer un");
+                ? "Hors ligne · " + model.getParentFile().getName()
+                : "Aucun modèle · ouvre Réglages");
     }
 
     private void refreshModelInfo() {
