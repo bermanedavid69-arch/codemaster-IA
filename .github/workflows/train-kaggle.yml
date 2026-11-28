@@ -118,6 +118,14 @@ jobs:
           echo "training_complete=$COMPLETE" >> "$GITHUB_OUTPUT"
           echo "État de formation déjà terminé : $COMPLETE"
 
+      - name: Install conversational dataset loader
+        if: steps.state.outputs.training_complete != 'true'
+        run: python -m pip install --upgrade "datasets==3.6.0"
+
+      - name: Download and deduplicate French conversational corpus
+        if: steps.state.outputs.training_complete != 'true'
+        run: python training/collect_conversational_data.py --output-dir training/data/collected_external
+
       - name: Build non-destructive pilot corpus
         if: steps.state.outputs.training_complete != 'true'
         run: python training/build_pilot_dataset.py --output-dir training/data/pilot
