@@ -173,6 +173,8 @@ Java_com_codemaster_cybersync_engine_LlamaNative_prepare(JNIEnv *, jclass, jint 
     g_chat_templates = common_chat_templates_init(g_model, "");
     common_params_sampling sparams;
     sparams.temp = temperature;
+    sparams.penalty_last_n = 256;   // evite les boucles de repetition d'un petit modele
+    sparams.penalty_repeat = 1.15f;
     g_sampler = common_sampler_init(g_model, sparams);
     if (!g_sampler) return 3;
     return 0;

@@ -14,13 +14,15 @@ public final class LocalEngine {
     public interface TokenListener { void onToken(String piece, int count); }
 
     public static final String SYSTEM_PROMPT =
-            "Tu es CodeMaster Cyber, un assistant spécialisé en cybersécurité défensive, en programmation "
-          + "et en assistance générale. Tu réponds en français, de façon claire et concise. "
+            "Tu es CodeMaster Cyber, un assistant personnel spécialisé en cybersécurité défensive, en programmation "
+          + "et en assistance générale. Tu réponds toujours en français, en phrases courtes et claires, "
+          + "sans te répéter. Si tu ne sais pas, tu le dis. "
           + "Tu refuses d'aider à nuire à autrui ou à attaquer un système sans autorisation.";
 
     private static final int CONTEXT_SIZE = 4096;
-    private static final float TEMPERATURE = 0.3f;
+    private static final float TEMPERATURE = 0.6f;
     private static final int MAX_REPLY_CHARS = 12000;
+    private static final int LOOP_WINDOW = 48;
     private static final long MIN_MODEL_BYTES = 50L * 1024 * 1024;
 
     private static boolean backendReady;
@@ -52,6 +54,19 @@ public final class LocalEngine {
     /** Demande l'arrêt de la génération en cours (la réponse partielle est renvoyée par chat()). */
     public static void stop() { cancelled = true; }
 
+    /** Vrai si la fin de la réponse répète trois fois le même passage (boucle typique d'un petit modèle). */
+    private static boolean isLooping(StringBuilder reply) {
+        if (reply.length() < LOOP_WINDOW * 3) return false;
+        String tail = reply.substring(reply.length() - LOOP_WINDOW);
+        int count = 0;
+        int from = 0;
+        while ((from = reply.indexOf(tail, from)) >= 0) {
+            count++;
+            from += tail.length();
+        }
+        return count >= 3;
+    }
+
     public static synchronized String chat(Context context, String message, int maxNewTokens, TokenListener listener) throws Exception {
         File model = activeModel(context);
         if (model == null) throw new IllegalStateException("Aucun modèle local actif : importe un fichier .gguf ou synchronise via GitHub.");
@@ -73,6 +88,13 @@ public final class LocalEngine {
             count++;
             if (listener != null) listener.onToken(piece, count);
             if (reply.length() >= MAX_REPLY_CHARS) break;
+            if (count % 8 == 0 && isLooping(reply)) {
+                // On garde le texte jusqu'à la première occurrence du passage répété.
+                String tail = reply.substring(reply.length() - LOOP_WINDOW);
+                int first = reply.indexOf(tail);
+                if (first >= 0) reply.setLength(first + tail.length());
+                break;
+            }
         }
         return reply.toString().trim();
     }
