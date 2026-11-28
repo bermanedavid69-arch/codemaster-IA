@@ -168,3 +168,19 @@ Rapport : [CORPUS_AUTOMATION_RUN_2026-11-23.md](audits/CORPUS_AUTOMATION_RUN_202
 - Ce motif transversal indique un problème d'attribution/provisionnement des runners ou de disponibilité Actions avant l'exécution du code ; il ne prouve pas un défaut du validateur. Les paramètres de facturation, quotas et politiques Actions du compte ne sont pas accessibles via la connexion utilisée et doivent être vérifiés par le propriétaire du dépôt.
 - Aucun candidat JSONL n'a été créé, aucun exemple validé ou rejeté après génération, aucune source modifiée, aucun entraînement et aucune fusion.
 - La CI reste non vérifiée. Les huit tests locaux rapportés antérieurement ne sont pas réexécutés pendant cette passe.
+
+
+## Exécution du 2026-11-28 — revue du plan, du nettoyage et du validateur
+
+Rapport : [CORPUS_EXECUTION_2026-11-28.md](audits/CORPUS_EXECUTION_2026-11-28.md)
+
+- Plan de la PR #51 relu : 700 lots, 1 000 exemples chacun, 15 domaines et 290 lots prioritaires Mobile Money ; le plan reste proposé et non intégré à `main`.
+- L'arbre de `main` contient 24 shards `merged_training`, mais le manifeste n'en inventorie que 23. Le registre de `main` reste daté du 18 novembre.
+- La PR #53 exclut les shards répétitifs 05–24 du générateur pilote et ajoute un filtre conservateur de quasi-doublons. Son diff ne modifie pas le manifeste malgré la description de la PR ; le README doit clarifier la différence entre l'audit historique au seuil 0,80 et le filtre code au seuil 0,92 sur des 5-grammes.
+- La PR #54 porte sur des conversations françaises généralistes, pas sur le corpus cybersécurité. Les runs #46119307464 et #46119314148 échouent avant les étapes avec `runner_id=0`, nom de runner vide et aucune étape ; la cause racine n'est pas établie.
+- Le validateur de la PR #48 a été durci dans cette branche : `split` doit être exactement `train_candidate`, et `difficulty` doit appartenir à l'énumération canonique. Trois tests ont été ajoutés ; ils ne sont pas exécutés faute de runner CI fonctionnel et sans exécution locale vérifiée.
+- Aucun lot de 1 000 exemples n'a été généré ni accepté. Aucun JSONL source n'a été modifié. Aucun entraînement ni fusion automatique.
+
+Compteur inchangé : **0/700 lots**, **0/700 000 exemples** ; prochain lot : **LOT-0001**.
+
+Limites : le filtre lexical n'est pas une preuve de diversité sémantique ; les contrôles de secrets ne couvrent pas toutes les données personnelles ; exactitude, provenance, licences et qualité pédagogique nécessitent une revue indépendante.
