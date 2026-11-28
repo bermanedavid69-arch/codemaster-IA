@@ -1,0 +1,51 @@
+name: CodeMaster conversational corpus collection
+
+on:
+  push:
+    branches:
+      - feature/conversational-corpus
+    paths:
+      - "training/collect_conversational_data.py"
+      - "training/build_pilot_dataset.py"
+      - ".github/workflows/collect-conversational-data.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/conversational-corpus
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dataset and validation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "datasets==3.6.0" "pyarrow>=18,<20"
+
+      - name: Download, normalize and deduplicate eligible datasets
+        run: python training/collect_conversational_data.py --output-dir training/data/collected_external
+
+      - name: Build merged CodeMaster pilot corpus
+        run: python training/build_pilot_dataset.py --output-dir training/data/pilot-collected
+
+      - name: Upload collected corpus and audit manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: codemaster-conversational-corpus-${{ github.sha }}
+          path: |
+            training/data/collected_external/
+            training/data/pilot-collected/
+          if-no-files-found: error
+          retention-days: 30
