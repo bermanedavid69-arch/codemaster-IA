@@ -15,7 +15,7 @@ OUTPUT_NAME = "conversations_fr_external.jsonl"
 def clean_text(value: object) -> str:
     if not isinstance(value, str):
         return ""
-    return re.sub(r"\\s+", " ", value).strip()
+    return re.sub(r"\s+", " ", value).strip()
 
 
 def convert_record(row: dict) -> list[dict] | None:
@@ -34,7 +34,7 @@ def convert_record(row: dict) -> list[dict] | None:
         if role not in {"user", "assistant"} or not content:
             continue
         if messages and messages[-1]["role"] == role:
-            messages[-1]["content"] += "\\n" + content
+            messages[-1]["content"] += "\n" + content
         else:
             messages.append({"role": role, "content": content})
 
@@ -47,7 +47,7 @@ def convert_record(row: dict) -> list[dict] | None:
 
     context = clean_text(row.get("context", ""))
     if context:
-        messages[0]["content"] = "Contexte : " + context + "\\n\\n" + messages[0]["content"]
+        messages[0]["content"] = "Contexte : " + context + "\n\n" + messages[0]["content"]
 
     for index, message in enumerate(messages):
         if message["role"] != ("user" if index % 2 == 0 else "assistant"):
@@ -76,7 +76,7 @@ def main() -> None:
     seen = set()
     counts = Counter()
     kept = 0
-    with output.open("w", encoding="utf-8", newline="\\n") as handle:
+    with output.open("w", encoding="utf-8", newline="\n") as handle:
         for row in dataset:
             counts["downloaded"] += 1
             author = str(row.get("author", "")).casefold()
@@ -106,7 +106,7 @@ def main() -> None:
                     "conversation_turns": len(messages) // 2,
                 },
             }
-            handle.write(json.dumps(record, ensure_ascii=False) + "\\n")
+            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
             kept += 1
             if args.max_records and kept >= args.max_records:
                 break
@@ -122,7 +122,7 @@ def main() -> None:
         "selection": "author=human OR style=human/human-style; valid alternating user/assistant turns; exact conversation deduplication",
     }
     (args.output_dir / "manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(json.dumps(manifest, ensure_ascii=False, indent=2))
     if kept < 1000:
