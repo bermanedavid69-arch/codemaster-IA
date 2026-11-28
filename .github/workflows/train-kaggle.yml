@@ -112,7 +112,7 @@ jobs:
           import json,sys
           try:
               state=json.load(open(sys.argv[1],encoding="utf-8"))
-            print(str(bool(state.get("training_complete",False) and state.get("corpus_revision") == "conversational-fr-v1")).lower())
+              print(str(bool(state.get("training_complete",False) and state.get("corpus_revision") == "conversational-fr-v1")).lower())
           except Exception:
               print("false")
           PY
