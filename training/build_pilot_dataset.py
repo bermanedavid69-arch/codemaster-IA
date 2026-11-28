@@ -136,6 +136,12 @@ def build(output_dir: Path) -> dict:
     candidates = []
     for path in BASE_FILES:
         candidates.extend((row, f"main:{path}") for row in load_jsonl_text(git_show(MAIN_REF, path), path))
+
+    external_path = Path("training/data/collected_external/conversations_fr_external.jsonl")
+    if not external_path.is_file():
+        raise FileNotFoundError(f"Corpus conversationnel externe absent : {external_path}. Lance collect_conversational_data.py avant la construction du pilote.")
+    external_rows = load_jsonl_text(external_path.read_text(encoding="utf-8"), str(external_path))
+    candidates.extend((row, f"external:{external_path}") for row in external_rows)
     core = load_jsonl_text(git_show(VERIFIED_REF, VERIFIED_CORE), VERIFIED_CORE)
     core = [row for row in core if row.get("domain") != "wifi_security"]
     candidates.extend((row, f"merge/verified-cybersecurity-clean:{VERIFIED_CORE}") for row in core)
@@ -159,7 +165,7 @@ def build(output_dir: Path) -> dict:
     manifest = {
         "project": "CodeMaster AI", "dataset_type": "pilot",
         "created_by": "training/build_pilot_dataset.py",
-        "sources": BASE_FILES + [f"merge/verified-cybersecurity-clean:{VERIFIED_CORE}"],
+        "sources": BASE_FILES + [f"external:{external_path}", f"merge/verified-cybersecurity-clean:{VERIFIED_CORE}"],
         "excluded_archive": DARKWEB_EXCLUDED, "evaluation_source": EVAL_FILE,
         "metrics": stats,
         "limitations": [
