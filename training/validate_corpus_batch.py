@@ -105,12 +105,14 @@ def validate_record(item: object) -> tuple[dict | None, str | None]:
             return None, "invalid_field:" + field
     if not re.fullmatch(r"[A-Za-z0-9_-]{6,128}", item["id"].strip()):
         return None, "invalid_stable_id_format"
+    if item["difficulty"] not in {"foundational", "intermediate", "advanced", "expert"}:
+        return None, "invalid_difficulty"
     if item["source_type"] != "original_synthetic":
         return None, "source_type_must_be_original_synthetic"
     if item["authorization_scope"] != "defensive_or_explicitly_authorized":
         return None, "invalid_authorization_scope"
-    if item["split"] not in {"train_candidate", "train"}:
-        return None, "candidate_split_must_be_train"
+    if item["split"] != "train_candidate":
+        return None, "candidate_split_must_be_train_candidate"
     if len(item["scenario"].strip()) < 40:
         return None, "scenario_too_short"
     provenance = item["provenance"]
