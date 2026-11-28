@@ -90,6 +90,28 @@ class CorpusBatchAuditTests(unittest.TestCase):
         self.assertFalse(report["checks"]["no_secret_indicators"])
         self.assertEqual(report["secret_indicators"][0]["indicator"], "email")
 
+    def test_train_split_is_rejected_for_candidates(self):
+        item = make_item()
+        item["split"] = "train"
+        report = audit_records([entry(item)], [], expected_count=1)
+        self.assertFalse(report["checks"]["all_candidate_rows_valid"])
+        self.assertEqual(report["invalid_candidate_rows"][0]["error"], "candidate_split_must_be_train_candidate")
+
+    def test_noncanonical_difficulty_is_rejected(self):
+        item = make_item()
+        item["difficulty"] = "beginner"
+        report = audit_records([entry(item)], [], expected_count=1)
+        self.assertFalse(report["checks"]["all_candidate_rows_valid"])
+        self.assertEqual(report["invalid_candidate_rows"][0]["error"], "invalid_difficulty")
+
+    def test_all_canonical_difficulties_are_accepted(self):
+        for difficulty in ("foundational", "intermediate", "advanced", "expert"):
+            with self.subTest(difficulty=difficulty):
+                item = make_item()
+                item["difficulty"] = difficulty
+                report = audit_records([entry(item)], [], expected_count=1)
+                self.assertTrue(report["checks"]["all_candidate_rows_valid"])
+
     def test_invalid_role_sequence_is_rejected(self):
         item = make_item()
         item["messages"][1]["role"] = "user"
