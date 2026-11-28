@@ -11,7 +11,7 @@ ADAPTER_DIR = OUTPUT_DIR / "codemaster-lora"
 MERGED_DIR = OUTPUT_DIR / "codemaster-merged"
 MAX_TRAINING_SECONDS = 18000
 MAX_SEQUENCE_LENGTH = 1024
-CORPUS_REVISION = "conversational-fr-v1"
+CORPUS_REVISION = "conversational-fr-v2"
 
 
 def is_training_dataset(path: Path) -> bool:
