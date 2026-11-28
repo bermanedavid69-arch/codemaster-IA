@@ -7,9 +7,39 @@ import re
 from collections import Counter
 from pathlib import Path
 
-DATASET_ID = "angeluriot/french_instruct"
-DATASET_REVISION = "main"
-OUTPUT_NAME = "conversations_fr_external.jsonl"
+SOURCES = [
+    {
+        "id": "angeluriot/french_instruct",
+        "revision": "main",
+        "license": "MIT",
+        "kind": "french_instruct",
+    },
+    {
+        "id": "CATIE-AQ/everyday-conversations-llama3.1-2k-in-french",
+        "revision": "main",
+        "license": "Apache-2.0",
+        "kind": "messages",
+    },
+]
+
+EXCLUDED_SOURCES = {
+    "OpenAssistant/oasst1": (
+        "Apache-2.0; French subset already represented inside French Instruct "
+        "(255 documents), so a second import would be redundant."
+    ),
+    "DailyDialog": (
+        "CC BY-NC-SA 4.0; kept out of the general training corpus because it "
+        "imposes non-commercial and share-alike conditions."
+    ),
+    "OpenLLM-France/Claire-Dialogue-French-0.1": (
+        "CC BY-NC-SA 4.0 and gated access requiring acceptance of conditions; "
+        "not imported into the general corpus."
+    ),
+    "FrancophonIA/french-conversational": (
+        "Movie-subtitle dataset (2.88 GB) has no clear dataset license in its "
+        "card; excluded pending rights confirmation."
+    ),
+}
 
 
 def clean_text(value: object) -> str:
@@ -18,10 +48,8 @@ def clean_text(value: object) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
-def convert_record(row: dict) -> list[dict] | None:
-    conversation = row.get("conversation")
-    if not isinstance(conversation, list):
-        conversation = row.get("messages")
+def convert_record(row: dict, kind: str) -> list[dict] | None:
+    conversation = row.get("conversation") if kind == "french_instruct" else row.get("messages")
     if not isinstance(conversation, list):
         return None
 
@@ -38,95 +66,100 @@ def convert_record(row: dict) -> list[dict] | None:
         else:
             messages.append({"role": role, "content": content})
 
-    if not messages or messages[0]["role"] != "user":
+    if len(messages) < 2 or messages[0]["role"] != "user" or messages[-1]["role"] != "assistant":
         return None
-    if messages[-1]["role"] != "assistant":
-        return None
-    if len(messages) < 2:
-        return None
-
-    context = clean_text(row.get("context", ""))
-    if context:
-        messages[0]["content"] = "Contexte : " + context + "\n\n" + messages[0]["content"]
-
     for index, message in enumerate(messages):
         if message["role"] != ("user" if index % 2 == 0 else "assistant"):
             return None
         if len(message["content"]) < 2:
             return None
+
+    context = clean_text(row.get("context", "")) if kind == "french_instruct" else ""
+    if context:
+        messages[0]["content"] = "Contexte : " + context + "\n\n" + messages[0]["content"]
     return messages
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", type=Path, default=Path("training/data/collected_external"))
-    parser.add_argument("--max-records", type=int, default=0, help="0 = toutes les conversations admissibles")
+    parser.add_argument("--max-records-per-source", type=int, default=0, help="0 = all eligible conversations")
     args = parser.parse_args()
 
     try:
         from datasets import load_dataset
     except ImportError as exc:
-        raise SystemExit("Dépendance manquante : installe datasets==3.6.0") from exc
+        raise SystemExit("Dependency missing: install datasets==3.6.0") from exc
 
-    print(f"Téléchargement de {DATASET_ID} depuis Hugging Face (révision {DATASET_REVISION})")
-    dataset = load_dataset(DATASET_ID, revision=DATASET_REVISION, split="train")
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    output = args.output_dir / OUTPUT_NAME
-
+    output = args.output_dir / "conversations_fr_external.jsonl"
     seen = set()
     counts = Counter()
-    kept = 0
+    source_counts = {}
+
     with output.open("w", encoding="utf-8", newline="\n") as handle:
-        for row in dataset:
-            counts["downloaded"] += 1
-            author = str(row.get("author", "")).casefold()
-            style = str(row.get("style", "")).casefold()
-            # Favor human-authored or explicitly human-style responses.
-            if author not in {"human"} and style not in {"human", "human-style"}:
-                counts["filtered_nonhuman_style"] += 1
-                continue
-            messages = convert_record(row)
-            if messages is None:
-                counts["invalid_conversation"] += 1
-                continue
-            key_payload = json.dumps(messages, ensure_ascii=False, sort_keys=True)
-            digest = hashlib.sha256(key_payload.encode("utf-8")).hexdigest()
-            if digest in seen:
-                counts["duplicate_conversation"] += 1
-                continue
-            seen.add(digest)
-            record = {
-                "messages": messages,
-                "metadata": {
-                    "source": DATASET_ID,
-                    "source_revision": DATASET_REVISION,
-                    "license": "MIT",
-                    "author": author or None,
-                    "style": style or None,
-                    "conversation_turns": len(messages) // 2,
-                },
-            }
-            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
-            kept += 1
-            if args.max_records and kept >= args.max_records:
-                break
+        for source in SOURCES:
+            source_id = source["id"]
+            print(f"Downloading {source_id} ({source['license']})", flush=True)
+            dataset = load_dataset(source_id, revision=source["revision"], split="train")
+            kept_for_source = 0
+            for row in dataset:
+                counts[f"{source_id}:downloaded"] += 1
+                if source["kind"] == "french_instruct":
+                    author = str(row.get("author", "")).casefold()
+                    style = str(row.get("style", "")).casefold()
+                    if author != "human" and style not in {"human", "human-style"}:
+                        counts[f"{source_id}:filtered_nonhuman"] += 1
+                        continue
+                else:
+                    author = "dataset"
+                    style = "synthetic_everyday_dialogue"
+
+                messages = convert_record(row, source["kind"])
+                if messages is None:
+                    counts[f"{source_id}:invalid"] += 1
+                    continue
+                serialized = json.dumps(messages, ensure_ascii=False, sort_keys=True)
+                digest = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+                if digest in seen:
+                    counts[f"{source_id}:duplicate"] += 1
+                    continue
+                seen.add(digest)
+                record = {
+                    "messages": messages,
+                    "metadata": {
+                        "source": source_id,
+                        "source_revision": source["revision"],
+                        "license": source["license"],
+                        "author": author or None,
+                        "style": style or None,
+                        "conversation_turns": len(messages) // 2,
+                    },
+                }
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+                kept_for_source += 1
+                counts[f"{source_id}:kept"] += 1
+                if args.max_records_per_source and kept_for_source >= args.max_records_per_source:
+                    break
+            source_counts[source_id] = kept_for_source
 
     manifest = {
-        "dataset": DATASET_ID,
-        "revision": DATASET_REVISION,
-        "license": "MIT",
+        "corpus_revision": "conversational-fr-v2",
         "output": str(output),
-        "examples": kept,
+        "total_examples": sum(source_counts.values()),
+        "source_counts": source_counts,
         "counts": dict(counts),
+        "excluded_sources_and_reasons": EXCLUDED_SOURCES,
         "sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
-        "selection": "author=human OR style=human/human-style; valid alternating user/assistant turns; exact conversation deduplication",
+        "deduplication": "SHA-256 of normalized complete role/content conversation across all imported sources",
+        "validation": "non-empty alternating user/assistant messages, user first, assistant last",
     }
     (args.output_dir / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print(json.dumps(manifest, ensure_ascii=False, indent=2))
-    if kept < 1000:
-        raise RuntimeError(f"Collecte insuffisante : seulement {kept} conversations valides.")
+    print(json.dumps(manifest, ensure_ascii=False, indent=2), flush=True)
+    if manifest["total_examples"] < 1000:
+        raise RuntimeError(f"Insufficient eligible data: {manifest['total_examples']} conversations")
 
 
 if __name__ == "__main__":
