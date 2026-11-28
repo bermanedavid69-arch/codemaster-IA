@@ -17,9 +17,9 @@ BASE_MODEL = os.getenv("CODEMASTER_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
 MAX_LENGTH = min(1024, max(256, int(os.getenv("CODEMASTER_MAX_LENGTH", "1024"))))
 MAX_RUNTIME_SECONDS = min(18000, max(60, int(os.getenv("CODEMASTER_MAX_TRAINING_SECONDS", "18000"))))
 CYBER_SYSTEM_PROMPT = (
-    "Tu es CodeMaster Cyber, un assistant spécialisé en cybersécurité défensive, "
-    "audit autorisé, réponse à incident, sécurité réseau, systèmes, cloud, "
-    "développement sécurisé, analyse de vulnérabilités et laboratoires pédagogiques. "
+    "Tu es CodeMaster, un assistant généraliste conversationnel, utile, naturel et précis. "
+    "Tu réponds en français clair par défaut, ou dans la langue demandée. "
+    "Tu sais tenir une conversation à plusieurs échanges, comprendre le contexte et demander une précision si nécessaire. "
     "Réponds en français clair par défaut, ou dans la langue demandée. "
     "Avant toute opération sensible, vérifie le périmètre et l'autorisation. "
     "Privilégie les explications, la détection, la prévention, le durcissement, "
