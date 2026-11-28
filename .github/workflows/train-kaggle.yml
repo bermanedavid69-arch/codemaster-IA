@@ -50,6 +50,7 @@ jobs:
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
       CODEMASTER_MAX_TRAINING_SECONDS: ${{ inputs.max_minutes == '60' && '3600' || inputs.max_minutes == '120' && '7200' || inputs.max_minutes == '180' && '10800' || '18000' }}
       CODEMASTER_MAX_LENGTH: ${{ inputs.max_length || '1024' }}
+      CODEMASTER_CORPUS_REVISION: conversational-fr-v1
     steps:
       - name: Checkout CodeMaster
         uses: actions/checkout@v4
@@ -104,13 +105,14 @@ jobs:
             "description": "Private persistent QLoRA optimizer and trainer checkpoints for CodeMaster."
           }
           EOF
-            printf '{"training_complete": false, "global_step": 0}\n' > "$STATE_DIR/codemaster-state-manifest.json"
+            printf '{"training_complete": false, "global_step": 0, "corpus_revision": "conversational-fr-v1"}\n' > "$STATE_DIR/codemaster-state-manifest.json"
             kaggle datasets create -p "$STATE_DIR" -q -t -r zip
           fi
           COMPLETE="$(python - "$STATE_DIR/codemaster-state-manifest.json" <<'PY'
           import json,sys
           try:
-              print(str(bool(json.load(open(sys.argv[1],encoding="utf-8")).get("training_complete",False))).lower())
+              state=json.load(open(sys.argv[1],encoding="utf-8"))
+            print(str(bool(state.get("training_complete",False) and state.get("corpus_revision") == "conversational-fr-v1")).lower())
           except Exception:
               print("false")
           PY
@@ -306,6 +308,7 @@ jobs:
           state=json.load(open(sys.argv[2],encoding="utf-8"))
           out={
             "training_complete":bool(state.get("training_complete",False)),
+            "corpus_revision":os.environ.get("CODEMASTER_CORPUS_REVISION","conversational-fr-v1"),
             "global_step":state.get("global_step",0),
             "max_steps":state.get("max_steps"),
             "epoch":state.get("epoch"),
