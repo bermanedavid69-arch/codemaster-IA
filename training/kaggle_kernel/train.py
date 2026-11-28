@@ -11,6 +11,7 @@ ADAPTER_DIR = OUTPUT_DIR / "codemaster-lora"
 MERGED_DIR = OUTPUT_DIR / "codemaster-merged"
 MAX_TRAINING_SECONDS = 18000
 MAX_SEQUENCE_LENGTH = 1024
+CORPUS_REVISION = "conversational-fr-v1"
 
 
 def is_training_dataset(path: Path) -> bool:
@@ -85,8 +86,16 @@ def main():
         raise RuntimeError("Espace disque insuffisant : au moins 10 Gio libres sont requis pour les poids et la fusion.")
     print(f"Durée maximale d'entraînement : {MAX_TRAINING_SECONDS // 60} minutes")
 
+    state_manifests = list(INPUT_ROOT.rglob("codemaster-state-manifest.json"))
+    state_revision = None
+    if state_manifests:
+        try:
+            state_revision = json.loads(state_manifests[0].read_text(encoding="utf-8")).get("corpus_revision")
+        except Exception:
+            state_revision = None
     resume_candidates = []
-    for state_file in INPUT_ROOT.rglob("trainer_state.json"):
+    if state_revision == CORPUS_REVISION:
+      for state_file in INPUT_ROOT.rglob("trainer_state.json"):
         checkpoint = state_file.parent
         if not checkpoint.name.startswith("checkpoint-") or not (checkpoint / "optimizer.pt").is_file():
             continue
@@ -96,6 +105,8 @@ def main():
         except Exception:
             continue
         resume_candidates.append((step, checkpoint))
+    else:
+        print(f"Checkpoint précédent ignoré : révision corpus {state_revision!r}, attendue {CORPUS_REVISION!r}.")
     if resume_candidates:
         step, source_checkpoint = max(resume_candidates, key=lambda item: item[0])
         ADAPTER_DIR.mkdir(parents=True, exist_ok=True)
