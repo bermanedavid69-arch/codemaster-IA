@@ -90,6 +90,23 @@ class CorpusBatchAuditTests(unittest.TestCase):
         self.assertFalse(report["checks"]["no_secret_indicators"])
         self.assertEqual(report["secret_indicators"][0]["indicator"], "email")
 
+    def test_secret_indicator_in_scenario_blocks_candidate(self):
+        item = make_item()
+        item["scenario"] += " Contact de test: analyste@example.org"
+        report = audit_records([entry(item)], [], expected_count=1)
+        self.assertFalse(report["checks"]["no_secret_indicators"])
+        self.assertEqual(report["secret_indicators"][0]["indicator"], "email")
+
+    def test_manual_security_review_flag_in_scenario_blocks_candidate(self):
+        item = make_item()
+        item["scenario"] += " Le signalement évoque une interception d'OTP à examiner en revue défensive."
+        report = audit_records([entry(item)], [], expected_count=1)
+        self.assertFalse(report["checks"]["no_manual_security_review_flags"])
+        self.assertEqual(
+            report["manual_security_review_flags"][0]["indicator"],
+            "credential_or_otp_abuse",
+        )
+
     def test_train_split_is_rejected_for_candidates(self):
         item = make_item()
         item["split"] = "train"
