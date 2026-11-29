@@ -30,15 +30,41 @@ CYBER_SYSTEM_PROMPT = (
     "N'invente jamais un scan, un test, une commande exécutée ou un résultat."
 )
 
+
+def build_example(tokenizer, messages, max_length: int = MAX_LENGTH, system_prompt: str = CYBER_SYSTEM_PROMPT):
+    """Tokenise une conversation et ne calcule la perte QUE sur les réponses de l'assistant.
+
+    Avant ce correctif, la perte portait aussi sur le message système et sur les questions : le modèle
+    apprenait à recopier la consigne et les questions au lieu de seulement apprendre à répondre.
+    """
+    full_messages = [{"role": "system", "content": system_prompt}, *messages]
+    text = tokenizer.apply_chat_template(full_messages, tokenize=False, add_generation_prompt=False)
+    encoded = tokenizer(text, truncation=True, max_length=max_length, padding=False)
+    input_ids = list(encoded["input_ids"])
+    labels = [-100] * len(input_ids)
+    for index, message in enumerate(full_messages):
+        if message.get("role") != "assistant":
+            continue
+        start_text = tokenizer.apply_chat_template(full_messages[:index], tokenize=False, add_generation_prompt=True)
+        end_text = tokenizer.apply_chat_template(full_messages[:index + 1], tokenize=False, add_generation_prompt=False)
+        start = len(tokenizer(start_text, add_special_tokens=False)["input_ids"])
+        end = len(tokenizer(end_text, add_special_tokens=False)["input_ids"])
+        for position in range(start, min(end, len(labels))):
+            labels[position] = input_ids[position]
+    return {"input_ids": input_ids, "attention_mask": list(encoded["attention_mask"]), "labels": labels}
+
+
 class CausalLMCollator:
+    """Rassemble des exemples de longueurs différentes (remplissage à droite, étiquettes à -100)."""
     def __init__(self, tokenizer):
         self.tokenizer = tokenizer
 
     def __call__(self, features):
-        batch = self.tokenizer.pad(features, padding=True, return_tensors="pt")
-        labels = batch["input_ids"].clone()
-        labels[batch["attention_mask"] == 0] = -100
-        batch["labels"] = labels
+        labels = [list(feature["labels"]) for feature in features]
+        inputs = [{key: value for key, value in feature.items() if key != "labels"} for feature in features]
+        batch = self.tokenizer.pad(inputs, padding=True, return_tensors="pt")
+        width = batch["input_ids"].shape[1]
+        batch["labels"] = torch.tensor([row + [-100] * (width - len(row)) for row in labels], dtype=torch.long)
         return batch
 
 
@@ -71,6 +97,7 @@ def main() -> None:
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL, use_fast=True)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
+    tokenizer.padding_side = "right"
     quantization = BitsAndBytesConfig(
         load_in_4bit=True, bnb_4bit_quant_type="nf4",
         bnb_4bit_compute_dtype=torch.float16, bnb_4bit_use_double_quant=True,
@@ -86,21 +113,17 @@ def main() -> None:
     ))
     model.print_trainable_parameters()
 
-    def format_rows(rows):
-        return Dataset.from_list([
-            {"text": tokenizer.apply_chat_template(
-                [{"role": "system", "content": CYBER_SYSTEM_PROMPT}, *row["messages"]],
-                tokenize=False, add_generation_prompt=False
-            )}
-            for row in rows
-        ])
-    train_dataset, eval_dataset = format_rows(rows), format_rows(eval_rows)
+    def tokenize_rows(source_rows, name):
+        examples = [build_example(tokenizer, row["messages"]) for row in source_rows]
+        usable = [example for example in examples if any(label != -100 for label in example["labels"])]
+        dropped = len(examples) - len(usable)
+        print(f"{name} : {len(usable)} exemples utilisables, {dropped} écartés (réponse tronquée ou absente)")
+        if not usable:
+            raise RuntimeError(f"Aucun exemple {name} exploitable après tokenisation.")
+        return Dataset.from_list(usable)
 
-    def tokenize_batch(batch):
-        return tokenizer(batch["text"], truncation=True, max_length=MAX_LENGTH, padding=False)
-
-    train_tokenized = train_dataset.map(tokenize_batch, batched=True, remove_columns=train_dataset.column_names)
-    eval_tokenized = eval_dataset.map(tokenize_batch, batched=True, remove_columns=eval_dataset.column_names)
+    train_tokenized = tokenize_rows(rows, "train")
+    eval_tokenized = tokenize_rows(eval_rows, "eval")
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     args = TrainingArguments(
