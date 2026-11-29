@@ -41,9 +41,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -71,6 +68,7 @@ public final class MainActivity extends Activity {
     private EditText input, clientId, code, serverUrl, localUrl, apiKey;
     private Spinner modeSpinner;
     private TextView status, subtitle, sendButton, modelInfo, currentAssistantView;
+    private ModelVersionsView versionsView;
     private TokenVault vault;
     private String conversationId;
     private volatile boolean generating;
@@ -97,6 +95,14 @@ public final class MainActivity extends Activity {
             }
         } catch (Exception authError) {
             status.append("\nSession GitHub à renouveler.");
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (subtitle != null && !generating) refreshSubtitle();
+        if (versionsView != null && settingsPage != null && settingsPage.getVisibility() == View.VISIBLE) {
+            versionsView.refresh();
         }
     }
 
@@ -274,12 +280,25 @@ public final class MainActivity extends Activity {
 
     private void refreshSubtitle() {
         File model = LocalEngine.activeModel(this);
-        subtitle.setText(model != null
-                ? "Hors ligne · " + model.getParentFile().getName()
-                : "Aucun modèle · ouvre Réglages");
+        String pending = ModelStore.pointerVersion(this, ModelStore.PENDING);
+        if (!pending.isEmpty()) {
+            subtitle.setText("Nouveau modèle prêt · ouvre Réglages");
+        } else {
+            subtitle.setText(model != null
+                    ? "Hors ligne · " + model.getParentFile().getName()
+                    : "Aucun modèle · ouvre Réglages");
+        }
     }
 
     private void refreshModelInfo() {
+        modelInfo.setText(localModelStatus());
+        versionsView.refresh();
+    }
+
+    /** Appelé quand une version est activée, refusée ou supprimée : le moteur recharge le bon fichier au prochain message. */
+    private void onModelChanged() {
+        new Thread(LocalEngine::release).start();
+        refreshSubtitle();
         modelInfo.setText(localModelStatus());
     }
 
@@ -643,6 +662,9 @@ public final class MainActivity extends Activity {
             startActivityForResult(pick, PICK_MODEL);
         });
         root.addView(importModel, params(-1, -2, 8));
+        root.addView(label("Versions installées (les 3 dernières sont conservées)", 13, MUTED, true), params(-2, -2, 16));
+        versionsView = new ModelVersionsView(this, this::onModelChanged);
+        root.addView(versionsView, params(-1, -2, 4));
 
         root.addView(label("Moteur", 13, MUTED, true), params(-2, -2, 22));
         modeSpinner = new Spinner(this);
@@ -700,7 +722,7 @@ public final class MainActivity extends Activity {
         root.addView(connect, params(-1, -2, 8));
         code = field("Code de validation GitHub");
         root.addView(code, params(-1, -2, 8));
-        Button sync = flatButton("Télécharger le dernier modèle");
+        Button sync = flatButton("Chercher une nouvelle version du modèle");
         sync.setOnClickListener(v -> enqueueSync());
         root.addView(sync, params(-1, -2, 8));
         Button logout = flatButton("Déconnecter GitHub");
@@ -744,7 +766,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    /** Copie un fichier .gguf choisi par l'utilisateur dans le stockage privé de l'appli et l'active. */
+    /** Copie un fichier .gguf choisi par l'utilisateur dans le stockage privé de l'appli et l'active (l'ancien reste en sauvegarde). */
     private void importModel(Uri uri) {
         status.setText("Import du modèle en cours… (ne ferme pas l'application)");
         new Thread(() -> {
@@ -753,8 +775,7 @@ public final class MainActivity extends Activity {
                 long free = getFilesDir().getUsableSpace();
                 if (free < 1_300_000_000L) throw new Exception("Espace libre insuffisant (" + (free / 1_000_000) + " Mo). Il faut environ 1,3 Go.");
                 String version = "manual-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
-                File root = new File(getFilesDir(), "models");
-                File dir = new File(root, version);
+                File dir = new File(ModelStore.root(this), version);
                 if (!dir.mkdirs()) throw new Exception("Impossible de créer le dossier du modèle.");
                 partial = new File(dir, "model.gguf.part");
                 File model = new File(dir, "model.gguf");
@@ -786,26 +807,19 @@ public final class MainActivity extends Activity {
                 if (!partial.renameTo(model)) throw new Exception("Finalisation de l'import impossible.");
                 StringBuilder hex = new StringBuilder();
                 for (byte b : digest.digest()) hex.append(String.format("%02x", b));
-                JSONObject active = new JSONObject();
-                active.put("model_version", version);
-                active.put("model_asset", "model.gguf");
-                active.put("sha256", hex.toString());
-                active.put("specialization", "import manuel");
-                File temp = new File(root, "active_model.json.tmp");
-                try (FileOutputStream out = new FileOutputStream(temp)) {
-                    out.write(active.toString(2).getBytes(StandardCharsets.UTF_8));
-                    out.getFD().sync();
-                }
-                File pointer = new File(root, "active_model.json");
-                try {
-                    Files.move(temp.toPath(), pointer.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-                } catch (AtomicMoveNotSupportedException unsupported) {
-                    Files.move(temp.toPath(), pointer.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                }
+                JSONObject meta = new JSONObject();
+                meta.put("model_version", version);
+                meta.put("model_asset", "model.gguf");
+                meta.put("sha256", hex.toString());
+                meta.put("specialization", "import manuel");
+                meta.put("installed_at", System.currentTimeMillis());
+                ModelStore.saveMeta(dir, meta);
+                ModelStore.activate(this, version);
+                ModelStore.prune(this, ModelStore.KEEP_VERSIONS);
                 final long total = copied / 1_000_000;
                 runOnUiThread(() -> {
-                    refreshModelInfo();
-                    refreshSubtitle();
+                    onModelChanged();
+                    versionsView.refresh();
                     tell("Modèle importé (" + total + " Mo) et activé. Reviens au chat : le premier message est plus lent, le temps de charger le modèle.");
                 });
             } catch (Exception e) {
@@ -833,7 +847,7 @@ public final class MainActivity extends Activity {
                     .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS).build();
             WorkManager.getInstance(getApplicationContext()).enqueue(request);
-            status.setText("Synchronisation planifiée. Elle reprendra après le retour du réseau.");
+            status.setText("Recherche planifiée. Elle reprendra après le retour du réseau (le téléchargement reprend là où il s'est arrêté).");
         } catch (RuntimeException e) {
             status.setText("Synchronisation indisponible : " + e.getMessage());
         }
