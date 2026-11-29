@@ -152,12 +152,21 @@ def validate_record(item: object) -> tuple[dict | None, str | None]:
         return None, "prompt_too_short"
     if len(answer) < MIN_ANSWER_CHARS:
         return None, "answer_too_short"
+    metadata_text = json.dumps(
+        {
+            "scenario": item["scenario"],
+            "provenance": provenance,
+            "tags": item["tags"],
+        },
+        ensure_ascii=False,
+        sort_keys=True,
+    )
     return {
         "id": item["id"].strip(),
         "prompt": prompt,
         "answer": answer,
         "conversation": json.dumps(messages, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
-        "text": prompt + "\n" + answer,
+        "text": prompt + "\n" + answer + "\n" + metadata_text,
     }, None
 
 
