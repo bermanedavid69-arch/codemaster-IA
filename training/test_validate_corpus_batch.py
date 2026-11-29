@@ -99,7 +99,7 @@ class CorpusBatchAuditTests(unittest.TestCase):
 
     def test_manual_security_review_flag_in_scenario_blocks_candidate(self):
         item = make_item()
-        item["scenario"] += " Le signalement évoque une interception d'OTP à examiner en revue défensive."
+        item["scenario"] += " Le signalement évoque un cas de bypass OTP à examiner en revue défensive."
         report = audit_records([entry(item)], [], expected_count=1)
         self.assertFalse(report["checks"]["no_manual_security_review_flags"])
         self.assertEqual(
