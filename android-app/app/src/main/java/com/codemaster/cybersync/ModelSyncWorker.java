@@ -3,135 +3,271 @@ package com.codemaster.cybersync;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Build;
+import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.work.Data;
 import androidx.work.ForegroundInfo;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.AtomicMoveNotSupportedException;
-import android.util.Log;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
+/**
+ * Cherche la dernière Release GitHub, télécharge le modèle (reprise après coupure), vérifie le SHA-256, puis :
+ * première installation -> activation directe ; sinon -> version « en attente » que l'utilisateur valide ou refuse.
+ */
 public final class ModelSyncWorker extends Worker {
     private static final String CHANNEL = "codemaster_model_sync";
+    private static final String CHANNEL_NEWS = "codemaster_model_news";
+    private static final int MAX_ATTEMPTS = 8;
+
     public ModelSyncWorker(@NonNull Context context, @NonNull WorkerParameters params) { super(context, params); }
 
     @NonNull @Override public Result doWork() {
+        Context context = getApplicationContext();
         try {
-            String token = new TokenVault(getApplicationContext()).read();
-            if (token == null || token.isEmpty()) return Result.failure(new Data.Builder().putString("error", "Connexion GitHub requise").build());
-            setForegroundAsync(foreground("Recherche d'une nouvelle version du modèle…")).get();
+            String token = new TokenVault(context).read();
+            if (token == null || token.isEmpty()) {
+                return Result.failure(new Data.Builder().putString("error", "Connexion GitHub requise").build());
+            }
+            promoteForeground("Recherche d'une nouvelle version du modèle…");
             String api = "https://api.github.com/repos/" + BuildConfig.GITHUB_OWNER + "/" + BuildConfig.GITHUB_REPO + "/releases/latest";
-            JSONObject release = new JSONObject(readUrl(api, token));
+            JSONObject release = new JSONObject(readUrl(api, token, "application/vnd.github+json"));
             JSONArray assets = release.getJSONArray("assets");
             JSONObject manifestAsset = findAsset(assets, "codemaster-mobile-manifest.json");
-            if (manifestAsset == null) return Result.failure(new Data.Builder().putString("error", "Manifeste absent de la dernière Release").build());
-            JSONObject manifest = new JSONObject(readAsset(manifestAsset, token));
+            if (manifestAsset == null) {
+                return Result.failure(new Data.Builder().putString("error", "Manifeste absent de la dernière Release").build());
+            }
+            JSONObject manifest = new JSONObject(readUrl(manifestAsset.getString("url"), token, "application/octet-stream"));
             String version = manifest.getString("model_version");
             String filename = manifest.getString("model_asset");
             String expectedHash = manifest.getString("sha256").toLowerCase();
-            if (!version.matches("[A-Za-z0-9._-]{1,80}")) throw new SecurityException("Version de modèle invalide");
-            if (!filename.matches("[A-Za-z0-9._-]{1,160}\\.gguf")) throw new SecurityException("Nom de fichier GGUF invalide");
+            if (!ModelStore.validVersion(version)) throw new SecurityException("Version de modèle invalide");
+            if (!ModelStore.validAsset(filename)) throw new SecurityException("Nom de fichier GGUF invalide");
             if (!expectedHash.matches("[0-9a-f]{64}")) throw new SecurityException("Empreinte SHA-256 invalide");
             JSONObject modelAsset = findAsset(assets, filename);
-            if (modelAsset == null) return Result.failure(new Data.Builder().putString("error", "Fichier GGUF absent de la Release").build());
-
-            File root = new File(getApplicationContext().getFilesDir(), "models");
-            File targetDir = new File(root, version);
-            File active = new File(root, "active_model.json");
-            if (active.exists()) {
-                JSONObject current = new JSONObject(readFile(active));
-                if (version.equals(current.optString("model_version")) && new File(targetDir, filename).isFile())
-                    return Result.success(new Data.Builder().putString("status", "Modèle déjà à jour").build());
+            if (modelAsset == null) {
+                return Result.failure(new Data.Builder().putString("error", "Fichier GGUF absent de la Release").build());
             }
-            if (!targetDir.exists() && !targetDir.mkdirs()) throw new IllegalStateException("Impossible de créer le dossier modèle");
-            File partial = new File(targetDir, filename + ".part");
+
+            String activeVersion = ModelStore.pointerVersion(context, ModelStore.ACTIVE);
+            String pendingVersion = ModelStore.pointerVersion(context, ModelStore.PENDING);
+            if (version.equals(activeVersion) || version.equals(pendingVersion)) {
+                return Result.success(new Data.Builder().putString("status", "Modèle déjà à jour").build());
+            }
+            if (ModelStore.refused(context).contains(version)) {
+                return Result.success(new Data.Builder().putString("status", "Version " + version + " refusée précédemment").build());
+            }
+            File targetDir = new File(ModelStore.root(context), version);
             File model = new File(targetDir, filename);
-            setForegroundAsync(foreground("Téléchargement du modèle " + version + "…")).get();
-            download(modelAsset.getString("url"), token, partial);
+            if (model.isFile()) {
+                return Result.success(new Data.Builder().putString("status", "Version " + version + " déjà installée (retour possible dans Réglages)").build());
+            }
+            if (!targetDir.exists() && !targetDir.mkdirs()) throw new IllegalStateException("Impossible de créer le dossier du modèle");
+
+            File partial = new File(targetDir, filename + ".part");
+            promoteForeground("Téléchargement du modèle " + version + "…");
+            download(modelAsset.getString("url"), token, partial, modelAsset.optLong("size", -1));
             String actualHash = sha256(partial);
             if (!actualHash.equals(expectedHash)) {
                 partial.delete();
                 throw new SecurityException("SHA-256 incorrect : modèle rejeté");
             }
-            if (model.exists() && !model.delete()) throw new IllegalStateException("Impossible de remplacer l'ancien fichier temporaire");
             if (!partial.renameTo(model)) throw new IllegalStateException("Échec de finalisation du téléchargement");
-            JSONObject activeData = new JSONObject();
-            activeData.put("model_version", version);
-            activeData.put("model_asset", filename);
-            activeData.put("sha256", actualHash);
-            activeData.put("base_model", manifest.optString("base_model"));
-            activeData.put("specialization", manifest.optString("specialization", "cybersecurity"));
-            activeData.put("release_tag", release.optString("tag_name"));
-            File temp = new File(root, "active_model.json.tmp");
-            try (FileOutputStream out = new FileOutputStream(temp)) { out.write(activeData.toString(2).getBytes("UTF-8")); out.getFD().sync(); }
-            File old = new File(root, "active_model.json");
-            try {
-                Files.move(temp.toPath(), old.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException unsupported) {
-                Files.move(temp.toPath(), old.toPath(), StandardCopyOption.REPLACE_EXISTING);
+
+            JSONObject meta = new JSONObject();
+            meta.put("model_version", version);
+            meta.put("model_asset", filename);
+            meta.put("sha256", actualHash);
+            meta.put("base_model", manifest.optString("base_model"));
+            meta.put("specialization", manifest.optString("specialization", "cybersecurity"));
+            meta.put("release_tag", release.optString("tag_name"));
+            meta.put("installed_at", System.currentTimeMillis());
+            ModelStore.saveMeta(targetDir, meta);
+
+            String status;
+            if (activeVersion.isEmpty()) {
+                ModelStore.activate(context, version);
+                status = "Modèle " + version + " téléchargé, vérifié et activé";
+            } else {
+                ModelStore.setPending(context, version);
+                if (!pendingVersion.isEmpty() && !pendingVersion.equals(version)) ModelStore.remove(context, pendingVersion);
+                status = "Nouveau modèle " + version + " prêt : à valider dans Réglages";
+                announce(context, version);
             }
-            return Result.success(new Data.Builder().putString("status", "Modèle " + version + " téléchargé, vérifié et activé").build());
+            ModelStore.prune(context, ModelStore.KEEP_VERSIONS);
+            return Result.success(new Data.Builder().putString("status", status).build());
         } catch (Exception e) {
             Log.e("CodeMasterSync", "Échec de synchronisation du modèle", e);
             Data error = new Data.Builder().putString("error", e.getClass().getSimpleName() + ": " + String.valueOf(e.getMessage())).build();
-            if (e instanceof SecurityException || getRunAttemptCount() >= 4) return Result.failure(error);
+            if (e instanceof SecurityException || getRunAttemptCount() >= MAX_ATTEMPTS) return Result.failure(error);
             return Result.retry();
         }
     }
 
-    private JSONObject findAsset(JSONArray assets, String name) throws Exception {
-        for (int i=0;i<assets.length();i++) { JSONObject a=assets.getJSONObject(i); if(name.equals(a.optString("name"))) return a; }
+    private JSONObject findAsset(JSONArray assets, String name) {
+        for (int i = 0; i < assets.length(); i++) {
+            JSONObject asset = assets.optJSONObject(i);
+            if (asset != null && name.equals(asset.optString("name"))) return asset;
+        }
         return null;
     }
-    private String readAsset(JSONObject asset, String token) throws Exception {
-        return readUrl(asset.getString("url"), token, "application/octet-stream");
+
+    /** Ouvre une URL en suivant les redirections à la main : le jeton GitHub n'est JAMAIS envoyé à un autre hôte. */
+    private HttpURLConnection open(String url, String token, String accept, long rangeStart) throws IOException {
+        String current = url;
+        boolean sendAuth = true;
+        for (int hop = 0; hop < 6; hop++) {
+            HttpURLConnection c = (HttpURLConnection) new URL(current).openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(30000);
+            c.setReadTimeout(120000);
+            if (sendAuth) {
+                c.setRequestProperty("Authorization", "Bearer " + token);
+                c.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+            }
+            c.setRequestProperty("Accept", accept);
+            if (rangeStart > 0) c.setRequestProperty("Range", "bytes=" + rangeStart + "-");
+            int code = c.getResponseCode();
+            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                String location = c.getHeaderField("Location");
+                c.disconnect();
+                if (location == null) throw new IOException("Redirection sans destination");
+                URL next = new URL(new URL(current), location);
+                if (!"https".equals(next.getProtocol())) throw new SecurityException("Redirection non HTTPS refusée");
+                if (!next.getHost().equalsIgnoreCase(new URL(current).getHost())) sendAuth = false;
+                current = next.toString();
+                continue;
+            }
+            return c;
+        }
+        throw new IOException("Trop de redirections");
     }
-    private String readUrl(String url, String token) throws Exception { return readUrl(url, token, "application/vnd.github+json"); }
+
     private String readUrl(String url, String token, String accept) throws Exception {
-        HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
-        c.setConnectTimeout(20000); c.setReadTimeout(60000); c.setRequestProperty("Authorization","Bearer "+token);
-        c.setRequestProperty("Accept",accept); c.setRequestProperty("X-GitHub-Api-Version","2022-11-28");
-        int code=c.getResponseCode();
-        if(code<200||code>=300) throw new java.io.IOException("GitHub HTTP "+code);
-        try(InputStream in=c.getInputStream()){ return streamText(in); }
-        finally { c.disconnect(); }
+        HttpURLConnection c = open(url, token, accept, 0);
+        try {
+            int code = c.getResponseCode();
+            if (code < 200 || code >= 300) throw new IOException("GitHub HTTP " + code);
+            try (InputStream in = c.getInputStream()) {
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int n;
+                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+                return out.toString("UTF-8");
+            }
+        } finally {
+            c.disconnect();
+        }
     }
-    private void download(String url,String token,File dest) throws Exception {
-        HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
-        c.setConnectTimeout(30000); c.setReadTimeout(120000); c.setRequestProperty("Authorization","Bearer "+token);
-        c.setRequestProperty("Accept","application/octet-stream"); c.setRequestProperty("X-GitHub-Api-Version","2022-11-28");
-        int code=c.getResponseCode(); if(code<200||code>=300) throw new java.io.IOException("Téléchargement HTTP "+code);
-        try(InputStream in=new BufferedInputStream(c.getInputStream()); FileOutputStream out=new FileOutputStream(dest)){
-            byte[] buffer=new byte[1024*256]; int n; while((n=in.read(buffer))!=-1){ if(isStopped()) throw new InterruptedException("Tâche interrompue"); out.write(buffer,0,n); }
+
+    /** Téléchargement avec reprise : un fichier .part interrompu est poursuivi, pas recommencé. */
+    private void download(String url, String token, File dest, long expectedSize) throws Exception {
+        long existing = dest.isFile() ? dest.length() : 0;
+        if (expectedSize > 0 && existing > expectedSize) { dest.delete(); existing = 0; }
+        if (expectedSize > 0 && existing == expectedSize) return;
+        HttpURLConnection c = open(url, token, "application/octet-stream", existing);
+        int code = c.getResponseCode();
+        if (code == 416) {
+            c.disconnect();
+            dest.delete();
+            c = open(url, token, "application/octet-stream", 0);
+            code = c.getResponseCode();
+        }
+        boolean append;
+        if (code == 206) append = true;
+        else if (code == 200) append = false;
+        else {
+            c.disconnect();
+            throw new IOException("Téléchargement HTTP " + code);
+        }
+        try (InputStream in = new BufferedInputStream(c.getInputStream()); FileOutputStream out = new FileOutputStream(dest, append)) {
+            byte[] buffer = new byte[1024 * 256];
+            int n;
+            while ((n = in.read(buffer)) != -1) {
+                if (isStopped()) throw new InterruptedException("Tâche interrompue : le téléchargement reprendra");
+                out.write(buffer, 0, n);
+            }
             out.getFD().sync();
-        } finally { c.disconnect(); }
+        } finally {
+            c.disconnect();
+        }
+        if (expectedSize > 0 && dest.length() != expectedSize) {
+            throw new IOException("Téléchargement incomplet (" + dest.length() + " / " + expectedSize + " octets)");
+        }
     }
+
     private String sha256(File file) throws Exception {
-        MessageDigest digest=MessageDigest.getInstance("SHA-256");
-        try(InputStream in=new BufferedInputStream(new java.io.FileInputStream(file))){ byte[] b=new byte[1024*128]; int n; while((n=in.read(b))!=-1) digest.update(b,0,n); }
-        StringBuilder s=new StringBuilder(); for(byte b:digest.digest()) s.append(String.format("%02x",b)); return s.toString();
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        try (InputStream in = new BufferedInputStream(new java.io.FileInputStream(file))) {
+            byte[] b = new byte[1024 * 128];
+            int n;
+            while ((n = in.read(b)) != -1) digest.update(b, 0, n);
+        }
+        StringBuilder s = new StringBuilder();
+        for (byte b : digest.digest()) s.append(String.format("%02x", b));
+        return s.toString();
     }
-    private String streamText(InputStream in) throws Exception { java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream(); byte[] b=new byte[8192]; int n; while((n=in.read(b))!=-1) out.write(b,0,n); return out.toString("UTF-8"); }
-    private String readFile(File f) throws Exception { return new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8); }
+
+    /** Android 12+ refuse parfois de passer en premier plan depuis l'arrière-plan : on continue sans notification. */
+    private void promoteForeground(String message) {
+        try {
+            setForegroundAsync(foreground(message)).get();
+        } catch (Exception e) {
+            Log.w("CodeMasterSync", "Premier plan indisponible, poursuite en arrière-plan", e);
+        }
+    }
+
     private ForegroundInfo foreground(String message) {
-        NotificationManager manager=(NotificationManager)getApplicationContext().getSystemService(Context.NOTIFICATION_SERVICE);
-        if(Build.VERSION.SDK_INT>=26) manager.createNotificationChannel(new NotificationChannel(CHANNEL,"Synchronisation CodeMaster",NotificationManager.IMPORTANCE_LOW));
-        Notification n=new NotificationCompat.Builder(getApplicationContext(),CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle("CodeMaster Cyber").setContentText(message).setOngoing(true).build();
-        if (Build.VERSION.SDK_INT >= 29) return new ForegroundInfo(42, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-        return new ForegroundInfo(42,n);
+        Context context = getApplicationContext();
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(new NotificationChannel(CHANNEL, "Synchronisation CodeMaster", NotificationManager.IMPORTANCE_LOW));
+        }
+        Notification n = new NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setContentTitle("CodeMaster Cyber")
+                .setContentText(message)
+                .setOngoing(true)
+                .build();
+        if (Build.VERSION.SDK_INT >= 29) {
+            return new ForegroundInfo(42, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        }
+        return new ForegroundInfo(42, n);
+    }
+
+    private void announce(Context context, String version) {
+        try {
+            NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26) {
+                manager.createNotificationChannel(new NotificationChannel(CHANNEL_NEWS, "Nouvelles versions du modèle", NotificationManager.IMPORTANCE_DEFAULT));
+            }
+            Intent open = new Intent(context, MainActivity.class);
+            open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent pending = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            Notification n = new NotificationCompat.Builder(context, CHANNEL_NEWS)
+                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setContentTitle("Nouveau modèle CodeMaster prêt")
+                    .setContentText("Version " + version + " : ouvre Réglages pour l'activer ou la refuser.")
+                    .setContentIntent(pending)
+                    .setAutoCancel(true)
+                    .build();
+            manager.notify(43, n);
+        } catch (Exception e) {
+            Log.w("CodeMasterSync", "Notification impossible", e);
+        }
     }
 }
