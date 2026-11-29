@@ -1,6 +1,6 @@
 # Registre cumulatif des lots cybersécurité validés
 
-Dernière mise à jour : 2026-11-22
+Dernière mise à jour : 2026-11-29
 
 ## Objectif
 
@@ -94,6 +94,24 @@ Le prochain lot candidat doit privilégier la sécurité Mobile Money : architec
 Les nouveaux exemples doivent partir de cas métier et d'éléments de preuve synthétiques indépendants, pas de simples variations d'outils, de secteurs ou de formulations autour d'une même réponse. Chaque exemple doit apporter un problème, des indices, des hypothèses, une réponse technique spécifique, une validation et des critères de réussite.
 
 Aucun lot ne doit être généré pour atteindre artificiellement le quota. Si 1 000 scénarios distincts et de qualité suffisante ne peuvent pas être établis et contrôlés, le compteur reste inchangé et le rapport doit expliquer le blocage.
+
+## Audit ciblé des candidats Mobile Money et du validateur — 2026-11-29
+
+Rapport : [CORPUS_EXECUTION_2026-11-29.md](audits/CORPUS_EXECUTION_2026-11-29.md)
+
+- Inventaire direct des candidats des PR #11, #12, #13, #24 et #38 : 252 enregistrements sur six fichiers.
+- Les 252 conversations et prompts sont distincts après normalisation ; les réponses ne comptent que 162 formes distinctes, soit 90 répétitions exactes excédentaires.
+- Sous-ensemble Mobile Money/Moov : 140 enregistrements, 140 prompts distincts, 50 réponses distinctes et 90 répétitions exactes excédentaires.
+- Comparaison de toutes les paires par Jaccard sur trigrammes de mots, seuil 0,80 : 538 paires de réponses proches sur les 252 candidats ; 450 paires dans le sous-ensemble Mobile Money. Aucune paire de prompts n'a atteint le seuil.
+- Les 100 lignes de la série Mobile Money PR #13 n'ont que 10 réponses distinctes ; les 90 autres répètent exactement une réponse déjà présente dans le même fichier.
+- Les 252 lignes ont des conversations à deux messages avec les rôles user puis assistant. Cependant, aucune ne passe le schéma strict actuel : les exemples des PR #11–13 manquent au minimum l'objet `provenance`, les 8 candidats Moov de la PR #38 n'ont que `id/messages/metadata`, et les 100 exercices de la PR #24 utilisent également une structure `messages/metadata` sans les champs du lot cybersécurité.
+- La PR #52 a été fusionnée le 2026-11-27/28 pour ajouter des conversations françaises généralistes ; elle n'est pas un lot cybersécurité. Les PR #51, #53 et #54 sont encore ouvertes en brouillon.
+- Le validateur de la PR #48 a été renforcé pour inclure `scenario`, `provenance` et `tags` dans le texte soumis aux détecteurs de secrets et de revue sécurité. Deux tests ont été ajoutés ; le fichier de tests contient désormais 13 méthodes de test.
+- Le workflow de validation déclenché sur le nouveau commit a échoué avant toute étape : run #46244672090, job #141288993142, étapes vides et URL de journaux absente. Une relance a été demandée ; aucun résultat vert n'est confirmé.
+
+Le contrôle Jaccard est lexical et ne constitue pas une revue sémantique. Les sources non fusionnées ont été auditées séparément et ne doivent pas être intégrées automatiquement. Aucune revue experte exhaustive, validation de licence, analyse complète de données personnelles ou exécution locale du jeu de tests n'a été effectuée pendant cette passe.
+
+Aucun exemple nouveau n'a été crédité. Compteur inchangé : **0/700 lots**, **0/700 000 exemples** ; prochain lot : **LOT-0001**.
 
 ## Règles de comptabilisation
 
