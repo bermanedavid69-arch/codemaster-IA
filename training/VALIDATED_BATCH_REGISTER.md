@@ -105,7 +105,7 @@ Rapport : [CORPUS_EXECUTION_2026-11-29.md](audits/CORPUS_EXECUTION_2026-11-29.md
 - Comparaison de toutes les paires par Jaccard sur trigrammes de mots, seuil 0,80 : 538 paires de réponses proches sur les 252 candidats ; 450 paires dans le sous-ensemble Mobile Money. Aucune paire de prompts n'a atteint le seuil.
 - Les 100 lignes de la série Mobile Money PR #13 n'ont que 10 réponses distinctes ; les 90 autres répètent exactement une réponse déjà présente dans le même fichier.
 - Les 252 lignes ont des conversations à deux messages avec les rôles user puis assistant. Cependant, aucune ne passe le schéma strict actuel : les exemples des PR #11–13 manquent au minimum l'objet `provenance`, les 8 candidats Moov de la PR #38 n'ont que `id/messages/metadata`, et les 100 exercices de la PR #24 utilisent également une structure `messages/metadata` sans les champs du lot cybersécurité.
-- La PR #52 a été fusionnée le 2026-11-27/28 pour ajouter des conversations françaises généralistes ; elle n'est pas un lot cybersécurité. Les PR #51, #53 et #54 sont encore ouvertes en brouillon.
+- La PR #52 a été fusionnée le 2026-11-27 pour ajouter des conversations françaises généralistes ; elle n'est pas un lot cybersécurité. Les PR #51, #53 et #54 sont encore ouvertes en brouillon.
 - Le validateur de la PR #48 a été renforcé pour inclure `scenario`, `provenance` et `tags` dans le texte soumis aux détecteurs de secrets et de revue sécurité. Deux tests ont été ajoutés ; le fichier de tests contient désormais 13 méthodes de test.
 - Le workflow de validation déclenché sur le nouveau commit a échoué avant toute étape : run #46244672090, job #141288993142, étapes vides et URL de journaux absente. Une relance a été demandée ; aucun résultat vert n'est confirmé.
 
