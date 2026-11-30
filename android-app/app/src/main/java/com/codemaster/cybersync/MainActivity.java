@@ -1,6 +1,7 @@
 package com.codemaster.cybersync;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.graphics.Typeface;
 import android.view.Gravity;
@@ -69,6 +70,10 @@ public final class MainActivity extends Activity {
         TextView title = text("CodeMaster Cyber", 25, true);
         root.addView(title);
         root.addView(text("Assistant de conversation spécialisé en cybersécurité, programmation et assistance générale.", 14, false));
+
+        Button moovLab = button("Ouvrir MoovSecurityLab — observation");
+        moovLab.setOnClickListener(v -> startActivity(new Intent(this, MoovSecurityActivity.class)));
+        root.addView(moovLab);
 
         LinearLayout connection = new LinearLayout(this);
         connection.setOrientation(LinearLayout.VERTICAL);
