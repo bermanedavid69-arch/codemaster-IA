@@ -10,9 +10,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.json.JSONObject;
@@ -145,7 +143,7 @@ public final class MoovSecurityActivity extends Activity {
         try {
             JSONObject event = new JSONObject();
             event.put("event_id", UUID.randomUUID().toString());
-            event.put("timestamp_utc", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).format(new Date()));
+            event.put("timestamp_utc", Instant.now().toString());
             event.put("environment", "manual_observation_only");
             event.put("category", CATEGORIES[category.getSelectedItemPosition()]);
             event.put("severity", SEVERITIES[severity.getSelectedItemPosition()]);
