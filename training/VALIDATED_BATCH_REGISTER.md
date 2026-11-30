@@ -202,3 +202,19 @@ Rapport : [CORPUS_EXECUTION_2026-11-28.md](audits/CORPUS_EXECUTION_2026-11-28.md
 Compteur inchangé : **0/700 lots**, **0/700 000 exemples** ; prochain lot : **LOT-0001**.
 
 Limites : le filtre lexical n'est pas une preuve de diversité sémantique ; les contrôles de secrets ne couvrent pas toutes les données personnelles ; exactitude, provenance, licences et qualité pédagogique nécessitent une revue indépendante.
+
+
+## Exécution du 2026-11-30 — réconciliation du manifeste et revue des contrôles
+
+Rapport : [CORPUS_EXECUTION_2026-11-30.md](audits/CORPUS_EXECUTION_2026-11-30.md)
+
+- L'arbre Git récursif de `main` a été récupéré sans troncature : 24 fichiers `merged_training_01..24.jsonl` sont présents.
+- Le manifeste de `main` n'en décrit que 23 : il indique 500 lignes pour les shards 01 à 22 puis 377 pour le shard 23, et omet le shard 24. Le total déclaré de 11 377 coïncide avec la somme erronée, mais la ventilation ne correspond pas à l'arbre.
+- Le manifeste sur la branche de la PR #48 décrit les 24 shards avec les tailles observées 450, 450, 450, 27 puis 20 × 500, total 11 377 ; le JSON a été reparsé avec succès. La correction n'est toujours pas intégrée à `main`.
+- Le plan et l'allocation 700k sont lisibles sur la branche PR #51, mais ne sont pas intégrés à `main`. Le registre de `main` reste daté du 18 novembre ; celui de la branche PR #48 est daté du 29 novembre.
+- Les runs #46383744597 (watchdog/entraînement, job #141728820310) et #46383756645 (récupération, job #141728859583) sont en échec. L'API retourne des étapes vides ; la récupération des logs renvoie `404 BlobNotFound`. La cause racine et les détails du runner ne sont pas exposés par la connexion.
+- Revue du validateur PR #48 : 13 méthodes de test présentes, mais non exécutées pendant cette passe. Les limites consignées comprennent le caractère lexical/approximatif de SimHash-LSH/Jaccard, l'absence de mesure de concentration par domaine/tâche/difficulté, le risque de faux positifs de la règle `replay ... otp` sur des explications défensives, et la dépendance à la liste explicite des références.
+- Aucun nouveau candidat JSONL n'a été produit ou rejeté après génération ; aucune provenance n'a été inventée ; aucun entraînement ni aucune fusion automatique.
+- Compteur inchangé : **0/700 lots**, **0/700 000 exemples** ; prochain lot : **LOT-0001**.
+
+Limites : les 24 shards n'ont pas été téléchargés et comparés intégralement dans cette passe ; les mesures de similarité historiques ne sont pas recalculées. Aucun test local ou CI n'est déclaré réussi. La revue technique, sémantique, juridique et de confidentialité reste nécessaire.
