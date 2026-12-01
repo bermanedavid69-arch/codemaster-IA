@@ -18,6 +18,9 @@ on:
       - "android-app/**"
       - "engine/**"
       - ".github/workflows/moovsecuritylab-android.yml"
+      - "training/build_pilot_dataset.py"
+      - "training/data/moov_security_lab/**"
+      - "training/test_moov_corpus_integration.py"
 
 permissions:
   contents: read
