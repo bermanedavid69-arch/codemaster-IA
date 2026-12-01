@@ -38,9 +38,15 @@ def run_synthetic_scenario() -> dict:
 
     # Idempotency: a repeated transaction identifier is processed only once.
     processed_ids: set[str] = set()
-    first_seen = "SYNTHETIC-TX-001" not in processed_ids
-    processed_ids.add("SYNTHETIC-TX-001")
-    replay_rejected = "SYNTHETIC-TX-001" in processed_ids
+
+    def accept_once(transaction_id: str) -> bool:
+        if transaction_id in processed_ids:
+            return False
+        processed_ids.add(transaction_id)
+        return True
+
+    first_seen = accept_once("SYNTHETIC-TX-001")
+    replay_rejected = not accept_once("SYNTHETIC-TX-001")
 
     result = MoovLabResult(
         environment="offline_synthetic_only",
