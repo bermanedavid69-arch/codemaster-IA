@@ -215,8 +215,8 @@ public final class MoovSecurityActivity extends Activity {
         String last = MoovUssdSession.lastClassification(this);
         ussdStatus.setText((active ? "SESSION ACTIVE" : "SESSION ARRÊTÉE")
                 + " · événements observés : " + MoovUssdSession.count(this)
-                + "\\nDernière catégorie : " + last
-                + "\\nAucun texte d'écran enregistré · aucune action automatique.");
+                + "\nDernière catégorie : " + last
+                + "\nAucun texte d'écran enregistré · aucune action automatique.");
     }
 
     private void runSyntheticDemo() {
@@ -275,7 +275,7 @@ public final class MoovSecurityActivity extends Activity {
     private void updateStatus() {
         if (status != null) {
             status.setText("Observations locales enregistrées : " + MoovAuditLog.count(this)
-                    + "\\nFichier privé de l'application · aucun envoi réseau.");
+                    + "\nFichier privé de l'application · aucun envoi réseau.");
         }
     }
 }
