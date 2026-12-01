@@ -5,6 +5,9 @@ from pathlib import Path
 
 MAIN_REF = "refs/remotes/origin/main"
 VERIFIED_REF = "refs/remotes/origin/merge/verified-cybersecurity-clean"
+MOOV_LAB_REF = "refs/remotes/origin/feature/moovsecuritylab-android"
+MOOV_TRAIN_FILE = "training/data/moov_security_lab/train.jsonl"
+MOOV_EVAL_FILE = "training/data/moov_security_lab/eval.jsonl"
 MERGED_CORPUS_FILES = [
     f"training/data/merged_training_{number:02d}.jsonl"
     for number in range(1, 25)
@@ -137,6 +140,8 @@ def build(output_dir: Path) -> dict:
     for path in BASE_FILES:
         candidates.extend((row, f"main:{path}") for row in load_jsonl_text(git_show(MAIN_REF, path), path))
     core = load_jsonl_text(git_show(VERIFIED_REF, VERIFIED_CORE), VERIFIED_CORE)
+    moov_train = load_jsonl_text(git_show(MOOV_LAB_REF, MOOV_TRAIN_FILE), MOOV_TRAIN_FILE)
+    candidates.extend((row, f"feature/moovsecuritylab-android:{MOOV_TRAIN_FILE}") for row in moov_train)
     core = [row for row in core if row.get("domain") != "wifi_security"]
     candidates.extend((row, f"merge/verified-cybersecurity-clean:{VERIFIED_CORE}") for row in core)
 
@@ -149,6 +154,8 @@ def build(output_dir: Path) -> dict:
         (row, f"main:{EVAL_FILE}")
         for row in load_jsonl_text(git_show(MAIN_REF, EVAL_FILE), EVAL_FILE)
     ]
+    moov_eval = load_jsonl_text(git_show(MOOV_LAB_REF, MOOV_EVAL_FILE), MOOV_EVAL_FILE)
+    eval_items.extend((row, f"feature/moovsecuritylab-android:{MOOV_EVAL_FILE}") for row in moov_eval)
     train, evaluation, stats = select_and_split(candidates, eval_items, dark_hashes, 15)
     if len(train) < 500: raise ValueError(f"Corpus pilote trop petit : {len(train)} train (minimum 500).")
     if len(evaluation) < 50: raise ValueError(f"Évaluation trop petite : {len(evaluation)} (minimum 50).")
@@ -159,8 +166,9 @@ def build(output_dir: Path) -> dict:
     manifest = {
         "project": "CodeMaster AI", "dataset_type": "pilot",
         "created_by": "training/build_pilot_dataset.py",
-        "sources": BASE_FILES + [f"merge/verified-cybersecurity-clean:{VERIFIED_CORE}"],
+        "sources": BASE_FILES + [f"merge/verified-cybersecurity-clean:{VERIFIED_CORE}", f"{MOOV_LAB_REF}:{MOOV_TRAIN_FILE}"],
         "excluded_archive": DARKWEB_EXCLUDED, "evaluation_source": EVAL_FILE,
+        "additional_evaluation_sources": [f"{MOOV_LAB_REF}:{MOOV_EVAL_FILE}"],
         "metrics": stats,
         "limitations": [
             "Pilot corpus is still dominated by OSINT and cybersecurity; it is not balanced general-purpose data.",
