@@ -15,6 +15,7 @@ BASE_FILES = MERGED_CORPUS_FILES + [
     "training/data/cybersecurity.jsonl", "training/data/cybersecurity_cases.jsonl",
     "training/data/tooling/tooling_foundations_fr.jsonl",
     "training/data/tooling/tooling_practical_exercises_100_fr.jsonl",
+    "training/data/french_conversations_new.jsonl",
 ]
 VERIFIED_CORE = "training/data/cybersecurity_verified_001_core.jsonl"
 DARKWEB_EXCLUDED = "training/data/deep_dark_web_navigation_enriched_100.jsonl"
@@ -149,7 +150,7 @@ def build(output_dir: Path) -> dict:
         (row, f"main:{EVAL_FILE}")
         for row in load_jsonl_text(git_show(MAIN_REF, EVAL_FILE), EVAL_FILE)
     ]
-    train, evaluation, stats = select_and_split(candidates, eval_items, dark_hashes, 15)
+    train, evaluation, stats = select_and_split(candidates, eval_items, dark_hashes, 5)
     if len(train) < 500: raise ValueError(f"Corpus pilote trop petit : {len(train)} train (minimum 500).")
     if len(evaluation) < 50: raise ValueError(f"Évaluation trop petite : {len(evaluation)} (minimum 50).")
     if stats["train_eval_prompt_overlap"] != 0: raise ValueError("Fuite de prompts entre train et eval.")
