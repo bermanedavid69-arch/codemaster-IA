@@ -66,3 +66,36 @@ Les tests pouvant créer, modifier, transférer ou retirer de la valeur doivent 
 - les chaînes contenant des secrets ou longues séquences numériques sont refusées ;
 - le journal n'est pas transmis au moteur distant ;
 - l'application existante conserve ses fonctions de chat et de synchronisation.
+
+
+## Démonstration synthétique exécutable (tranche 2)
+
+L'application Android présente un bouton de démonstration locale. Il exécute `MoovLabSimulator`, qui compare :
+1. un modèle de conception fictif qui fait confiance à une valeur de solde déclarée par le client ;
+2. un modèle corrigé qui consulte le solde autoritatif du registre ;
+3. un contrôle d'idempotence qui rejette une seconde présentation du même identifiant.
+
+Les montants et comptes sont des constantes fictives. Aucun champ de saisie ne permet de choisir un numéro, un compte, un montant de transfert ou une destination réelle. Aucun code réseau/USSD n'est appelé.
+
+## Intégration au moteur CodeMaster
+
+Le moteur expose `POST /lab/moov/demo`, protégé par la même clé API que le chat lorsque `CODEMASTER_API_KEY` est configurée.
+
+Dans `POST /chat`, une demande qui mentionne Moov/MoovSecurityLab et demande explicitement une démonstration (par exemple « Lance la démonstration MoovSecurityLab ») déclenche le scénario synthétique. Le résultat structuré est fourni au modèle Ollama pour qu'il l'explique. Si aucun modèle n'est connecté, le moteur retourne tout de même le rapport déterministe du simulateur avec un statut distinct.
+
+Modes de réponse :
+- `local_moov_lab` : scénario exécuté et explication par le modèle ;
+- `synthetic_lab_no_model` : scénario exécuté, modèle conversationnel indisponible ;
+- `local` : conversation ordinaire.
+
+Le simulateur est aussi accessible directement via `POST /lab/moov/demo`. L'endpoint ne prend aucun paramètre utilisateur et ne communique avec aucun service externe.
+
+## Tests automatiques
+
+- Android : `MoovLabSimulatorTest` vérifie la détection de création fictive, le rejet d'un transfert excessif par le modèle corrigé et le rejet d'un identifiant rejoué.
+- Python : `engine/test_moov_lab.py` vérifie les mêmes invariants et la présence des recommandations.
+- GitHub Actions exécute la compilation Android, les tests unitaires Java et les tests Python.
+
+## Limite de preuve
+
+Un test réussi prouve uniquement que CodeMaster sait exécuter et expliquer ce scénario pédagogique synthétique. Il ne prouve pas que Moov Money présente cette vulnérabilité. Tout test réel nécessite un environnement opérateur expressément neutralisé, des comptes et destinations de test, des plafonds, des fenêtres horaires et une procédure d'arrêt validés par Moov.
