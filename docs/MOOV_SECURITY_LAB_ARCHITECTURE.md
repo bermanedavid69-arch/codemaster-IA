@@ -125,3 +125,18 @@ Le module `engine/moov_security_testing.py` exécute un banc de tests local avec
 - La suite ne constitue pas un audit de Moov Money Tchad et ne doit pas être présentée comme tel.
 
 Le corpus a été étendu à 25 exemples d'entraînement et 8 exemples d'évaluation distincts. Les sources publiques et les précautions de licence sont consignées dans `training/data/moov_security_lab/sources.md`.
+
+
+## Observation USSD Android intégrée — extension du 1er décembre 2026
+
+Le service `MoovUssdAccessibilityService` est une extension Android native facultative. L'utilisateur doit l'activer lui-même dans les paramètres d'accessibilité, puis démarrer une session depuis MoovSecurityLab. Chaque session expire au bout de 10 minutes et possède un bouton d'arrêt immédiat.
+
+Limites techniques et de sécurité :
+- le service observe uniquement les fenêtres provenant des composants téléphoniques Samsung/AOSP explicitement autorisés dans sa configuration ;
+- il ne déclenche aucun code USSD, ne compose aucun numéro, ne clique sur aucun bouton et ne saisit aucune donnée ;
+- il ne valide aucune transaction et ne lit/stocke aucun PIN, OTP, numéro, solde ou texte brut ;
+- le contenu est analysé temporairement en mémoire pour classer l'écran, puis seul un horodatage, une catégorie et le nom du composant téléphonique sont journalisés ;
+- aucun événement n'est transmis au moteur distant ;
+- l'utilisateur doit réaliser lui-même les actions USSD dans l'application Téléphone et confirmer le résultat par les moyens opérateur prévus.
+
+La compatibilité réelle dépend de la version Android, du firmware Samsung et de l'application Téléphone. La présence du service et la réussite des tests unitaires ne prouvent pas encore qu'il peut lire chaque dialogue USSD sur le Galaxy Note 10 Plus. Cette vérification nécessite un test manuel sur l'appareil. Les transactions financières ne sont ni initiées ni confirmées par CodeMaster.
