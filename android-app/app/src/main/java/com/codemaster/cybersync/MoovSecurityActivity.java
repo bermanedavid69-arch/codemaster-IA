@@ -2,7 +2,6 @@ package com.codemaster.cybersync;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Activity;
-import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -191,7 +190,6 @@ public final class MoovSecurityActivity extends Activity {
         if (manager == null) return false;
         List<AccessibilityServiceInfo> enabled =
                 manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK);
-        String expectedId = new ComponentName(this, MoovUssdAccessibilityService.class).flattenToString();
         for (AccessibilityServiceInfo info : enabled) {
             if (info.getId() != null && info.getId().contains(MoovUssdAccessibilityService.class.getName())) {
                 return true;
