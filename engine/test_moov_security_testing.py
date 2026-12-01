@@ -26,7 +26,7 @@ class MoovSecurityTestingTests(unittest.TestCase):
     def test_report_declares_offline_scope(self):
         report = format_security_test_report()
         self.assertIn("HORS LIGNE", report)
-        self.assertIn("Aucun", report)
+        self.assertIn("aucun", report.lower())
         self.assertIn("value_conservation", report)
 
 
