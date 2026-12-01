@@ -10,6 +10,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.ScrollView;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -36,6 +37,7 @@ public final class MoovSecurityActivity extends Activity {
     private Spinner severity;
     private EditText expected;
     private EditText observed;
+    private TextView demoReport;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -72,11 +74,18 @@ public final class MoovSecurityActivity extends Activity {
         TextView title = text("MoovSecurityLab", 24, true);
         root.addView(title);
         root.addView(text(
-                "Mode initial : observation manuelle et journal local uniquement. " +
-                "Cette version n'envoie aucune requête USSD, ne lit pas les fenêtres USSD " +
-                "du système et n'effectue aucune opération financière.",
+                "Laboratoire hors ligne : scénario synthétique, observation manuelle et journal local. " +
+                "Aucune requête USSD, aucune connexion à Moov et aucune opération financière réelle.",
                 14, false
         ));
+
+        Button runDemo = button("Lancer la démonstration de fraude synthétique");
+        runDemo.setOnClickListener(view -> runSyntheticDemo());
+        root.addView(runDemo);
+
+        demoReport = text("La démonstration comparera un modèle vulnérable fictif à un modèle corrigé.", 13, false);
+        demoReport.setTextIsSelectable(true);
+        root.addView(demoReport);
         root.addView(text(
                 "Compte de test déclaré par l'utilisateur · aucun numéro, identifiant de compte, PIN, OTP ou jeton ne doit être saisi.",
                 12, true
@@ -120,8 +129,19 @@ public final class MoovSecurityActivity extends Activity {
         back.setOnClickListener(view -> finish());
         root.addView(back);
 
-        setContentView(root, new ViewGroup.LayoutParams(-1, -1));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(root, new ScrollView.LayoutParams(-1, -2));
+        setContentView(scroll, new ViewGroup.LayoutParams(-1, -1));
         updateStatus();
+    }
+
+    private void runSyntheticDemo() {
+        MoovLabSimulator.DemoResult result = MoovLabSimulator.runSyntheticScenario();
+        demoReport.setText(result.report);
+        status.setText("Démonstration terminée. Création fictive détectée : " +
+                result.vulnerableDemoCreatedValue +
+                " · transfert excessif rejeté : " + result.securePathRejectedUnauthorizedTransfer +
+                " · rejeu rejeté : " + result.replayWasRejected);
     }
 
     private boolean containsSensitiveMaterial(String value) {
