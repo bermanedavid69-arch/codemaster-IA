@@ -4,13 +4,22 @@ Les sources originales sont conservées. Ne pas fusionner toutes les branches au
 
 ## Corpus pilote
 
-Le corpus d'entraînement utilisé par le workflow Kaggle est construit dans `training/data/pilot/` par `training/build_pilot_dataset.py`. Il contient actuellement 1 144 exemples train et 193 exemples eval. Le dossier est généré par le workflow ; les fichiers sources ne sont pas modifiés.
+Le corpus d'entraînement utilisé par le workflow Kaggle est construit dans `training/data/pilot/` par `training/build_pilot_dataset.py`. Le générateur assemble les sources validées de `main`, le noyau cybersécurité vérifié et le mini-corpus MoovSecurityLab de la branche dédiée. Le dossier `pilot/` est généré à chaque préparation ; les fichiers sources ne sont pas modifiés.
+
+## Intégration MoovSecurityLab
+
+- Source train : `training/data/moov_security_lab/train.jsonl` sur `feature/moovsecuritylab-android`.
+- Source eval : `training/data/moov_security_lab/eval.jsonl` sur la même branche.
+- Le générateur ajoute uniquement les exemples `train.jsonl` aux candidats d'entraînement et ajoute les exemples `eval.jsonl` au jeu d'évaluation.
+- Le manifeste `training/data/pilot/manifest.json` enregistre les deux sources.
+- Le générateur récupère les branches distantes avec `git fetch origin '+refs/heads/*:refs/remotes/origin/*'`. Il faut donc lancer le workflow Kaggle depuis `feature/moovsecuritylab-android` et publier cette branche sur GitHub.
+- Les exemples sont synthétiques et défensifs : aucune instruction USSD, API opérateur, transaction réelle, PIN, OTP ou manipulation de fonds réels.
 
 ## Règles obligatoires
 
 - Un objet JSON par ligne, avec des messages alternant entre `user` et `assistant`.
 - Dédupliquer les prompts exacts et les réponses exactes.
-- Mettre en quarantaine les exemples de cybersécurité nécessitant une revue de sécurité.
+- Mettre en quarantaine les exemples de cybersécurité nécessitant une revue.
 - Garder les exemples `eval`, `validation` et `test` hors du train.
 - Aucun secret, mot de passe, clé API, donnée personnelle ou conversation privée sans consentement.
 - Les doublons sémantiques, la véracité, les licences et la qualité pédagogique doivent être vérifiés au-delà des contrôles automatiques.
