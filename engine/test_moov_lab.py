@@ -1,7 +1,7 @@
 import unittest
 
 from moov_lab import format_report, run_synthetic_scenario
-from main import should_run_moov_demo
+from main import should_run_moov_demo, should_run_moov_test_suite
 
 
 class MoovLabTests(unittest.TestCase):
@@ -28,6 +28,8 @@ class MoovLabTests(unittest.TestCase):
         self.assertTrue(should_run_moov_demo("Moov Money : simule la fraude dans le laboratoire"))
         self.assertFalse(should_run_moov_demo("Explique-moi les frais Moov Money"))
         self.assertFalse(should_run_moov_demo("Lance une démonstration de cybersécurité générale"))
+        self.assertTrue(should_run_moov_test_suite("Lance la suite de tests MoovSecurityLab"))
+        self.assertFalse(should_run_moov_test_suite("Explique les frais Moov Money"))
 
 
 if __name__ == "__main__":
