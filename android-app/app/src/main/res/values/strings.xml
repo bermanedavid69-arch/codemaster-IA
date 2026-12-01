@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moov_accessibility_description">Observation limitée des écrans téléphoniques pendant une session USSD MoovSecurityLab explicitement démarrée. Aucun appui automatique, aucune saisie et aucun texte d'écran enregistré.</string>
+</resources>
