@@ -140,3 +140,5 @@ Limites techniques et de sécurité :
 - l'utilisateur doit réaliser lui-même les actions USSD dans l'application Téléphone et confirmer le résultat par les moyens opérateur prévus.
 
 La compatibilité réelle dépend de la version Android, du firmware Samsung et de l'application Téléphone. La présence du service et la réussite des tests unitaires ne prouvent pas encore qu'il peut lire chaque dialogue USSD sur le Galaxy Note 10 Plus. Cette vérification nécessite un test manuel sur l'appareil. Les transactions financières ne sont ni initiées ni confirmées par CodeMaster.
+
+Le classificateur local reconnaît aussi les formulations usuelles de confirmation de réussite et d'échec/refus. Il n'enregistre que la classe observée : une « confirmation de réussite observée » est un indice affiché par l'interface USSD, pas une preuve indépendante de règlement ou de crédit effectif. La vérification finale doit être faite par le moyen de confirmation officiel convenu avec l'opérateur, puis la session est arrêtée.
