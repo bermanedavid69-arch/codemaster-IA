@@ -7,7 +7,7 @@
 - Interface d'observation prévue : USSD manuel sur une SIM et un compte de test.
 - Objectif : audit défensif et recommandations de protection.
 - Développement isolé sur `feature/moovsecuritylab-android`, créée depuis `main`.
-- Aucun entraînement et aucune modification des corpus pendant cette phase.
+- Le mini-corpus synthétique est intégré au générateur du corpus pilote ; aucun entraînement n'est lancé automatiquement.
 
 ## Limite de la première version
 
@@ -99,3 +99,16 @@ Le simulateur est aussi accessible directement via `POST /lab/moov/demo`. L'endp
 ## Limite de preuve
 
 Un test réussi prouve uniquement que CodeMaster sait exécuter et expliquer ce scénario pédagogique synthétique. Il ne prouve pas que Moov Money présente cette vulnérabilité. Tout test réel nécessite un environnement opérateur expressément neutralisé, des comptes et destinations de test, des plafonds, des fenêtres horaires et une procédure d'arrêt validés par Moov.
+
+
+## État de livraison
+
+- [x] Écran Android de saisie d'observations anonymisées et stockage local privé.
+- [x] Démonstration hors ligne de création de valeur fictive et de détection de rejeu.
+- [x] Endpoint moteur protégé et déclenchement explicite depuis le chat.
+- [x] Tests Android et Python dans GitHub Actions.
+- [x] Mini-corpus synthétique raccordé au générateur de corpus pilote, avec séparation train/eval et test de non-chevauchement.
+- [ ] Entraînement du modèle sur le corpus mis à jour : à lancer manuellement depuis la branche `feature/moovsecuritylab-android` dans GitHub Actions > CodeMaster private GPU training (Kaggle).
+- [ ] Test opérateur : bloqué jusqu'à réception d'un sandbox ou banc de test neutralisé, de comptes/destinations de test et d'un périmètre écrit fourni par Moov.
+
+Aucun test de production Moov Money n'a été exécuté. La version livrée est un laboratoire de formation et d'observation défensive hors ligne, pas un outil d'interaction avec le réseau financier réel.
