@@ -8,6 +8,9 @@ on:
       - "android-app/**"
       - "engine/**"
       - ".github/workflows/moovsecuritylab-android.yml"
+      - "training/build_pilot_dataset.py"
+      - "training/data/moov_security_lab/**"
+      - "training/test_moov_corpus_integration.py"
   pull_request:
     branches:
       - main
@@ -60,3 +63,5 @@ jobs:
         run: python -m pip install -r engine/requirements.txt
       - name: Run MoovSecurityLab tests
         run: python -m unittest discover -s engine -p "test_moov_lab.py" -v
+      - name: Run MoovSecurityLab corpus integration tests
+        run: python -m unittest training.test_moov_corpus_integration -v
