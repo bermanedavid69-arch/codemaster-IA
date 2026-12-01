@@ -5,7 +5,7 @@ from pathlib import Path
 import torch
 
 INPUT_ROOT = Path("/kaggle/input")
-EXPECTED_DATASET_DIR = INPUT_ROOT / "codemaster-training-data"
+EXPECTED_DATASET_DIR = INPUT_ROOT / "codemaster-training-data-v2"
 OUTPUT_DIR = Path("/kaggle/working")
 ADAPTER_DIR = OUTPUT_DIR / "codemaster-lora"
 MERGED_DIR = OUTPUT_DIR / "codemaster-merged"
@@ -55,7 +55,7 @@ def locate_dataset() -> Path:
         "Dataset CodeMaster absent ou incomplet dans /kaggle/input. "
         f"Chemin attendu : {EXPECTED_DATASET_DIR}. "
         f"Éléments visibles : {visible}. "
-        "Vérifie que le dataset privé username/codemaster-training-data est "
+        "Vérifie que le dataset privé username/codemaster-training-data-v2 est "
         "bien attaché au kernel Kaggle et que sa dernière version est publiée."
     )
 

@@ -22,16 +22,20 @@ on:
           - "120"
           - "180"
           - "300"
+          - "510"
         default: "300"
+      phase:
+        description: "all = lancer et attendre (5 h max) ; launch = lancer seulement ; collect = récupérer le résultat"
+        required: false
+        type: choice
+        options:
+          - all
+          - launch
+          - collect
+        default: "all"
   schedule:
-    - cron: "0 * * * *"
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/train-kaggle.yml"
-      - "training/train_qlora.py"
-      - "training/merge_adapter.py"
-      - "training/kaggle_kernel/train.py"
+    - cron: "0 5 * * 3,4,5"
+    - cron: "0 15 * * 3,4,5"
 
 permissions:
   contents: write
@@ -48,7 +52,8 @@ jobs:
     env:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-      CODEMASTER_MAX_TRAINING_SECONDS: ${{ inputs.max_minutes == '60' && '3600' || inputs.max_minutes == '120' && '7200' || inputs.max_minutes == '180' && '10800' || '18000' }}
+      PHASE: ${{ inputs.phase || (github.event.schedule == '0 15 * * 3,4,5' && 'collect') || (github.event_name == 'schedule' && 'launch') || 'all' }}
+      CODEMASTER_MAX_TRAINING_SECONDS: ${{ inputs.max_minutes == '60' && '3600' || inputs.max_minutes == '120' && '7200' || inputs.max_minutes == '180' && '10800' || inputs.max_minutes == '300' && '18000' || '30600' }}
       CODEMASTER_MAX_LENGTH: ${{ inputs.max_length || '1024' }}
     steps:
       - name: Checkout CodeMaster
@@ -90,8 +95,8 @@ jobs:
         id: state
         shell: bash
         run: |
-          STATE_ID="$KAGGLE_USERNAME/codemaster-training-state"
-          STATE_DIR="$RUNNER_TEMP/codemaster-training-state"
+          STATE_ID="$KAGGLE_USERNAME/codemaster-training-state-v2"
+          STATE_DIR="$RUNNER_TEMP/codemaster-training-state-v2"
           mkdir -p "$STATE_DIR"
           if kaggle datasets status "$STATE_ID" >/dev/null 2>&1; then
             kaggle datasets download -d "$STATE_ID" -p "$STATE_DIR" --unzip
@@ -119,42 +124,42 @@ jobs:
           echo "État de formation déjà terminé : $COMPLETE"
 
       - name: Build non-destructive pilot corpus
-        if: steps.state.outputs.training_complete != 'true'
+        if: (steps.state.outputs.training_complete != 'true') && env.PHASE != 'collect'
         run: python training/build_pilot_dataset.py --output-dir training/data/pilot
 
       - name: Validate training and evaluation files
-        if: steps.state.outputs.training_complete != 'true'
+        if: (steps.state.outputs.training_complete != 'true') && env.PHASE != 'collect'
         run: python training/prepare_dataset.py
 
       - name: Validate corpus quality and leakage
-        if: steps.state.outputs.training_complete != 'true'
+        if: (steps.state.outputs.training_complete != 'true') && env.PHASE != 'collect'
         run: python training/check_dataset_quality.py
 
       - name: Prepare private Kaggle dataset payload
-        if: steps.state.outputs.training_complete != 'true'
+        if: (steps.state.outputs.training_complete != 'true') && env.PHASE != 'collect'
         run: |
           python training/prepare_kaggle_payload.py \
             --username "$KAGGLE_USERNAME" \
-            --output "$RUNNER_TEMP/codemaster-training-data"
+            --output "$RUNNER_TEMP/codemaster-training-data-v2"
 
       - name: Upload or version private Kaggle dataset
-        if: steps.state.outputs.training_complete != 'true'
+        if: (steps.state.outputs.training_complete != 'true') && env.PHASE != 'collect'
         shell: bash
         run: |
-          DATASET_ID="$KAGGLE_USERNAME/codemaster-training-data"
+          DATASET_ID="$KAGGLE_USERNAME/codemaster-training-data-v2"
           if kaggle datasets status "$DATASET_ID" >/dev/null 2>&1; then
             kaggle datasets version \
-              -p "$RUNNER_TEMP/codemaster-training-data" \
+              -p "$RUNNER_TEMP/codemaster-training-data-v2" \
               -m "CodeMaster training corpus $GITHUB_SHA" \
               -q -t -r zip
           else
             kaggle datasets create \
-              -p "$RUNNER_TEMP/codemaster-training-data" \
+              -p "$RUNNER_TEMP/codemaster-training-data-v2" \
               -q -t -r zip
           fi
 
       - name: Configure private GPU kernel
-        if: steps.state.outputs.training_complete != 'true'
+        if: (steps.state.outputs.training_complete != 'true') && env.PHASE != 'collect'
         shell: bash
         run: |
           python - <<'PY'
@@ -170,7 +175,7 @@ jobs:
               "enable_gpu": True,
               "enable_internet": True,
               "machine_shape": "NvidiaTeslaT4",
-              "dataset_sources": [f"{username}/codemaster-training-data", f"{username}/codemaster-training-state"],
+              "dataset_sources": [f"{username}/codemaster-training-data-v2", f"{username}/codemaster-training-state-v2"],
               "competition_sources": [],
               "kernel_sources": [],
               "model_sources": []
@@ -187,7 +192,7 @@ jobs:
           PY
 
       - name: Check GPU allocation and submit only when no session is active
-        if: steps.state.outputs.training_complete != 'true'
+        if: (steps.state.outputs.training_complete != 'true') && env.PHASE != 'collect'
         shell: bash
         run: |
           KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
@@ -203,7 +208,7 @@ jobs:
           fi
 
       - name: Monitor the Kaggle GPU queue and keep the training session alive
-        if: steps.state.outputs.training_complete != 'true'
+        if: (steps.state.outputs.training_complete != 'true') && env.PHASE != 'launch'
         shell: bash
         run: |
           KERNEL_ID="$KAGGLE_USERNAME/codemaster-private-training"
@@ -253,7 +258,7 @@ jobs:
           done
 
       - name: Download and verify model artifacts
-        if: steps.state.outputs.training_complete != 'true'
+        if: (steps.state.outputs.training_complete != 'true') && env.PHASE != 'launch'
         run: |
           mkdir -p "$RUNNER_TEMP/codemaster-artifacts"
           kaggle kernels output "$KAGGLE_USERNAME/codemaster-private-training" \
@@ -279,13 +284,13 @@ jobs:
           PY
 
       - name: Persist resumable checkpoint for the next GPU session
-        if: steps.state.outputs.training_complete != 'true'
+        if: (steps.state.outputs.training_complete != 'true') && env.PHASE != 'launch'
         shell: bash
         run: |
-          STATE_ID="$KAGGLE_USERNAME/codemaster-training-state"
+          STATE_ID="$KAGGLE_USERNAME/codemaster-training-state-v2"
           STATE_PAYLOAD="$RUNNER_TEMP/codemaster-state-payload"
           mkdir -p "$STATE_PAYLOAD"
-          cp "$RUNNER_TEMP/codemaster-training-state/dataset-metadata.json" "$STATE_PAYLOAD/dataset-metadata.json"
+          cp "$RUNNER_TEMP/codemaster-training-state-v2/dataset-metadata.json" "$STATE_PAYLOAD/dataset-metadata.json"
           LATEST_CHECKPOINT="$(find "$RUNNER_TEMP/codemaster-artifacts/codemaster-lora" -mindepth 1 -maxdepth 1 -type d -name 'checkpoint-*' | sort -V | tail -n 1)"
           if [ -z "$LATEST_CHECKPOINT" ] || [ ! -f "$LATEST_CHECKPOINT/optimizer.pt" ] || [ ! -f "$LATEST_CHECKPOINT/trainer_state.json" ]; then
             echo "::error::Checkpoint complet absent ; la session ne peut pas être reprise en sécurité."
@@ -308,7 +313,7 @@ jobs:
           kaggle datasets version -p "$STATE_PAYLOAD" -m "CodeMaster resumable checkpoint step $(python -c 'import json;print(json.load(open("'$STATE_PAYLOAD'/training_state.json"))["global_step"])')" -q -t -r zip
 
       - name: Retrieve current best-model registry
-        if: steps.state.outputs.training_complete != 'true'
+        if: (steps.state.outputs.training_complete != 'true') && env.PHASE != 'launch'
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/codemaster-registry"
@@ -321,7 +326,7 @@ jobs:
           fi
 
       - name: Compare candidate with current champion
-        if: steps.state.outputs.training_complete != 'true'
+        if: (steps.state.outputs.training_complete != 'true') && env.PHASE != 'launch'
         run: |
           python training/promote_best_model.py \
             --candidate "$RUNNER_TEMP/codemaster-artifacts" \
@@ -333,7 +338,7 @@ jobs:
         id: compare
 
       - name: Save new best model to private Kaggle registry
-        if: steps.compare.outputs.promoted == 'true'
+        if: (steps.compare.outputs.promoted == 'true') && env.PHASE != 'launch'
         shell: bash
         run: |
           REGISTRY_ID="$KAGGLE_USERNAME/codemaster-best-model"
@@ -349,7 +354,7 @@ jobs:
           fi
 
       - name: Publish candidate and comparison report
-        if: steps.state.outputs.training_complete != 'true'
+        if: (steps.state.outputs.training_complete != 'true') && env.PHASE != 'launch'
         uses: actions/upload-artifact@v4
         with:
           name: codemaster-candidate-and-comparison
@@ -361,7 +366,7 @@ jobs:
 
 
       - name: Convert promoted cyber champion to GGUF Q4_K_M
-        if: steps.compare.outputs.promoted == 'true'
+        if: (steps.compare.outputs.promoted == 'true') && env.PHASE != 'launch'
         shell: bash
         run: |
           MODEL_DIR="$RUNNER_TEMP/codemaster-artifacts/codemaster-merged"
@@ -404,7 +409,7 @@ jobs:
           echo "SHA-256: $HASH" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish private mobile model release
-        if: steps.compare.outputs.promoted == 'true'
+        if: (steps.compare.outputs.promoted == 'true') && env.PHASE != 'launch'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: cyber-${{ github.run_number }}

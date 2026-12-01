@@ -2,10 +2,6 @@ name: CodeMaster recover LoRA merge and GGUF
 run-name: Recover trained LoRA, merge and export GGUF
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/recover-lora-gguf.yml"
   workflow_dispatch:
 
 permissions:

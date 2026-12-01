@@ -21,7 +21,7 @@ def prepare(username: str, output: Path) -> Path:
         shutil.copy2(ROOT / name, output / name)
     metadata = {
         "title": "CodeMaster Private Training Data",
-        "id": f"{username}/codemaster-training-data",
+        "id": f"{username}/codemaster-training-data-v2",
         "licenses": [{"name": "other"}],
         "description": "Private CodeMaster pilot corpus and QLoRA training scripts. Private use only; do not redistribute.",
     }
