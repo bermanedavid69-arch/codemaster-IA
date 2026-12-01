@@ -18,6 +18,16 @@ public class MoovUssdPrivacyTest {
                 MoovUssdPrivacy.classifyText("Enter OTP"));
     }
 
+    @Test public void transactionConfirmationIsRecognized() {
+        assertEquals("success_confirmation_observed",
+                MoovUssdPrivacy.classifyText("Votre transaction est effectuée avec succès"));
+    }
+
+    @Test public void transactionFailureIsRecognized() {
+        assertEquals("failure_or_rejection_observed",
+                MoovUssdPrivacy.classifyText("Solde insuffisant"));
+    }
+
     @Test public void ussdScreensAreClassified() {
         assertEquals("ussd_screen_observed",
                 MoovUssdPrivacy.classifyText("Moov Money - Votre solde"));
