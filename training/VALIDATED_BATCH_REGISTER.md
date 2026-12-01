@@ -1,6 +1,6 @@
 # Registre cumulatif des lots cybersécurité validés
 
-Dernière mise à jour : 2026-11-18
+Dernière mise à jour : 2026-12-01
 
 ## Objectif
 
@@ -93,3 +93,12 @@ Aucun lot ne doit être généré pour atteindre artificiellement le quota. Si 1
 6. Garder les exemples d'évaluation séparés du train.
 7. Conserver les sources originales ; proposer les nouveaux lots dans une branche et une pull request en brouillon.
 8. N'incrémenter le compteur qu'après tous les contrôles et une décision explicite de validation. Ne jamais fusionner automatiquement une pull request.
+
+
+## Semences candidates LOT-0001 — 2026-12-01
+
+- Fichier : `training/data/candidates/LOT-0001/mobile_money_seed_2026-12-01.jsonl`.
+- 24 exemples originaux synthétiques; contrôles structurels en mémoire réussis.
+- Références comparées : 529 conversations issues de 10 contenus JSONL distincts (PR #11–13, PR #38 et fichiers ciblés de `main`). Aucun doublon exact ni quasi-doublon lexical Jaccard ≥ 0,80 détecté dans ce périmètre.
+- Revue experte et comparaison exhaustive avec tous les fichiers/branches encore requises. Ce jeu partiel n'est pas un lot accepté.
+- Compteur inchangé : **0/700 lots ; 0/700 000 exemples**. LOT-0001 reste le prochain lot à accepter.
