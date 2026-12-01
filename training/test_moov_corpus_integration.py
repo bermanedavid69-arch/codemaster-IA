@@ -24,8 +24,8 @@ class MoovCorpusIntegrationTests(unittest.TestCase):
         eval_path = ROOT / MOOV_EVAL_FILE
         train_items = load_jsonl_text(train_path.read_text(encoding="utf-8"), str(train_path))
         eval_items = load_jsonl_text(eval_path.read_text(encoding="utf-8"), str(eval_path))
-        self.assertEqual(len(train_items), 2)
-        self.assertEqual(len(eval_items), 2)
+        self.assertEqual(len(train_items), 25)
+        self.assertEqual(len(eval_items), 8)
         self.assertTrue(all(messages_of(item) for item in train_items + eval_items))
 
         train_rows, eval_rows, stats = select_and_split(
@@ -34,9 +34,10 @@ class MoovCorpusIntegrationTests(unittest.TestCase):
             excluded_hashes=set(),
             eval_percent=0,
         )
-        self.assertEqual(len(train_rows), 2)
-        self.assertEqual(len(eval_rows), 2)
+        self.assertEqual(len(train_rows), 25)
+        self.assertEqual(len(eval_rows), 8)
         self.assertEqual(stats["train_eval_prompt_overlap"], 0)
+        self.assertEqual(stats["candidate_records_seen"], 25)
         self.assertEqual(
             {row["metadata"]["source"] for row in train_rows},
             {MOOV_TRAIN_FILE},
