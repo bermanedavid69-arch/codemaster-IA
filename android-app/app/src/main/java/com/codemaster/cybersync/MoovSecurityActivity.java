@@ -38,6 +38,7 @@ public final class MoovSecurityActivity extends Activity {
     private EditText expected;
     private EditText observed;
     private TextView demoReport;
+    private TextView suiteReport;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -86,6 +87,14 @@ public final class MoovSecurityActivity extends Activity {
         demoReport = text("La démonstration comparera un modèle vulnérable fictif à un modèle corrigé.", 13, false);
         demoReport.setTextIsSelectable(true);
         root.addView(demoReport);
+
+        Button runSuite = button("Lancer la suite complète de tests synthétiques");
+        runSuite.setOnClickListener(view -> runSecurityTestSuite());
+        root.addView(runSuite);
+        suiteReport = text("La suite vérifiera les contrôles du registre fictif hors ligne.", 13, false);
+        suiteReport.setTextIsSelectable(true);
+        root.addView(suiteReport);
+
         root.addView(text(
                 "Compte de test déclaré par l'utilisateur · aucun numéro, identifiant de compte, PIN, OTP ou jeton ne doit être saisi.",
                 12, true
@@ -142,6 +151,13 @@ public final class MoovSecurityActivity extends Activity {
                 result.vulnerableDemoCreatedValue +
                 " · transfert excessif rejeté : " + result.securePathRejectedUnauthorizedTransfer +
                 " · rejeu rejeté : " + result.replayWasRejected);
+    }
+
+    private void runSecurityTestSuite() {
+        MoovSecurityTestSuite.Result result = MoovSecurityTestSuite.run();
+        suiteReport.setText(result.report);
+        status.setText("Suite terminée : " + result.passed + "/" + result.total +
+                " contrôles réussis · hors ligne uniquement.");
     }
 
     private boolean containsSensitiveMaterial(String value) {
