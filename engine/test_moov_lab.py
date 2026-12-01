@@ -20,7 +20,7 @@ class MoovLabTests(unittest.TestCase):
         self.assertIn("HORS LIGNE", report)
         self.assertIn("aucun argent réel", report)
         self.assertIn("double-entry ledger", report)
-        self.assertIn("ne teste", report)
+        self.assertIn("does not test", report)
 
 
 if __name__ == "__main__":
