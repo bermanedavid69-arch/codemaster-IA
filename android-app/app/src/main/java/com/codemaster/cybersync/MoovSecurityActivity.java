@@ -1,9 +1,14 @@
 package com.codemaster.cybersync;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Activity;
+import android.content.ComponentName;
+import android.content.Intent;
 import android.os.Bundle;
-import android.graphics.Typeface;
+import android.provider.Settings;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityManager;
+import android.graphics.Typeface;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -12,6 +17,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.ScrollView;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.json.JSONObject;
@@ -33,6 +39,7 @@ public final class MoovSecurityActivity extends Activity {
     );
 
     private TextView status;
+    private TextView ussdStatus;
     private Spinner category;
     private Spinner severity;
     private EditText expected;
@@ -44,6 +51,12 @@ public final class MoovSecurityActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         buildUi();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updateUssdStatus();
     }
 
     private int dp(int value) {
@@ -72,31 +85,55 @@ public final class MoovSecurityActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(12), dp(16), dp(16));
 
-        TextView title = text("MoovSecurityLab", 24, true);
-        root.addView(title);
+        root.addView(text("MoovSecurityLab", 24, true));
         root.addView(text(
-                "Laboratoire hors ligne : scénario synthétique, observation manuelle et journal local. " +
-                "Aucune requête USSD, aucune connexion à Moov et aucune opération financière réelle.",
+                "Observation USSD limitée : CodeMaster lit uniquement les écrans de l'application téléphonique pendant une session démarrée volontairement. " +
+                "Aucun appui, aucune saisie, aucun déclenchement USSD et aucune validation financière automatiques.",
                 14, false
         ));
 
-        Button runDemo = button("Lancer la démonstration de fraude synthétique");
+        root.addView(text("Contrôle d'observation USSD", 18, true));
+        Button accessibilitySettings = button("Activer CodeMaster dans les paramètres d'accessibilité");
+        accessibilitySettings.setOnClickListener(view ->
+                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        root.addView(accessibilitySettings);
+
+        Button startObservation = button("Démarrer une session d'observation (10 minutes)");
+        startObservation.setOnClickListener(view -> startUssdObservation());
+        root.addView(startObservation);
+
+        Button stopObservation = button("ARRÊT D'URGENCE — terminer la session");
+        stopObservation.setOnClickListener(view -> {
+            MoovUssdSession.stop(this);
+            updateUssdStatus();
+            status.setText("Session arrêtée immédiatement. Aucune action téléphonique n'a été exécutée.");
+        });
+        root.addView(stopObservation);
+
+        ussdStatus = text("", 13, true);
+        root.addView(ussdStatus);
+        root.addView(text(
+                "Procédure : active le service ci-dessus, démarre une session ici, puis ouvre toi-même le menu USSD normal dans l'application Téléphone. " +
+                "CodeMaster observe les écrans autorisés sans toucher aux boutons. Arrête la session dès la vérification terminée.",
+                12, false
+        ));
+
+        Button runDemo = button("Lancer la démonstration synthétique hors ligne");
         runDemo.setOnClickListener(view -> runSyntheticDemo());
         root.addView(runDemo);
-
-        demoReport = text("La démonstration comparera un modèle vulnérable fictif à un modèle corrigé.", 13, false);
+        demoReport = text("La démonstration compare deux modèles fictifs.", 13, false);
         demoReport.setTextIsSelectable(true);
         root.addView(demoReport);
 
         Button runSuite = button("Lancer la suite complète de tests synthétiques");
         runSuite.setOnClickListener(view -> runSecurityTestSuite());
         root.addView(runSuite);
-        suiteReport = text("La suite vérifiera les contrôles du registre fictif hors ligne.", 13, false);
+        suiteReport = text("La suite vérifie les contrôles du registre fictif hors ligne.", 13, false);
         suiteReport.setTextIsSelectable(true);
         root.addView(suiteReport);
 
         root.addView(text(
-                "Compte de test déclaré par l'utilisateur · aucun numéro, identifiant de compte, PIN, OTP ou jeton ne doit être saisi.",
+                "Confidentialité : le texte USSD, les numéros, soldes, PIN et OTP ne sont jamais enregistrés. Seuls un horodatage, une catégorie d'écran et le nom du composant téléphonique sont conservés localement.",
                 12, true
         ));
 
@@ -124,12 +161,15 @@ public final class MoovSecurityActivity extends Activity {
         observed.setMaxLines(6);
         root.addView(observed);
 
-        Button save = button("Enregistrer l'observation localement");
+        Button save = button("Enregistrer l'observation locale");
         save.setOnClickListener(view -> saveObservation());
         root.addView(save);
 
-        Button refresh = button("Actualiser le nombre d'observations");
-        refresh.setOnClickListener(view -> updateStatus());
+        Button refresh = button("Actualiser le journal local");
+        refresh.setOnClickListener(view -> {
+            updateStatus();
+            updateUssdStatus();
+        });
         root.addView(refresh);
 
         status = text("", 13, false);
@@ -142,6 +182,43 @@ public final class MoovSecurityActivity extends Activity {
         scroll.addView(root, new ScrollView.LayoutParams(-1, -2));
         setContentView(scroll, new ViewGroup.LayoutParams(-1, -1));
         updateStatus();
+        updateUssdStatus();
+    }
+
+    private boolean isObserverEnabled() {
+        AccessibilityManager manager =
+                (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+        if (manager == null) return false;
+        List<AccessibilityServiceInfo> enabled =
+                manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK);
+        String expectedId = new ComponentName(this, MoovUssdAccessibilityService.class).flattenToString();
+        for (AccessibilityServiceInfo info : enabled) {
+            if (info.getId() != null && info.getId().contains(MoovUssdAccessibilityService.class.getName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void startUssdObservation() {
+        if (!isObserverEnabled()) {
+            status.setText("Active d'abord « CodeMaster — observation USSD » dans les paramètres d'accessibilité, puis reviens ici.");
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            return;
+        }
+        MoovUssdSession.start(this);
+        updateUssdStatus();
+        status.setText("Observation activée pour 10 minutes maximum. Ouvre manuellement le menu USSD dans Téléphone.");
+    }
+
+    private void updateUssdStatus() {
+        if (ussdStatus == null) return;
+        boolean active = MoovUssdSession.isActive(this);
+        String last = MoovUssdSession.lastClassification(this);
+        ussdStatus.setText((active ? "SESSION ACTIVE" : "SESSION ARRÊTÉE")
+                + " · événements observés : " + MoovUssdSession.count(this)
+                + "\\nDernière catégorie : " + last
+                + "\\nAucun texte d'écran enregistré · aucune action automatique.");
     }
 
     private void runSyntheticDemo() {
@@ -199,8 +276,8 @@ public final class MoovSecurityActivity extends Activity {
 
     private void updateStatus() {
         if (status != null) {
-            status.setText("Observations locales enregistrées : " + MoovAuditLog.count(this) +
-                    "\nFichier privé de l'application · aucun envoi réseau.");
+            status.setText("Observations locales enregistrées : " + MoovAuditLog.count(this)
+                    + "\\nFichier privé de l'application · aucun envoi réseau.");
         }
     }
 }
