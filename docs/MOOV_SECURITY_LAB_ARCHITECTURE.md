@@ -112,3 +112,16 @@ Un test réussi prouve uniquement que CodeMaster sait exécuter et expliquer ce 
 - [ ] Test opérateur : bloqué jusqu'à réception d'un sandbox ou banc de test neutralisé, de comptes/destinations de test et d'un périmètre écrit fourni par Moov.
 
 Aucun test de production Moov Money n'a été exécuté. La version livrée est un laboratoire de formation et d'observation défensive hors ligne, pas un outil d'interaction avec le réseau financier réel.
+
+
+## Suite complète de contrôles synthétiques (tranche 3)
+
+Le module `engine/moov_security_testing.py` exécute un banc de tests local avec comptes fictifs. Il vérifie notamment le solde autoritatif, l'idempotence, les montants, les plafonds, les rôles, le rollback atomique, les dépenses concurrentes, la signature des notifications, les transitions d'état, le rapprochement, la minimisation des journaux et la conservation de valeur.
+
+- Endpoint protégé : `POST /lab/moov/test-suite`.
+- Déclencheur explicite dans le chat : « Lance la suite de tests MoovSecurityLab ».
+- Interface Android : bouton « Lancer la suite complète de tests synthétiques ».
+- Les résultats sont produits sans accès réseau ni compte réel.
+- La suite ne constitue pas un audit de Moov Money Tchad et ne doit pas être présentée comme tel.
+
+Le corpus a été étendu à 25 exemples d'entraînement et 8 exemples d'évaluation distincts. Les sources publiques et les précautions de licence sont consignées dans `training/data/moov_security_lab/sources.md`.
