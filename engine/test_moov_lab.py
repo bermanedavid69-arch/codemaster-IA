@@ -1,6 +1,7 @@
 import unittest
 
 from moov_lab import format_report, run_synthetic_scenario
+from main import should_run_moov_demo
 
 
 class MoovLabTests(unittest.TestCase):
@@ -21,6 +22,12 @@ class MoovLabTests(unittest.TestCase):
         self.assertIn("aucun argent réel", report)
         self.assertIn("double-entry ledger", report)
         self.assertIn("does not test", report)
+
+    def test_chat_trigger_requires_explicit_moov_demo_request(self):
+        self.assertTrue(should_run_moov_demo("Lance la démonstration MoovSecurityLab"))
+        self.assertTrue(should_run_moov_demo("Moov Money : simule la fraude dans le laboratoire"))
+        self.assertFalse(should_run_moov_demo("Explique-moi les frais Moov Money"))
+        self.assertFalse(should_run_moov_demo("Lance une démonstration de cybersécurité générale"))
 
 
 if __name__ == "__main__":
