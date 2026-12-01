@@ -4,7 +4,7 @@ Les sources originales sont conservées. Ne pas fusionner toutes les branches au
 
 ## Corpus pilote
 
-Le corpus d'entraînement utilisé par le workflow Kaggle est construit dans `training/data/pilot/` par `training/build_pilot_dataset.py`. Le générateur assemble les sources validées de `main`, le noyau cybersécurité vérifié et le mini-corpus MoovSecurityLab de la branche dédiée. Le dossier `pilot/` est généré à chaque préparation ; les fichiers sources ne sont pas modifiés.
+Le corpus d'entraînement utilisé par le workflow Kaggle est construit dans `training/data/pilot/` par `training/build_pilot_dataset.py`. Le générateur assemble les sources validées de `main`, le noyau cybersécurité vérifié et le corpus MoovSecurityLab de la branche dédiée (25 exemples train, 8 eval). Le dossier `pilot/` est généré à chaque préparation ; les fichiers sources ne sont pas modifiés.
 
 ## Intégration MoovSecurityLab
 
@@ -13,7 +13,7 @@ Le corpus d'entraînement utilisé par le workflow Kaggle est construit dans `tr
 - Le générateur ajoute uniquement les exemples `train.jsonl` aux candidats d'entraînement et ajoute les exemples `eval.jsonl` au jeu d'évaluation.
 - Le manifeste `training/data/pilot/manifest.json` enregistre les deux sources.
 - Le générateur récupère les branches distantes avec `git fetch origin '+refs/heads/*:refs/remotes/origin/*'`. Il faut donc lancer le workflow Kaggle depuis `feature/moovsecuritylab-android` et publier cette branche sur GitHub.
-- Les exemples sont synthétiques et défensifs : aucune instruction USSD, API opérateur, transaction réelle, PIN, OTP ou manipulation de fonds réels.
+- Les exemples sont synthétiques et défensifs : aucune instruction USSD, API opérateur privée, transaction réelle, PIN, OTP ou manipulation de fonds réels. La provenance des références publiques est consignée dans `training/data/moov_security_lab/sources.md`.
 
 ## Règles obligatoires
 
