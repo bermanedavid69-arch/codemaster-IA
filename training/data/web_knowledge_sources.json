@@ -1,0 +1,217 @@
+{
+ "généré": "2026-12-02",
+ "robot": "CodeMasterCorpusBot/1.0 (projet personnel; +https://github.com/bermanedavid69-arch)",
+ "méthode": "licences lues sur GitHub ou documentées ; robots.txt, directives d'IA, noai et TDM vérifiés pour les sites explorés ; API officielles pour GitHub et Wikipédia ; sections de documentation converties en paires question/réponse",
+ "sources": [
+  {
+   "nom": "github:rust-lang/book",
+   "licence": "MIT OR APACHE-2.0",
+   "statut": "41 fichiers, 250 exemples",
+   "exemples_retenus": 250
+  },
+  {
+   "nom": "github:python/cpython",
+   "licence": "PSF-2.0",
+   "statut": "24 fichiers, 300 exemples",
+   "exemples_retenus": 300
+  },
+  {
+   "nom": "github:learnxinyminutes/learnxinyminutes-docs",
+   "licence": "CC-BY-SA-3.0",
+   "statut": "erreur (RuntimeError: HTTP 404 sur /repos/learnxinyminutes/learnxinyminutes-docs :)",
+   "exemples_retenus": 0
+  },
+  {
+   "nom": "github:bregman-arie/devops-exercises",
+   "licence": "CC-BY-SA-3.0",
+   "statut": "74 fichiers, 300 exemples",
+   "exemples_retenus": 300
+  },
+  {
+   "nom": "github:donnemartin/system-design-primer",
+   "licence": "NOASSERTION",
+   "statut": "écartée : licence non retenue (NOASSERTION)",
+   "exemples_retenus": 0
+  },
+  {
+   "nom": "github:huggingface/transformers",
+   "licence": "Apache-2.0",
+   "statut": "79 fichiers, 300 exemples",
+   "exemples_retenus": 300
+  },
+  {
+   "nom": "github:huggingface/peft",
+   "licence": "Apache-2.0",
+   "statut": "25 fichiers, 120 exemples",
+   "exemples_retenus": 120
+  },
+  {
+   "nom": "github:huggingface/trl",
+   "licence": "Apache-2.0",
+   "statut": "9 fichiers, 120 exemples",
+   "exemples_retenus": 120
+  },
+  {
+   "nom": "github:huggingface/course",
+   "licence": "Apache-2.0",
+   "statut": "36 fichiers, 300 exemples",
+   "exemples_retenus": 300
+  },
+  {
+   "nom": "github:pytorch/tutorials",
+   "licence": "BSD-3-Clause",
+   "statut": "30 fichiers, 47 exemples",
+   "exemples_retenus": 47
+  },
+  {
+   "nom": "github:scikit-learn/scikit-learn",
+   "licence": "BSD-3-Clause",
+   "statut": "13 fichiers, 150 exemples",
+   "exemples_retenus": 150
+  },
+  {
+   "nom": "github:microsoft/ML-For-Beginners",
+   "licence": "MIT",
+   "statut": "38 fichiers, 150 exemples",
+   "exemples_retenus": 150
+  },
+  {
+   "nom": "github:microsoft/generative-ai-for-beginners",
+   "licence": "MIT",
+   "statut": "17 fichiers, 150 exemples",
+   "exemples_retenus": 150
+  },
+  {
+   "nom": "github:huggingface/smolagents",
+   "licence": "Apache-2.0",
+   "statut": "22 fichiers, 145 exemples",
+   "exemples_retenus": 145
+  },
+  {
+   "nom": "github:langchain-ai/langgraph",
+   "licence": "MIT",
+   "statut": "0 fichiers, 0 exemples",
+   "exemples_retenus": 0
+  },
+  {
+   "nom": "github:crewAIInc/crewAI",
+   "licence": "MIT",
+   "statut": "26 fichiers, 150 exemples",
+   "exemples_retenus": 150
+  },
+  {
+   "nom": "github:microsoft/autogen",
+   "licence": "CC-BY-4.0",
+   "statut": "0 fichiers, 0 exemples",
+   "exemples_retenus": 0
+  },
+  {
+   "nom": "github:modelcontextprotocol/modelcontextprotocol",
+   "licence": "NOASSERTION",
+   "statut": "écartée : licence non retenue (NOASSERTION)",
+   "exemples_retenus": 0
+  },
+  {
+   "nom": "github:microsoft/ai-agents-for-beginners",
+   "licence": "MIT",
+   "statut": "15 fichiers, 150 exemples",
+   "exemples_retenus": 150
+  },
+  {
+   "nom": "github:openai/openai-cookbook",
+   "licence": "MIT",
+   "statut": "6 fichiers, 100 exemples",
+   "exemples_retenus": 100
+  },
+  {
+   "nom": "github:microsoft/playwright",
+   "licence": "Apache-2.0",
+   "statut": "22 fichiers, 200 exemples",
+   "exemples_retenus": 200
+  },
+  {
+   "nom": "github:SeleniumHQ/seleniumhq.github.io",
+   "licence": "Apache-2.0",
+   "statut": "54 fichiers, 200 exemples",
+   "exemples_retenus": 200
+  },
+  {
+   "nom": "github:mdn/content",
+   "licence": "CC-BY-SA-2.5",
+   "statut": "75 fichiers, 250 exemples",
+   "exemples_retenus": 250
+  },
+  {
+   "nom": "github:browser-use/browser-use",
+   "licence": "MIT",
+   "statut": "0 fichiers, 0 exemples",
+   "exemples_retenus": 0
+  },
+  {
+   "nom": "github:appium/appium",
+   "licence": "Apache-2.0",
+   "statut": "2 fichiers, 1 exemples",
+   "exemples_retenus": 1
+  },
+  {
+   "nom": "github:Genymobile/scrcpy",
+   "licence": "Apache-2.0",
+   "statut": "11 fichiers, 40 exemples",
+   "exemples_retenus": 40
+  },
+  {
+   "nom": "github:openatx/uiautomator2",
+   "licence": "MIT",
+   "statut": "5 fichiers, 40 exemples",
+   "exemples_retenus": 40
+  },
+  {
+   "nom": "github:OWASP/CheatSheetSeries",
+   "licence": "CC-BY-SA-4.0",
+   "statut": "16 fichiers, 250 exemples",
+   "exemples_retenus": 250
+  },
+  {
+   "nom": "github:OWASP/wstg",
+   "licence": "CC-BY-SA-4.0",
+   "statut": "42 fichiers, 300 exemples",
+   "exemples_retenus": 300
+  },
+  {
+   "nom": "github:OWASP/mastg",
+   "licence": "CC-BY-SA-4.0",
+   "statut": "36 fichiers, 250 exemples",
+   "exemples_retenus": 250
+  },
+  {
+   "nom": "github:OWASP/Top10",
+   "licence": "NOASSERTION",
+   "statut": "écartée : licence non retenue (NOASSERTION)",
+   "exemples_retenus": 0
+  },
+  {
+   "nom": "wikipedia:en",
+   "licence": "CC-BY-SA-4.0",
+   "statut": "500 exemples",
+   "exemples_retenus": 500
+  },
+  {
+   "nom": "wikipedia:fr",
+   "licence": "CC-BY-SA-4.0",
+   "statut": "252 exemples",
+   "exemples_retenus": 252
+  },
+  {
+   "nom": "developer.android.com",
+   "licence": "CC-BY-4.0",
+   "statut": "6 pages, 120 exemples",
+   "exemples_retenus": 120
+  },
+  {
+   "nom": "source.android.com",
+   "licence": "CC-BY-4.0",
+   "statut": "9 pages, 60 exemples",
+   "exemples_retenus": 60
+  }
+ ]
+}

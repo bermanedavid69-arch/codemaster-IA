@@ -16,6 +16,7 @@ BASE_FILES = MERGED_CORPUS_FILES + [
     "training/data/tooling/tooling_foundations_fr.jsonl",
     "training/data/tooling/tooling_practical_exercises_100_fr.jsonl",
     "training/data/french_conversations_new.jsonl",
+    "training/data/web_knowledge_new.jsonl",
 ]
 VERIFIED_CORE = "training/data/cybersecurity_verified_001_core.jsonl"
 DARKWEB_EXCLUDED = "training/data/deep_dark_web_navigation_enriched_100.jsonl"
