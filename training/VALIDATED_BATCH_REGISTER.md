@@ -1,6 +1,6 @@
 # Registre cumulatif des lots cybersécurité validés
 
-Dernière mise à jour : 2026-12-01
+Dernière mise à jour : 2026-12-02
 
 ## Objectif
 
@@ -101,4 +101,17 @@ Aucun lot ne doit être généré pour atteindre artificiellement le quota. Si 1
 - 24 exemples originaux synthétiques; contrôles structurels en mémoire réussis.
 - Références comparées : 529 conversations issues de 10 contenus JSONL distincts (PR #11–13, PR #38 et fichiers ciblés de `main`). Aucun doublon exact ni quasi-doublon lexical Jaccard ≥ 0,80 détecté dans ce périmètre.
 - Revue experte et comparaison exhaustive avec tous les fichiers/branches encore requises. Ce jeu partiel n'est pas un lot accepté.
+- Compteur inchangé : **0/700 lots ; 0/700 000 exemples**. LOT-0001 reste le prochain lot à accepter.
+
+
+## Extension de candidats LOT-0001 — 2026-12-02
+
+- Fichier : `training/data/candidates/LOT-0001/mobile_money_security_seed_2026-12-02.jsonl`.
+- 30 nouveaux exemples originaux synthétiques, IDs `CMCS-LOT0001-CAND-0025` à `CMCS-LOT0001-CAND-0054`.
+- Cumul de préparation : **54 candidats / 1 000** (24 initiaux + 30 nouveaux); 20 domaines, 12 tâches et 3 niveaux de difficulté sur l'ensemble des 54 candidats.
+- Contrôles structurels sur les 54 : JSON, champs, rôles, longueurs, provenance, tags et IDs conformes; aucun doublon exact; aucune paire Jaccard trigrammes ≥ 0,80 en interne.
+- Les 30 nouveaux candidats ont été comparés à 33 141 enregistrements de référence accessibles (main, PR #11–13/#38 et PR #20/#21) : aucun doublon exact ou quasi-doublon lexical ≥ 0,80.
+- Les 24 candidats initiaux ont également été comparés à 32 989 références main + PR #20/#21, en complément de l'audit antérieur de 529 références ciblées.
+- Rapport : [LOT_0001_EXTENSION_AUDIT_2026-12-02.md](audits/LOT_0001_EXTENSION_AUDIT_2026-12-02.md).
+- Limites : trois grands corpus généralistes et certaines branches/PR restent hors périmètre; pas d'embeddings, de revue experte indépendante ni de CI sur cette branche. Les candidats restent en attente de revue humaine.
 - Compteur inchangé : **0/700 lots ; 0/700 000 exemples**. LOT-0001 reste le prochain lot à accepter.
