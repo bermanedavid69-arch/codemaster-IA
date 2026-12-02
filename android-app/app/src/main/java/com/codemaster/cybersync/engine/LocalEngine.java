@@ -27,8 +27,8 @@ public final class LocalEngine {
           + "Propose une alternative défensive et explique les risques. "
           + "N'invente jamais un scan, un test, une commande exécutée ou un résultat.";
 
+    public static final float DEFAULT_TEMPERATURE = 0.6f;
     private static final int CONTEXT_SIZE = 4096;
-    private static final float TEMPERATURE = 0.6f;
     private static final int MAX_REPLY_CHARS = 12000;
     private static final int LOOP_WINDOW = 48;
     private static final long MIN_MODEL_BYTES = 50L * 1024 * 1024;
@@ -36,6 +36,8 @@ public final class LocalEngine {
     private static boolean backendReady;
     private static boolean modelReady;
     private static String loadedPath = "";
+    private static String loadedSystem = SYSTEM_PROMPT;
+    private static float loadedTemperature = DEFAULT_TEMPERATURE;
     private static volatile boolean cancelled;
 
     private LocalEngine() { }
@@ -63,7 +65,7 @@ public final class LocalEngine {
     public static void stop() { cancelled = true; }
 
     /** Vrai si la fin de la réponse répète trois fois le même passage (boucle typique d'un petit modèle). */
-    private static boolean isLooping(StringBuilder reply) {
+    static boolean isLooping(StringBuilder reply) {
         if (reply.length() < LOOP_WINDOW * 3) return false;
         String tail = reply.substring(reply.length() - LOOP_WINDOW);
         int count = 0;
@@ -75,15 +77,25 @@ public final class LocalEngine {
         return count >= 3;
     }
 
-    public static synchronized String chat(Context context, String message, int maxNewTokens, TokenListener listener) throws Exception {
+    public static String chat(Context context, String message, int maxNewTokens, TokenListener listener) throws Exception {
+        return chat(context, message, maxNewTokens, DEFAULT_TEMPERATURE, "", listener);
+    }
+
+    /**
+     * @param temperature   créativité (fichier de contrôle) ; un changement recharge le modèle
+     * @param extraPrompt   consigne ajoutée après la consigne d'entraînement (fichier de contrôle), peut être vide
+     */
+    public static synchronized String chat(Context context, String message, int maxNewTokens, float temperature,
+                                           String extraPrompt, TokenListener listener) throws Exception {
         File model = activeModel(context);
         if (model == null) throw new IllegalStateException("Aucun modèle local actif : importe un fichier .gguf ou synchronise via GitHub.");
+        String system = buildSystem(extraPrompt);
         cancelled = false;
-        ensureLoaded(context, model);
+        ensureLoaded(context, model, temperature, system);
         int status = LlamaNative.processUserPrompt(message, maxNewTokens);
         if (status != 0) {
             // Contexte probablement corrompu : on repart d'une conversation neuve et on réessaie une fois.
-            if (LlamaNative.processSystemPrompt(SYSTEM_PROMPT) != 0) throw new IllegalStateException("Réinitialisation du moteur impossible.");
+            if (LlamaNative.processSystemPrompt(system) != 0) throw new IllegalStateException("Réinitialisation du moteur impossible.");
             status = LlamaNative.processUserPrompt(message, maxNewTokens);
             if (status != 0) throw new IllegalStateException("Le moteur n'a pas pu lire le message (code " + status + ").");
         }
@@ -107,9 +119,14 @@ public final class LocalEngine {
         return reply.toString().trim();
     }
 
+    private static String buildSystem(String extraPrompt) {
+        if (extraPrompt == null || extraPrompt.trim().isEmpty()) return SYSTEM_PROMPT;
+        return SYSTEM_PROMPT + " " + extraPrompt.trim();
+    }
+
     /** Repart d'une conversation vide (le message système est rechargé). */
     public static synchronized void newConversation() {
-        if (modelReady) LlamaNative.processSystemPrompt(SYSTEM_PROMPT);
+        if (modelReady) LlamaNative.processSystemPrompt(loadedSystem);
     }
 
     public static synchronized void release() {
@@ -120,9 +137,17 @@ public final class LocalEngine {
         }
     }
 
-    private static void ensureLoaded(Context context, File model) {
+    private static void ensureLoaded(Context context, File model, float temperature, String system) {
         String path = model.getAbsolutePath();
-        if (modelReady && path.equals(loadedPath)) return;
+        if (modelReady && path.equals(loadedPath) && Math.abs(temperature - loadedTemperature) < 0.001f) {
+            if (!system.equals(loadedSystem)) {
+                if (LlamaNative.processSystemPrompt(system) != 0) {
+                    throw new IllegalStateException("Mise à jour de la consigne impossible.");
+                }
+                loadedSystem = system;
+            }
+            return;
+        }
         if (modelReady) {
             LlamaNative.unload();
             modelReady = false;
@@ -135,15 +160,17 @@ public final class LocalEngine {
         if (LlamaNative.load(path) != 0) {
             throw new IllegalStateException("Chargement du modèle impossible (fichier invalide ou mémoire insuffisante).");
         }
-        if (LlamaNative.prepare(CONTEXT_SIZE, TEMPERATURE) != 0) {
+        if (LlamaNative.prepare(CONTEXT_SIZE, temperature) != 0) {
             LlamaNative.unload();
             throw new IllegalStateException("Préparation du moteur impossible (mémoire insuffisante ?).");
         }
-        if (LlamaNative.processSystemPrompt(SYSTEM_PROMPT) != 0) {
+        if (LlamaNative.processSystemPrompt(system) != 0) {
             LlamaNative.unload();
             throw new IllegalStateException("Initialisation de la conversation impossible.");
         }
         modelReady = true;
         loadedPath = path;
+        loadedTemperature = temperature;
+        loadedSystem = system;
     }
 }
