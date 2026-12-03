@@ -115,3 +115,12 @@ Aucun lot ne doit être généré pour atteindre artificiellement le quota. Si 1
 - Rapport : [LOT_0001_EXTENSION_AUDIT_2026-12-02.md](audits/LOT_0001_EXTENSION_AUDIT_2026-12-02.md).
 - Limites : trois grands corpus généralistes et certaines branches/PR restent hors périmètre; pas d'embeddings, de revue experte indépendante ni de CI sur cette branche. Les candidats restent en attente de revue humaine.
 - Compteur inchangé : **0/700 lots ; 0/700 000 exemples**. LOT-0001 reste le prochain lot à accepter.
+
+
+## Extension candidate LOT-0001 — 2026-12-03
+
+- Fichier : `training/data/candidates/LOT-0001/mobile_money_security_seed_2026-12-03.jsonl`.
+- 12 nouveaux candidats (IDs 0055–0066); 66 candidats cumulés avec les extensions des 1er et 2 décembre.
+- Contrôles structurels, rôles, identifiants, doublons exacts et similarité lexicale interne réalisés contre les 54 candidats précédents; 12/12 conformes, aucun doublon exact ni quasi-doublon lexical >= 0,80 détecté.
+- Comparaison globale du dépôt et revue experte toujours requises. Aucun exemple crédité; tous restent en attente de revue.
+- Rapport : `training/audits/LOT_0001_EXTENSION_AUDIT_2026-12-03.md`.
