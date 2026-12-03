@@ -69,6 +69,7 @@ public final class MainActivity extends Activity {
     private Spinner modeSpinner;
     private TextView status, subtitle, sendButton, modelInfo, currentAssistantView;
     private ModelVersionsView versionsView;
+    private PolicyView policyView;
     private TokenVault vault;
     private String conversationId;
     private volatile boolean generating;
@@ -262,6 +263,7 @@ public final class MainActivity extends Activity {
     private void showSettings() {
         hideKeyboard();
         refreshModelInfo();
+        policyView.refresh();
         chatPage.setVisibility(View.GONE);
         settingsPage.setVisibility(View.VISIBLE);
     }
@@ -300,6 +302,14 @@ public final class MainActivity extends Activity {
         new Thread(LocalEngine::release).start();
         refreshSubtitle();
         modelInfo.setText(localModelStatus());
+    }
+
+    /** Appelé quand le fichier de contrôle change : la planification des mises à jour suit ses réglages. */
+    private void onPolicyChanged() {
+        try {
+            if (vault.read() != null) scheduleAutomaticSync();
+        } catch (Exception ignored) { }
+        status.setText("Fichier de contrôle appliqué. La créativité et le style s'appliquent au prochain message.");
     }
 
     private String localModelStatus() {
@@ -564,7 +574,9 @@ public final class MainActivity extends Activity {
     }
 
     private String callEmbedded(String message) throws Exception {
-        String reply = LocalEngine.chat(this, message, 512, (piece, count) -> {
+        Policy policy = Policy.load(this);
+        String reply = LocalEngine.chat(this, message, policy.maxReplyTokens, policy.creativity,
+                policy.systemPromptExtra(), (piece, count) -> {
             synchronized (streamBuffer) { streamBuffer.append(piece); }
             ui.post(this::scheduleRender);
         });
@@ -662,9 +674,13 @@ public final class MainActivity extends Activity {
             startActivityForResult(pick, PICK_MODEL);
         });
         root.addView(importModel, params(-1, -2, 8));
-        root.addView(label("Versions installées (les 3 dernières sont conservées)", 13, MUTED, true), params(-2, -2, 16));
+        root.addView(label("Versions installées (conservées selon le fichier de contrôle)", 13, MUTED, true), params(-2, -2, 16));
         versionsView = new ModelVersionsView(this, this::onModelChanged);
         root.addView(versionsView, params(-1, -2, 4));
+
+        root.addView(label("Comportement et permissions", 13, MUTED, true), params(-2, -2, 22));
+        policyView = new PolicyView(this, this::onPolicyChanged);
+        root.addView(policyView, params(-1, -2, 6));
 
         root.addView(label("Moteur", 13, MUTED, true), params(-2, -2, 22));
         modeSpinner = new Spinner(this);
@@ -761,6 +777,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (policyView != null && policyView.handleResult(requestCode, resultCode, data)) return;
         if (requestCode == PICK_MODEL && resultCode == RESULT_OK && data != null && data.getData() != null) {
             importModel(data.getData());
         }
@@ -815,7 +832,7 @@ public final class MainActivity extends Activity {
                 meta.put("installed_at", System.currentTimeMillis());
                 ModelStore.saveMeta(dir, meta);
                 ModelStore.activate(this, version);
-                ModelStore.prune(this, ModelStore.KEEP_VERSIONS);
+                ModelStore.prune(this, Policy.load(this).keepVersions);
                 final long total = copied / 1_000_000;
                 runOnUiThread(() -> {
                     onModelChanged();
@@ -832,13 +849,22 @@ public final class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ synchronisation GitHub
 
+    /** Planifie (ou annule) la vérification automatique selon le fichier de contrôle. */
     private void scheduleAutomaticSync() {
-        Constraints constraints = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
-        PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(ModelSyncWorker.class, 12, TimeUnit.HOURS)
+        Policy policy = Policy.load(this);
+        WorkManager manager = WorkManager.getInstance(getApplicationContext());
+        if (!policy.autoCheck) {
+            manager.cancelUniqueWork(PERIODIC);
+            return;
+        }
+        Constraints constraints = new Constraints.Builder()
+                .setRequiredNetworkType(policy.unmeteredOnly ? NetworkType.UNMETERED : NetworkType.CONNECTED)
+                .build();
+        PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(ModelSyncWorker.class, policy.checkEveryHours, TimeUnit.HOURS)
                 .setConstraints(constraints)
                 .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
                 .build();
-        WorkManager.getInstance(getApplicationContext()).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request);
+        manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request);
     }
 
     private void enqueueSync() {
