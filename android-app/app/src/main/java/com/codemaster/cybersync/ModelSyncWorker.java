@@ -27,7 +27,8 @@ import org.json.JSONObject;
 
 /**
  * Cherche la dernière Release GitHub, télécharge le modèle (reprise après coupure), vérifie le SHA-256, puis :
- * première installation -> activation directe ; sinon -> version « en attente » que l'utilisateur valide ou refuse.
+ * première installation -> activation directe ; sinon -> version « en attente » que l'utilisateur valide ou refuse
+ * (ou activation automatique si le fichier de contrôle le demande explicitement).
  */
 public final class ModelSyncWorker extends Worker {
     private static final String CHANNEL = "codemaster_model_sync";
@@ -43,6 +44,7 @@ public final class ModelSyncWorker extends Worker {
             if (token == null || token.isEmpty()) {
                 return Result.failure(new Data.Builder().putString("error", "Connexion GitHub requise").build());
             }
+            Policy policy = Policy.load(context);
             promoteForeground("Recherche d'une nouvelle version du modèle…");
             String api = "https://api.github.com/repos/" + BuildConfig.GITHUB_OWNER + "/" + BuildConfig.GITHUB_REPO + "/releases/latest";
             JSONObject release = new JSONObject(readUrl(api, token, "application/vnd.github+json"));
@@ -102,13 +104,16 @@ public final class ModelSyncWorker extends Worker {
             if (activeVersion.isEmpty()) {
                 ModelStore.activate(context, version);
                 status = "Modèle " + version + " téléchargé, vérifié et activé";
+            } else if (Policy.ACTIVATION_AUTO.equals(policy.activation)) {
+                ModelStore.activate(context, version);
+                status = "Modèle " + version + " activé automatiquement (l'ancien reste en sauvegarde)";
             } else {
                 ModelStore.setPending(context, version);
                 if (!pendingVersion.isEmpty() && !pendingVersion.equals(version)) ModelStore.remove(context, pendingVersion);
                 status = "Nouveau modèle " + version + " prêt : à valider dans Réglages";
                 announce(context, version);
             }
-            ModelStore.prune(context, ModelStore.KEEP_VERSIONS);
+            ModelStore.prune(context, policy.keepVersions);
             return Result.success(new Data.Builder().putString("status", status).build());
         } catch (Exception e) {
             Log.e("CodeMasterSync", "Échec de synchronisation du modèle", e);

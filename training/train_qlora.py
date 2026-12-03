@@ -16,6 +16,10 @@ OUTPUT_DIR = Path(os.getenv("CODEMASTER_OUTPUT_DIR", str(ROOT / "outputs" / "cod
 BASE_MODEL = os.getenv("CODEMASTER_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
 MAX_LENGTH = min(1024, max(256, int(os.getenv("CODEMASTER_MAX_LENGTH", "1024"))))
 MAX_RUNTIME_SECONDS = min(18000, max(60, int(os.getenv("CODEMASTER_MAX_TRAINING_SECONDS", "18000"))))
+# Interrupteur du correctif « perte uniquement sur les réponses de l'assistant ». Désactivé par défaut :
+# l'activer change la valeur de eval_loss (non comparable au champion actuel) et la dynamique d'un
+# entraînement déjà commencé. Voir training/README.md avant de passer CODEMASTER_ASSISTANT_ONLY_LOSS=1.
+ASSISTANT_ONLY_LOSS = os.getenv("CODEMASTER_ASSISTANT_ONLY_LOSS", "0") == "1"
 CYBER_SYSTEM_PROMPT = (
     "Tu es CodeMaster Cyber, un assistant spécialisé en cybersécurité défensive, "
     "audit autorisé, réponse à incident, sécurité réseau, systèmes, cloud, "
@@ -32,11 +36,7 @@ CYBER_SYSTEM_PROMPT = (
 
 
 def build_example(tokenizer, messages, max_length: int = MAX_LENGTH, system_prompt: str = CYBER_SYSTEM_PROMPT):
-    """Tokenise une conversation et ne calcule la perte QUE sur les réponses de l'assistant.
-
-    Avant ce correctif, la perte portait aussi sur le message système et sur les questions : le modèle
-    apprenait à recopier la consigne et les questions au lieu de seulement apprendre à répondre.
-    """
+    """Tokenise une conversation et ne calcule la perte QUE sur les réponses de l'assistant."""
     full_messages = [{"role": "system", "content": system_prompt}, *messages]
     text = tokenizer.apply_chat_template(full_messages, tokenize=False, add_generation_prompt=False)
     encoded = tokenizer(text, truncation=True, max_length=max_length, padding=False)
@@ -55,16 +55,22 @@ def build_example(tokenizer, messages, max_length: int = MAX_LENGTH, system_prom
 
 
 class CausalLMCollator:
-    """Rassemble des exemples de longueurs différentes (remplissage à droite, étiquettes à -100)."""
     def __init__(self, tokenizer):
         self.tokenizer = tokenizer
 
     def __call__(self, features):
-        labels = [list(feature["labels"]) for feature in features]
-        inputs = [{key: value for key, value in feature.items() if key != "labels"} for feature in features]
-        batch = self.tokenizer.pad(inputs, padding=True, return_tensors="pt")
-        width = batch["input_ids"].shape[1]
-        batch["labels"] = torch.tensor([row + [-100] * (width - len(row)) for row in labels], dtype=torch.long)
+        if features and "labels" in features[0]:
+            # Mode « réponses de l'assistant seulement » : étiquettes déjà calculées, remplissage à -100.
+            labels = [list(feature["labels"]) for feature in features]
+            inputs = [{key: value for key, value in feature.items() if key != "labels"} for feature in features]
+            batch = self.tokenizer.pad(inputs, padding=True, return_tensors="pt")
+            width = batch["input_ids"].shape[1]
+            batch["labels"] = torch.tensor([row + [-100] * (width - len(row)) for row in labels], dtype=torch.long)
+            return batch
+        batch = self.tokenizer.pad(features, padding=True, return_tensors="pt")
+        labels = batch["input_ids"].clone()
+        labels[batch["attention_mask"] == 0] = -100
+        batch["labels"] = labels
         return batch
 
 
@@ -89,7 +95,7 @@ def load_rows():
 
 def main() -> None:
     rows, eval_rows, quality = load_rows()
-    print(json.dumps({"quality": quality, "base_model": BASE_MODEL}, ensure_ascii=False))
+    print(json.dumps({"quality": quality, "base_model": BASE_MODEL, "assistant_only_loss": ASSISTANT_ONLY_LOSS}, ensure_ascii=False))
     if not torch.cuda.is_available():
         raise RuntimeError("Aucun GPU CUDA détecté. Lance l'entraînement sur Kaggle, pas sur le PC Windows 4 Go.")
     print(f"GPU : {torch.cuda.get_device_name(0)}")
@@ -113,26 +119,53 @@ def main() -> None:
     ))
     model.print_trainable_parameters()
 
-    def tokenize_rows(source_rows, name):
-        examples = [build_example(tokenizer, row["messages"]) for row in source_rows]
-        usable = [example for example in examples if any(label != -100 for label in example["labels"])]
-        dropped = len(examples) - len(usable)
-        print(f"{name} : {len(usable)} exemples utilisables, {dropped} écartés (réponse tronquée ou absente)")
-        if not usable:
-            raise RuntimeError(f"Aucun exemple {name} exploitable après tokenisation.")
-        return Dataset.from_list(usable)
+    if ASSISTANT_ONLY_LOSS:
+        def tokenize_rows(source_rows, name):
+            examples = [build_example(tokenizer, row["messages"]) for row in source_rows]
+            usable = [example for example in examples if any(label != -100 for label in example["labels"])]
+            print(f"{name} : {len(usable)} exemples utilisables, {len(examples) - len(usable)} écartés (réponse tronquée ou absente)")
+            if not usable:
+                raise RuntimeError(f"Aucun exemple {name} exploitable après tokenisation.")
+            return Dataset.from_list(usable)
+        train_tokenized = tokenize_rows(rows, "train")
+        eval_tokenized = tokenize_rows(eval_rows, "eval")
+    else:
+        def format_rows(rows):
+            return Dataset.from_list([
+                {"text": tokenizer.apply_chat_template(
+                    [{"role": "system", "content": CYBER_SYSTEM_PROMPT}, *row["messages"]],
+                    tokenize=False, add_generation_prompt=False
+                )}
+                for row in rows
+            ])
+        train_dataset, eval_dataset = format_rows(rows), format_rows(eval_rows)
 
-    train_tokenized = tokenize_rows(rows, "train")
-    eval_tokenized = tokenize_rows(eval_rows, "eval")
+        def tokenize_batch(batch):
+            return tokenizer(batch["text"], truncation=True, max_length=MAX_LENGTH, padding=False)
+
+        train_tokenized = train_dataset.map(tokenize_batch, batched=True, remove_columns=train_dataset.column_names)
+        eval_tokenized = eval_dataset.map(tokenize_batch, batched=True, remove_columns=eval_dataset.column_names)
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    checkpoints = []
+    for candidate in OUTPUT_DIR.glob("checkpoint-*"):
+        try:
+            step = int(candidate.name.rsplit("-", 1)[1])
+        except ValueError:
+            continue
+        if (candidate / "trainer_state.json").is_file() and (candidate / "optimizer.pt").is_file():
+            checkpoints.append((step, candidate))
+    resume_checkpoint = max(checkpoints, key=lambda item: item[0])[1] if checkpoints else None
+    if resume_checkpoint:
+        print(f"Reprise exacte de l'entraînement depuis {resume_checkpoint} (étape {max(checkpoints)[0]}).")
+    else:
+        print("Aucun checkpoint complet : démarrage d'un nouvel entraînement.")
     args = TrainingArguments(
         output_dir=str(OUTPUT_DIR), per_device_train_batch_size=1,
         per_device_eval_batch_size=1, gradient_accumulation_steps=8,
-        num_train_epochs=2, learning_rate=2e-4, warmup_ratio=0.03,
-        logging_steps=10, save_strategy="epoch", save_total_limit=2,
-        eval_strategy="epoch", load_best_model_at_end=True,
-        metric_for_best_model="eval_loss", greater_is_better=False,
+        num_train_epochs=5, learning_rate=2e-4, warmup_ratio=0.03,
+        logging_steps=10, save_strategy="steps", save_steps=50, save_total_limit=3,
+        eval_strategy="steps", eval_steps=50, load_best_model_at_end=False,
         fp16=True, gradient_checkpointing=True, optim="paged_adamw_8bit",
         report_to="none", remove_unused_columns=False,
     )
@@ -142,7 +175,11 @@ def main() -> None:
         callbacks=[TrainingTimeLimitCallback(MAX_RUNTIME_SECONDS)],
     )
     print(f"Durée maximale : {MAX_RUNTIME_SECONDS // 60} minutes")
-    trainer.train()
+    trainer.train(resume_from_checkpoint=str(resume_checkpoint) if resume_checkpoint else None)
+    final_eval_metrics = trainer.evaluate()
+    if not isinstance(final_eval_metrics.get("eval_loss"), (int, float)):
+        raise RuntimeError("L'évaluation finale n'a pas produit de eval_loss numérique.")
+    trainer._save_checkpoint(trainer.model, trial=None)
     trainer.save_state()
     model.save_pretrained(OUTPUT_DIR)
     tokenizer.save_pretrained(OUTPUT_DIR)
@@ -151,6 +188,17 @@ def main() -> None:
     )
     (OUTPUT_DIR / "pilot_dataset_manifest.json").write_text(
         (DATA_DIR / "manifest.json").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    training_complete = trainer.state.global_step >= trainer.state.max_steps
+    (OUTPUT_DIR / "training_state.json").write_text(
+        json.dumps({
+            "global_step": trainer.state.global_step,
+            "max_steps": trainer.state.max_steps,
+            "epoch": trainer.state.epoch,
+            "num_train_epochs": args.num_train_epochs,
+            "training_complete": training_complete,
+            "final_eval_loss": final_eval_metrics.get("eval_loss"),
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     if not (OUTPUT_DIR / "adapter_config.json").is_file():
         raise RuntimeError("La configuration de l'adaptateur LoRA est absente après sauvegarde.")
