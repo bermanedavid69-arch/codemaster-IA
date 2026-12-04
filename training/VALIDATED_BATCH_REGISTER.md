@@ -124,3 +124,14 @@ Aucun lot ne doit être généré pour atteindre artificiellement le quota. Si 1
 - Contrôles structurels, rôles, identifiants, doublons exacts et similarité lexicale interne réalisés contre les 54 candidats précédents; 12/12 conformes, aucun doublon exact ni quasi-doublon lexical >= 0,80 détecté.
 - Comparaison globale du dépôt et revue experte toujours requises. Aucun exemple crédité; tous restent en attente de revue.
 - Rapport : `training/audits/LOT_0001_EXTENSION_AUDIT_2026-12-03.md`.
+
+
+## Extension candidate LOT-0001 — 2026-12-04
+
+- Fichier : `training/data/candidates/LOT-0001/mobile_money_security_seed_2026-12-04.jsonl`.
+- 12 nouveaux candidats, IDs `CMCS-LOT0001-CAND-0067` à `CMCS-LOT0001-CAND-0078`.
+- Thèmes : rapprochement FX, preuves de contestation, ordre des événements, localisation USSD, dépendances télécom, attestation Android, caisse agent, contrats API, quorum HSM, saturation des files, PKI et secrets Kubernetes.
+- Contrôles de génération : JSONL, champs requis, rôles, identifiants et comparaison lexicale interne des prompts réussis.
+- Comparaison avec les candidats précédents et corpus complet, revue experte, scanner spécialisé et CI restent à effectuer.
+- Compteur inchangé : **0/700 lots ; 0/700 000 exemples**. Les candidats restent en attente de revue.
+- Rapport : `training/audits/LOT_0001_EXTENSION_AUDIT_2026-12-04.md`.
