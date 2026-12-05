@@ -14,7 +14,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Fichier de contrôle de CodeMaster : comportement, permissions, mises à jour du modèle.
+ * Fichier de contrôle de CodeMaster : comportement, permissions, sujets, mises à jour du modèle.
  *
  * Le fichier est éditable (JSON, clés en français) et importé depuis Réglages. Certaines règles sont FIXES dans le code
  * et ne peuvent pas être modifiées par le fichier : aucune action sensible sans validation de l'utilisateur, aucune
@@ -46,6 +46,17 @@ public final class Policy {
     private static final Set<String> LANGUAGES = new HashSet<>(Arrays.asList("fr", "en", "ar", "auto"));
     private static final Set<String> STYLES = new HashSet<>(Arrays.asList("court", "normal", "detaille"));
 
+    /** Un sujet : un nom lisible et les mots ou expressions qui le déclenchent (« polit* » = commence par). */
+    public static final class Topic {
+        public final String name;
+        public final List<String> words;
+        Topic(String name, List<String> words) { this.name = name; this.words = words; }
+    }
+
+    private static final int MAX_TOPICS = 40;
+    private static final int MAX_WORDS_PER_TOPIC = 60;
+    private static final Set<String> TOPIC_MODES = new HashSet<>(Arrays.asList("libre", "restreint"));
+
     // comportement
     public String language = "fr";
     public String style = "normal";
@@ -62,6 +73,11 @@ public final class Policy {
     public int keepVersions = 3;
     // auto-amélioration
     public boolean proposeImprovements = true;
+    // sujets
+    public String topicMode = "libre";
+    public String refusalMessage = "Ce sujet est bloqué par ton fichier de contrôle : je ne peux pas en parler.";
+    public final List<Topic> forbiddenTopics = new ArrayList<>();
+    public final List<Topic> allowedTopics = new ArrayList<>();
     // journal
     public boolean logActions = true;
     /** Remarques produites par le dernier chargement (valeurs corrigées, clés inconnues...). */
@@ -132,7 +148,8 @@ public final class Policy {
         while (keys.hasNext()) {
             String key = keys.next();
             if (key.startsWith("_") || key.equals("schema_version") || key.equals("comportement") || key.equals("permissions")
-                    || key.equals("mises_a_jour_modele") || key.equals("auto_amelioration") || key.equals("journal")) continue;
+                    || key.equals("mises_a_jour_modele") || key.equals("auto_amelioration") || key.equals("journal")
+                    || key.equals("sujets")) continue;
             p.warnings.add("Section inconnue ignorée : " + key);
         }
 
@@ -202,9 +219,75 @@ public final class Policy {
                 p.warnings.add("appliquer_sans_validation : refusé par la règle fixe (une amélioration n'est jamais adoptée sans ta validation).");
             }
         }
+        JSONObject topics = data.optJSONObject("sujets");
+        if (topics != null) {
+            p.topicMode = pickString(topics, "mode", p.topicMode, TOPIC_MODES, p, "sujets.mode");
+            if (topics.has("message_refus")) {
+                String message = topics.optString("message_refus", "").trim();
+                if (message.length() > 200) {
+                    message = message.substring(0, 200);
+                    p.warnings.add("sujets.message_refus : coupé à 200 caractères.");
+                }
+                if (!message.isEmpty()) p.refusalMessage = message;
+            }
+            readTopics(topics.optJSONArray("interdits"), p.forbiddenTopics, p, "sujets.interdits");
+            readTopics(topics.optJSONArray("autorises"), p.allowedTopics, p, "sujets.autorises");
+            if (p.topicMode.equals("restreint") && p.allowedTopics.isEmpty()) {
+                p.warnings.add("sujets.mode « restreint » sans aucun sujet autorisé : tout serait bloqué, mode « libre » conservé.");
+                p.topicMode = "libre";
+            }
+        }
         JSONObject journal = data.optJSONObject("journal");
         if (journal != null) p.logActions = journal.optBoolean("enregistrer_actions", p.logActions);
         return p;
+    }
+
+    private static void readTopics(JSONArray array, List<Topic> target, Policy p, String label) {
+        if (array == null) return;
+        for (int i = 0; i < array.length(); i++) {
+            if (target.size() >= MAX_TOPICS) {
+                p.warnings.add(label + " : seuls les " + MAX_TOPICS + " premiers sujets sont gardés.");
+                break;
+            }
+            Object item = array.opt(i);
+            String name = "";
+            List<String> words = new ArrayList<>();
+            if (item instanceof String) {
+                name = ((String) item).trim();
+                words.add(name);
+            } else if (item instanceof JSONObject) {
+                JSONObject topic = (JSONObject) item;
+                name = topic.optString("nom", "").trim();
+                JSONArray list = topic.optJSONArray("mots");
+                if (list != null) {
+                    for (int j = 0; j < list.length() && words.size() < MAX_WORDS_PER_TOPIC; j++) {
+                        String word = list.optString(j, "").trim();
+                        if (word.length() >= 2 && word.length() <= 60) words.add(word);
+                    }
+                }
+                if (name.isEmpty() && !words.isEmpty()) name = words.get(0);
+            }
+            if (name.isEmpty() || words.isEmpty()) {
+                p.warnings.add(label + " : entrée " + (i + 1) + " ignorée (il faut un nom et au moins un mot).");
+                continue;
+            }
+            target.add(new Topic(name, words));
+        }
+    }
+
+    private static JSONArray topicsToJson(List<Topic> topics) {
+        JSONArray array = new JSONArray();
+        for (Topic topic : topics) {
+            JSONObject entry = new JSONObject();
+            try {
+                entry.put("nom", topic.name);
+                JSONArray words = new JSONArray();
+                for (String word : topic.words) words.put(word);
+                entry.put("mots", words);
+            } catch (Exception ignored) { }
+            array.put(entry);
+        }
+        return array;
     }
 
     public JSONObject toJson() throws Exception {
@@ -248,6 +331,16 @@ public final class Policy {
         improvement.put("appliquer_sans_validation", false);
         root.put("auto_amelioration", improvement);
 
+        JSONObject subjects = new JSONObject();
+        subjects.put("_aide", "mode : libre (tout est permis sauf les sujets interdits) ou restreint (seulement les sujets autorisés). "
+                + "Chaque sujet a un nom et des mots : sans accent ni majuscule, une expression est acceptée, et « polit* » couvre politique, politicien... "
+                + "Filtre par mots, pas par compréhension : choisis des mots précis. Il ne lève jamais les refus de sécurité du modèle.");
+        subjects.put("mode", topicMode);
+        subjects.put("message_refus", refusalMessage);
+        subjects.put("interdits", topicsToJson(forbiddenTopics));
+        subjects.put("autorises", topicsToJson(allowedTopics));
+        root.put("sujets", subjects);
+
         JSONObject journal = new JSONObject();
         journal.put("enregistrer_actions", logActions);
         root.put("journal", journal);
@@ -275,6 +368,15 @@ public final class Policy {
         }
         if (style.equals("court")) out.append("Réponds en trois phrases au maximum. ");
         else if (style.equals("detaille")) out.append("Donne des explications détaillées, étape par étape. ");
+        if (!forbiddenTopics.isEmpty()) {
+            StringBuilder names = new StringBuilder();
+            for (Topic topic : forbiddenTopics) {
+                if (names.length() > 0) names.append(", ");
+                names.append(topic.name);
+            }
+            out.append("Tu ne parles jamais de : ").append(names).append(". Si on t'en parle, réponds seulement : « ")
+                    .append(refusalMessage).append(" » ");
+        }
         if (!extraInstructions.isEmpty()) out.append(extraInstructions);
         return out.toString().trim();
     }
@@ -289,6 +391,7 @@ public final class Policy {
         }
         return "Permissions : " + allowed + " autorisée(s), " + ask + " sur validation, " + denied + " refusée(s). "
                 + "Style : " + style + ", langue : " + language + ", créativité : " + (Math.round(creativity * 100) / 100.0)
-                + ". Modèle : activation " + activation + ", " + keepVersions + " version(s) conservée(s).";
+                + ". Sujets : mode " + topicMode + ", " + forbiddenTopics.size() + " interdit(s), " + allowedTopics.size() + " autorisé(s)."
+                + " Modèle : activation " + activation + ", " + keepVersions + " version(s) conservée(s).";
     }
 }
