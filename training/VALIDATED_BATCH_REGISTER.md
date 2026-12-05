@@ -135,3 +135,14 @@ Aucun lot ne doit être généré pour atteindre artificiellement le quota. Si 1
 - Comparaison avec les candidats précédents et corpus complet, revue experte, scanner spécialisé et CI restent à effectuer.
 - Compteur inchangé : **0/700 lots ; 0/700 000 exemples**. Les candidats restent en attente de revue.
 - Rapport : `training/audits/LOT_0001_EXTENSION_AUDIT_2026-12-04.md`.
+
+
+## Extension candidate LOT-0001 — 2026-12-05
+
+- Fichier : `training/data/candidates/LOT-0001/mobile_money_security_seed_2026-12-05.jsonl`.
+- 12 nouveaux candidats, IDs `CMCS-LOT0001-CAND-0079` à `CMCS-LOT0001-CAND-0090`; cumul préparatoire : **90/1 000**.
+- Contrôles en mémoire : JSON, schéma, rôles, longueurs, identifiants et comparaison lexicale Jaccard trigrammes >= 0,80 contre les 78 candidats des quatre fichiers datés du 1er au 4 décembre.
+- Aucun doublon exact ou quasi-doublon lexical détecté dans ce périmètre.
+- Comparaison dépôt complet, revue sémantique, scanner DLP spécialisé, revue humaine et CI restent à effectuer. Les 12 exemples restent en attente de revue.
+- Compteur officiel inchangé : **0/700 lots ; 0/700 000 exemples**.
+- Rapport : `training/audits/LOT_0001_EXTENSION_AUDIT_2026-12-05.md`.
