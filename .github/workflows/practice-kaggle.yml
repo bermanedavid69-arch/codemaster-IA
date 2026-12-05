@@ -1,0 +1,64 @@
+name: CodeMaster practice (Kaggle)
+on:
+  schedule:
+    - cron: "0 6 * * 6"
+  workflow_dispatch:
+concurrency:
+  group: codemaster-kaggle-training
+  cancel-in-progress: false
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  practice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Kaggle CLI
+        run: |
+          python -m pip install kaggle
+          mkdir -p "$HOME/.kaggle"
+          printf "%s" "$KAGGLE_API_TOKEN" > "$HOME/.kaggle/access_token"
+          chmod 600 "$HOME/.kaggle/access_token"
+      - name: Run practice on Kaggle GPU
+        run: |
+          if kaggle kernels status "$KAGGLE_USERNAME/codemaster-private-training" 2>&1 | grep -Eiq 'running|queued'; then
+            echo "::notice::Entrainement en cours : pratique reportee."
+            exit 0
+          fi
+          python training/practice/make_kernel.py "$RUNNER_TEMP/kernel"
+          kaggle kernels push -p "$RUNNER_TEMP/kernel" --accelerator NvidiaTeslaT4 --timeout 4500
+          SEEN=0
+          for i in $(seq 1 95); do
+            sleep 60
+            S="$(kaggle kernels status "$KAGGLE_USERNAME/codemaster-practice" 2>&1 || true)"
+            echo "$S"
+            if echo "$S" | grep -Eiq 'running|queued'; then SEEN=1; fi
+            if echo "$S" | grep -Eiq 'error|cancel'; then
+              kaggle kernels logs "$KAGGLE_USERNAME/codemaster-practice" || true
+              exit 1
+            fi
+            if echo "$S" | grep -qi complete && { [ "$SEEN" = 1 ] || [ "$i" -gt 8 ]; }; then
+              kaggle kernels output "$KAGGLE_USERNAME/codemaster-practice" -p "$RUNNER_TEMP/out" --force
+              echo "DONE=1" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          exit 1
+      - name: Propose verified examples
+        if: env.DONE == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          F="$RUNNER_TEMP/out/practice_new.jsonl"
+          if [ -f "$F" ]; then python training/practice/open_pr.py "$F"; else echo "::notice::Aucune solution verifiee."; fi
