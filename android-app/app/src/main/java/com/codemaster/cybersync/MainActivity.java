@@ -309,7 +309,7 @@ public final class MainActivity extends Activity {
         try {
             if (vault.read() != null) scheduleAutomaticSync();
         } catch (Exception ignored) { }
-        status.setText("Fichier de contrôle appliqué. La créativité et le style s'appliquent au prochain message.");
+        status.setText("Fichier de contrôle appliqué. Les sujets bloqués agissent dès le prochain message ; créativité et style aussi.");
     }
 
     private String localModelStatus() {
@@ -477,6 +477,16 @@ public final class MainActivity extends Activity {
         }, 120);
     }
 
+    /** Un sujet interdit a été détecté dans le message : le modèle ne le voit jamais, seule la réponse de refus s'affiche. */
+    private void showBlocked(Policy policy, String reason) {
+        String text = policy.refusalMessage;
+        addAssistantView(text);
+        persistMessage("assistant", text);
+        addCopyFooter(text);
+        subtitle.setText("Sujet bloqué : " + reason);
+        scrollToBottom();
+    }
+
     private void sendMessage() {
         if (generating) return;
         final String message = input.getText().toString().trim();
@@ -498,11 +508,17 @@ public final class MainActivity extends Activity {
             return;
         }
         final String key = apiKey.getText().toString().trim();
+        final Policy policy = Policy.load(this);
+        final String inputBlock = TopicFilter.blockedBy(policy, message, true);
         hideKeyboard();
         input.setText("");
         removeEmptyState();
         addUserBubble(message);
         persistMessage("user", message);
+        if (inputBlock != null) {
+            showBlocked(policy, inputBlock);
+            return;
+        }
         synchronized (streamBuffer) { streamBuffer.setLength(0); }
         currentAssistantView = addAssistantView("\u2026");
         scrollToBottom();
@@ -517,7 +533,7 @@ public final class MainActivity extends Activity {
                     responseMode = "distant";
                     conversationId = result.optString("conversation_id", conversationId);
                 } else if (mode == 2 || !remoteOk) {
-                    reply = callLocal(local, message);
+                    reply = callLocal(local, message, policy);
                     responseMode = localLabel();
                 } else {
                     try {
@@ -526,10 +542,11 @@ public final class MainActivity extends Activity {
                         responseMode = "distant";
                         conversationId = result.optString("conversation_id", conversationId);
                     } catch (Exception remoteError) {
-                        reply = callLocal(local, message);
+                        reply = callLocal(local, message, policy);
                         responseMode = localLabel() + " (secours après erreur distante)";
                     }
                 }
+                if (TopicFilter.blockedBy(policy, reply, false) != null) reply = policy.refusalMessage;
                 getPreferences(0).edit().putString("conversation_id", conversationId).apply();
                 final String finalReply = reply;
                 final String finalMode = responseMode;
@@ -573,18 +590,32 @@ public final class MainActivity extends Activity {
         return postJson(endpoint + "/chat", payload, key);
     }
 
-    private String callEmbedded(String message) throws Exception {
-        Policy policy = Policy.load(this);
+    /** Réponse du modèle intégré, surveillée : au premier mot interdit la génération est stoppée et remplacée par le refus. */
+    private String callEmbedded(String message, Policy policy) throws Exception {
+        final boolean[] violated = {false};
         String reply = LocalEngine.chat(this, message, policy.maxReplyTokens, policy.creativity,
                 policy.systemPromptExtra(), (piece, count) -> {
-            synchronized (streamBuffer) { streamBuffer.append(piece); }
-            ui.post(this::scheduleRender);
+            String snapshot = null;
+            synchronized (streamBuffer) {
+                streamBuffer.append(piece);
+                if (count % 3 == 0) snapshot = streamBuffer.toString();
+            }
+            if (snapshot != null && TopicFilter.blockedBy(policy, snapshot, false) != null) {
+                violated[0] = true;
+                LocalEngine.stop();
+            }
+            if (!violated[0]) ui.post(this::scheduleRender);
         });
+        if (violated[0] || TopicFilter.blockedBy(policy, reply, false) != null) {
+            // On efface aussi le contexte du modèle : il ne garde pas en mémoire le passage interdit.
+            new Thread(LocalEngine::newConversation).start();
+            return policy.refusalMessage;
+        }
         return reply.isEmpty() ? "Réponse vide du modèle." : reply;
     }
 
-    private String callLocal(String endpoint, String message) throws Exception {
-        if (LocalEngine.hasActiveModel(this)) return callEmbedded(message);
+    private String callLocal(String endpoint, String message, Policy policy) throws Exception {
+        if (LocalEngine.hasActiveModel(this)) return callEmbedded(message, policy);
         JSONArray messages = new JSONArray();
         try {
             JSONArray history = new JSONArray(getPreferences(0).getString(HISTORY, "[]"));
@@ -678,7 +709,7 @@ public final class MainActivity extends Activity {
         versionsView = new ModelVersionsView(this, this::onModelChanged);
         root.addView(versionsView, params(-1, -2, 4));
 
-        root.addView(label("Comportement et permissions", 13, MUTED, true), params(-2, -2, 22));
+        root.addView(label("Comportement, sujets et permissions", 13, MUTED, true), params(-2, -2, 22));
         policyView = new PolicyView(this, this::onPolicyChanged);
         root.addView(policyView, params(-1, -2, 6));
 
