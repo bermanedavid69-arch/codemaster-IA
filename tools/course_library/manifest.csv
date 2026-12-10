@@ -1,3 +1,4 @@
 id,level,domain,topic,title,university,source_url,download_url,format,license,training_use,notes
-CS50X,L1,computer_science,programming,CS50x,Harvard,https://cs50.harvard.edu/x/,https://cs50.harvard.edu/x/,,UNKNOWN,REVIEW_REQUIRED,Course landing page; add direct downloadable asset URLs only after verification
-MIT_OCW,L1,programming,python,MIT introductory programming,MIT,https://ocw.mit.edu/collections/introductory-programming/,,,UNKNOWN,REVIEW_REQUIRED,Select individual course materials and direct asset URLs after review
+CS50X,L1,computer_science,programming,CS50x,Harvard,https://cs50.harvard.edu/x/,,,CC-BY-NC-SA-4.0,NOT_ALLOWED,"Non-commercial ShareAlike terms; excluded from CodeMaster commercial training pending legal authorization"
+MIT_OCW,L1,programming,python,MIT introductory programming,MIT,https://ocw.mit.edu/collections/introductory-programming/,,,CC-BY-NC-SA-4.0,NOT_ALLOWED,"Non-commercial ShareAlike terms; excluded from CodeMaster commercial training pending legal authorization"
+GALILEO_NETWORKS,L4,computer_networks,networking,Introduction to Networks,Georgia Gwinnett College,https://oer.galileo.usg.edu/compsci-textbooks/17/,,,CC-BY-4.0,ALLOWED,"License displayed on official catalog page; direct downloadable file URL still required before retrieval"
