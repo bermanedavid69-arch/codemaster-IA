@@ -32,6 +32,7 @@ def main():
     if not tool.is_dir(): raise SystemExit("Course library tool missing on target branch.")
     run([sys.executable, "-m", "pip", "install", "-r", str(tool / "requirements.txt")])
     script = tool / "pipeline.py"
+    run([sys.executable, "-m", "py_compile", str(script)])
     for command in ("init", "audit", "download", "extract"): run([sys.executable, str(script), command], cwd=CHECKOUT)
     library = CHECKOUT / "Cours CodeMaster"
     if not library.exists(): raise SystemExit("Course library was not created.")
