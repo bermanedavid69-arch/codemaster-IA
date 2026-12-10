@@ -1,0 +1,3 @@
+id,level,domain,topic,title,university,source_url,download_url,format,license,training_use,notes
+CS50X,L1,computer_science,programming,CS50x,Harvard,https://cs50.harvard.edu/x/,https://cs50.harvard.edu/x/,,UNKNOWN,REVIEW_REQUIRED,Course landing page; add direct downloadable asset URLs only after verification
+MIT_OCW,L1,programming,python,MIT introductory programming,MIT,https://ocw.mit.edu/collections/introductory-programming/,,,UNKNOWN,REVIEW_REQUIRED,Select individual course materials and direct asset URLs after review
