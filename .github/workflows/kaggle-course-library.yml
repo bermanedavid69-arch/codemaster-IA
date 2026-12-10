@@ -1,0 +1,148 @@
+name: Kaggle course-library bridge
+
+on:
+  push:
+    branches:
+      - feature/university-course-library
+    paths-ignore:
+      - "reports/kaggle/**"
+  workflow_dispatch:
+    inputs:
+      accelerator:
+        description: "Accélérateur Kaggle"
+        required: true
+        type: choice
+        options:
+          - cpu
+          - gpu
+
+permissions:
+  contents: write
+
+concurrency:
+  group: codemaster-kaggle-course-library
+  cancel-in-progress: false
+
+jobs:
+  run-kaggle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Vérifier les secrets
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_KERNEL_REF: ${{ vars.KAGGLE_KERNEL_REF }}
+        run: |
+          if [ -z "$KAGGLE_API_TOKEN" ] || [ -z "$KAGGLE_KERNEL_REF" ]; then
+            echo "::error::Configurer le secret KAGGLE_API_TOKEN et la variable KAGGLE_KERNEL_REF."
+            exit 1
+          fi
+          echo "Configuration Kaggle détectée."
+
+      - name: Récupérer la branche
+        uses: actions/checkout@v4
+        with:
+          ref: feature/university-course-library
+
+      - name: Installer Kaggle CLI
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install kaggle
+          kaggle --version
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+
+      - name: Préparer le kernel
+        env:
+          KAGGLE_KERNEL_REF: ${{ vars.KAGGLE_KERNEL_REF }}
+        run: |
+          mkdir -p /tmp/codemaster-kernel
+          cp tools/course_library/kaggle/run_course_library.py /tmp/codemaster-kernel/
+          python - <<'PY'
+          import json, os
+          ref = os.environ["KAGGLE_KERNEL_REF"].strip()
+          if "/" not in ref or len(ref.split("/")) != 2:
+              raise SystemExit("KAGGLE_KERNEL_REF doit être au format utilisateur/slug")
+          owner, slug = ref.split("/", 1)
+          metadata = {
+              "id": ref,
+              "title": "CodeMaster Course Library",
+              "code_file": "run_course_library.py",
+              "language": "python",
+              "kernel_type": "script",
+              "is_private": True,
+              "enable_gpu": False,
+              "enable_internet": True,
+              "dataset_sources": [],
+              "competition_sources": [],
+              "kernel_sources": []
+          }
+          with open("/tmp/codemaster-kernel/kernel-metadata.json", "w", encoding="utf-8") as f:
+              json.dump(metadata, f, indent=2)
+          PY
+
+      - name: Lancer le kernel Kaggle
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          ACCELERATOR: ${{ inputs.accelerator || 'cpu' }}
+        run: |
+          if [ "$ACCELERATOR" = "gpu" ]; then
+            kaggle kernels push -p /tmp/codemaster-kernel --accelerator NvidiaTeslaT4 --timeout 21600
+          else
+            kaggle kernels push -p /tmp/codemaster-kernel --timeout 21600
+          fi
+
+      - name: Attendre la fin et récupérer les journaux
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_KERNEL_REF: ${{ vars.KAGGLE_KERNEL_REF }}
+        run: |
+          mkdir -p reports/kaggle/latest
+          for attempt in $(seq 1 180); do
+            set +e
+            STATUS="$(kaggle kernels status "$KAGGLE_KERNEL_REF" 2>&1)"
+            CODE=$?
+            set -e
+            printf '%s\n' "$STATUS" | tee reports/kaggle/latest/status.txt
+            if [ "$CODE" -eq 0 ] && echo "$STATUS" | grep -Eiq 'complete|completed'; then
+              break
+            fi
+            if echo "$STATUS" | grep -Eiq 'error|failed'; then
+              kaggle kernels logs "$KAGGLE_KERNEL_REF" > reports/kaggle/latest/kaggle.log 2>&1 || true
+              exit 1
+            fi
+            sleep 60
+          done
+          if ! grep -Eiq 'complete|completed' reports/kaggle/latest/status.txt; then
+            echo "Délai d'attente dépassé." | tee reports/kaggle/latest/timeout.txt
+            kaggle kernels logs "$KAGGLE_KERNEL_REF" > reports/kaggle/latest/kaggle.log 2>&1 || true
+            exit 1
+          fi
+          kaggle kernels logs "$KAGGLE_KERNEL_REF" > reports/kaggle/latest/kaggle.log 2>&1 || true
+          kaggle kernels output "$KAGGLE_KERNEL_REF" -p reports/kaggle/latest/output -o
+
+      - name: Archiver les sorties
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codemaster-kaggle-course-library
+          path: reports/kaggle/latest/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publier les rapports texte sur la branche
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p reports/kaggle/latest
+          find reports/kaggle/latest -type f ! -name '*.zip' ! -name '*.pdf' -size +5M -delete
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/kaggle/latest
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(kaggle): archive course-library run reports"
+            git push origin HEAD:feature/university-course-library
+          else
+            echo "Aucun rapport texte nouveau à publier."
+          fi
