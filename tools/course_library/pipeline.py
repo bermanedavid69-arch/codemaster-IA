@@ -60,7 +60,7 @@ def download():
     for r in rows:
         rid=r.get("id","").strip(); url=r.get("download_url","").strip()
         if not rid or not url: continue
-        if urlparse(url).scheme!="https" or r.get("license","").upper() in ("","UNKNOWN") or r.get("training_use","").upper()=="REVIEW_REQUIRED":
+        if urlparse(url).scheme!="https" or r.get("license","").upper() in ("","UNKNOWN") or r.get("training_use","").upper()!="ALLOWED":
             print(f"SKIP {rid}: URL ou licence/droits à vérifier"); continue
         if r.get("training_use","").upper() not in ("ALLOWED","NOT_ALLOWED"): print(f"SKIP {rid}: statut d'usage invalide"); continue
         try:
