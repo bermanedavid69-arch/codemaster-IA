@@ -1,0 +1,1382 @@
+[
+ {
+  "title": "Échange de clés Diffie-Hellman basé sur les courbes elliptiques",
+  "url": "https://fr.wikipedia.org/wiki/%C3%89change_de_cl%C3%A9s_Diffie-Hellman_bas%C3%A9_sur_les_courbes_elliptiques",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Écoute (surveillance)",
+  "url": "https://fr.wikipedia.org/wiki/%C3%89coute_(surveillance)",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Élément",
+  "url": "https://fr.wikipedia.org/wiki/%C3%89l%C3%A9ment",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Élément sécurisé",
+  "url": "https://fr.wikipedia.org/wiki/%C3%89l%C3%A9ment_s%C3%A9curis%C3%A9",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Équation des télécommunications",
+  "url": "https://fr.wikipedia.org/wiki/%C3%89quation_des_t%C3%A9l%C3%A9communications",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "3G",
+  "url": "https://fr.wikipedia.org/wiki/3G",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "3rd Generation Partnership Project",
+  "url": "https://fr.wikipedia.org/wiki/3rd_Generation_Partnership_Project",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "4G",
+  "url": "https://fr.wikipedia.org/wiki/4G",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "5G",
+  "url": "https://fr.wikipedia.org/wiki/5G",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "5G NR",
+  "url": "https://fr.wikipedia.org/wiki/5G_NR",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "AES",
+  "url": "https://fr.wikipedia.org/wiki/AES",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "ARM (entreprise)",
+  "url": "https://fr.wikipedia.org/wiki/ARM_(entreprise)",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "ARM Cortex-M",
+  "url": "https://fr.wikipedia.org/wiki/ARM_Cortex-M",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "ARMv8",
+  "url": "https://fr.wikipedia.org/wiki/ARMv8",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Aaron Rodgers",
+  "url": "https://fr.wikipedia.org/wiki/Aaron_Rodgers",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Accès à Internet",
+  "url": "https://fr.wikipedia.org/wiki/Acc%C3%A8s_%C3%A0_Internet",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "Adresse IP",
+  "url": "https://fr.wikipedia.org/wiki/Adresse_IP",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Advanced Encryption Standard",
+  "url": "https://fr.wikipedia.org/wiki/Advanced_Encryption_Standard",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Airalo",
+  "url": "https://fr.wikipedia.org/wiki/Airalo",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Alcatel",
+  "url": "https://fr.wikipedia.org/wiki/Alcatel",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "Alimentation sans interruption",
+  "url": "https://fr.wikipedia.org/wiki/Alimentation_sans_interruption",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Alliance FIDO",
+  "url": "https://fr.wikipedia.org/wiki/Alliance_FIDO",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Antenne isotrope",
+  "url": "https://fr.wikipedia.org/wiki/Antenne_isotrope",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Appareil informatique",
+  "url": "https://fr.wikipedia.org/wiki/Appareil_informatique",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Apple Card",
+  "url": "https://fr.wikipedia.org/wiki/Apple_Card",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Apple M5",
+  "url": "https://fr.wikipedia.org/wiki/Apple_M5",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Apple Pay",
+  "url": "https://fr.wikipedia.org/wiki/Apple_Pay",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Architecture ARM",
+  "url": "https://fr.wikipedia.org/wiki/Architecture_ARM",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Architecture MIPS",
+  "url": "https://fr.wikipedia.org/wiki/Architecture_MIPS",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Arduino",
+  "url": "https://fr.wikipedia.org/wiki/Arduino",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Audit",
+  "url": "https://fr.wikipedia.org/wiki/Audit",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Audit de sécurité",
+  "url": "https://fr.wikipedia.org/wiki/Audit_de_s%C3%A9curit%C3%A9",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Audit informatique",
+  "url": "https://fr.wikipedia.org/wiki/Audit_informatique",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Auditeur",
+  "url": "https://fr.wikipedia.org/wiki/Auditeur",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Auditeur de Sécurité Qualifié",
+  "url": "https://fr.wikipedia.org/wiki/Auditeur_de_S%C3%A9curit%C3%A9_Qualifi%C3%A9",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Base Station Subsystem",
+  "url": "https://fr.wikipedia.org/wiki/Base_Station_Subsystem",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Base de lancement de Cap Canaveral",
+  "url": "https://fr.wikipedia.org/wiki/Base_de_lancement_de_Cap_Canaveral",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Base transceiver station",
+  "url": "https://fr.wikipedia.org/wiki/Base_transceiver_station",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Biga*Ranx",
+  "url": "https://fr.wikipedia.org/wiki/Biga*Ranx",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Bilan de liaison",
+  "url": "https://fr.wikipedia.org/wiki/Bilan_de_liaison",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Bluetooth",
+  "url": "https://fr.wikipedia.org/wiki/Bluetooth",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Breach and attack simulation",
+  "url": "https://fr.wikipedia.org/wiki/Breach_and_attack_simulation",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Burp Suite",
+  "url": "https://fr.wikipedia.org/wiki/Burp_Suite",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Bus informatique",
+  "url": "https://fr.wikipedia.org/wiki/Bus_informatique",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "C (langage)",
+  "url": "https://fr.wikipedia.org/wiki/C_(langage)",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Card Application Toolkit",
+  "url": "https://fr.wikipedia.org/wiki/Card_Application_Toolkit",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Carte à puce",
+  "url": "https://fr.wikipedia.org/wiki/Carte_%C3%A0_puce",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Carte SIM",
+  "url": "https://fr.wikipedia.org/wiki/Carte_SIM",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Carte d'identité belge",
+  "url": "https://fr.wikipedia.org/wiki/Carte_d%27identit%C3%A9_belge",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Cerveau humain",
+  "url": "https://fr.wikipedia.org/wiki/Cerveau_humain",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Chiffrement",
+  "url": "https://fr.wikipedia.org/wiki/Chiffrement",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Chiffrement RSA",
+  "url": "https://fr.wikipedia.org/wiki/Chiffrement_RSA",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Chiffrement symétrique cherchable",
+  "url": "https://fr.wikipedia.org/wiki/Chiffrement_sym%C3%A9trique_cherchable",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Code PUK",
+  "url": "https://fr.wikipedia.org/wiki/Code_PUK",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Compétition de factorisation RSA",
+  "url": "https://fr.wikipedia.org/wiki/Comp%C3%A9tition_de_factorisation_RSA",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Compilateur",
+  "url": "https://fr.wikipedia.org/wiki/Compilateur",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Cortex préfrontal",
+  "url": "https://fr.wikipedia.org/wiki/Cortex_pr%C3%A9frontal",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Courbe elliptique",
+  "url": "https://fr.wikipedia.org/wiki/Courbe_elliptique",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Crypto-agilité",
+  "url": "https://fr.wikipedia.org/wiki/Crypto-agilit%C3%A9",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Cryptographie",
+  "url": "https://fr.wikipedia.org/wiki/Cryptographie",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Cryptographie asymétrique",
+  "url": "https://fr.wikipedia.org/wiki/Cryptographie_asym%C3%A9trique",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Cryptographie post-quantique",
+  "url": "https://fr.wikipedia.org/wiki/Cryptographie_post-quantique",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Cryptographie quantique",
+  "url": "https://fr.wikipedia.org/wiki/Cryptographie_quantique",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Cryptographie sur les courbes hyperelliptiques",
+  "url": "https://fr.wikipedia.org/wiki/Cryptographie_sur_les_courbes_hyperelliptiques",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Cryptographie symétrique",
+  "url": "https://fr.wikipedia.org/wiki/Cryptographie_sym%C3%A9trique",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Cryptomonnaie",
+  "url": "https://fr.wikipedia.org/wiki/Cryptomonnaie",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Diameter",
+  "url": "https://fr.wikipedia.org/wiki/Diameter",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Domain Name System Security Extensions",
+  "url": "https://fr.wikipedia.org/wiki/Domain_Name_System_Security_Extensions",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Dynamic Host Configuration Protocol",
+  "url": "https://fr.wikipedia.org/wiki/Dynamic_Host_Configuration_Protocol",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "EN-DC",
+  "url": "https://fr.wikipedia.org/wiki/EN-DC",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "ERMES",
+  "url": "https://fr.wikipedia.org/wiki/ERMES",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "ESIM",
+  "url": "https://fr.wikipedia.org/wiki/ESIM",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "ESP32",
+  "url": "https://fr.wikipedia.org/wiki/ESP32",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Elliptic curve digital signature algorithm",
+  "url": "https://fr.wikipedia.org/wiki/Elliptic_curve_digital_signature_algorithm",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Escroquerie de l'échange de carte SIM",
+  "url": "https://fr.wikipedia.org/wiki/Escroquerie_de_l%27%C3%A9change_de_carte_SIM",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Extensible Authentication Protocol",
+  "url": "https://fr.wikipedia.org/wiki/Extensible_Authentication_Protocol",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "FR-Alert",
+  "url": "https://fr.wikipedia.org/wiki/FR-Alert",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Fabrication cellulaire",
+  "url": "https://fr.wikipedia.org/wiki/Fabrication_cellulaire",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Faisceau hertzien",
+  "url": "https://fr.wikipedia.org/wiki/Faisceau_hertzien",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Flipper Zero",
+  "url": "https://fr.wikipedia.org/wiki/Flipper_Zero",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Fonction de hachage",
+  "url": "https://fr.wikipedia.org/wiki/Fonction_de_hachage",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Format ouvert",
+  "url": "https://fr.wikipedia.org/wiki/Format_ouvert",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Forwarding information base",
+  "url": "https://fr.wikipedia.org/wiki/Forwarding_information_base",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Fréquences de téléphonie mobile en France",
+  "url": "https://fr.wikipedia.org/wiki/Fr%C3%A9quences_de_t%C3%A9l%C3%A9phonie_mobile_en_France",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "Freebox",
+  "url": "https://fr.wikipedia.org/wiki/Freebox",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "GSM",
+  "url": "https://fr.wikipedia.org/wiki/GSM",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "GSM-R",
+  "url": "https://fr.wikipedia.org/wiki/GSM-R",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "GSM Association",
+  "url": "https://fr.wikipedia.org/wiki/GSM_Association",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "Gestion de l'énergie des systèmes embarqués",
+  "url": "https://fr.wikipedia.org/wiki/Gestion_de_l%27%C3%A9nergie_des_syst%C3%A8mes_embarqu%C3%A9s",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Global System for Mobile Communications",
+  "url": "https://fr.wikipedia.org/wiki/Global_System_for_Mobile_Communications",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Google Play",
+  "url": "https://fr.wikipedia.org/wiki/Google_Play",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Gortoz a ran",
+  "url": "https://fr.wikipedia.org/wiki/Gortoz_a_ran",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Hacking éthique",
+  "url": "https://fr.wikipedia.org/wiki/Hacking_%C3%A9thique",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Histoire d'Internet",
+  "url": "https://fr.wikipedia.org/wiki/Histoire_d%27Internet",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Histoire de la cryptologie",
+  "url": "https://fr.wikipedia.org/wiki/Histoire_de_la_cryptologie",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Histoire des téléphones mobiles",
+  "url": "https://fr.wikipedia.org/wiki/Histoire_des_t%C3%A9l%C3%A9phones_mobiles",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Holafly",
+  "url": "https://fr.wikipedia.org/wiki/Holafly",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Hypertext Transfer Protocol",
+  "url": "https://fr.wikipedia.org/wiki/Hypertext_Transfer_Protocol",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "I2C",
+  "url": "https://fr.wikipedia.org/wiki/I2C",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "IEEE 802.11ac",
+  "url": "https://fr.wikipedia.org/wiki/IEEE_802.11ac",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "IMSI-catcher",
+  "url": "https://fr.wikipedia.org/wiki/IMSI-catcher",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "IP over Avian Carriers",
+  "url": "https://fr.wikipedia.org/wiki/IP_over_Avian_Carriers",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "IPhone 14",
+  "url": "https://fr.wikipedia.org/wiki/IPhone_14",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "ISO/CEI 7810",
+  "url": "https://fr.wikipedia.org/wiki/ISO/CEI_7810",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Informatique",
+  "url": "https://fr.wikipedia.org/wiki/Informatique",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Intégrité (cryptographie)",
+  "url": "https://fr.wikipedia.org/wiki/Int%C3%A9grit%C3%A9_(cryptographie)",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "International Mobile Subscriber Identity",
+  "url": "https://fr.wikipedia.org/wiki/International_Mobile_Subscriber_Identity",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Internet Protocol",
+  "url": "https://fr.wikipedia.org/wiki/Internet_Protocol",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Interruption matérielle",
+  "url": "https://fr.wikipedia.org/wiki/Interruption_mat%C3%A9rielle",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Interruption volontaire de grossesse",
+  "url": "https://fr.wikipedia.org/wiki/Interruption_volontaire_de_grossesse",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Isolation des systèmes temps réel",
+  "url": "https://fr.wikipedia.org/wiki/Isolation_des_syst%C3%A8mes_temps_r%C3%A9el",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Java Card",
+  "url": "https://fr.wikipedia.org/wiki/Java_Card",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Jitsi",
+  "url": "https://fr.wikipedia.org/wiki/Jitsi",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Karsten Nohl",
+  "url": "https://fr.wikipedia.org/wiki/Karsten_Nohl",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Kolet",
+  "url": "https://fr.wikipedia.org/wiki/Kolet",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "LTE (réseaux mobiles)",
+  "url": "https://fr.wikipedia.org/wiki/LTE_(r%C3%A9seaux_mobiles)",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "LTE Advanced",
+  "url": "https://fr.wikipedia.org/wiki/LTE_Advanced",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Langage d'assemblage typé",
+  "url": "https://fr.wikipedia.org/wiki/Langage_d%27assemblage_typ%C3%A9",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Langage de programmation de bas niveau",
+  "url": "https://fr.wikipedia.org/wiki/Langage_de_programmation_de_bas_niveau",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Lidar",
+  "url": "https://fr.wikipedia.org/wiki/Lidar",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Lisp",
+  "url": "https://fr.wikipedia.org/wiki/Lisp",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Liste de drones",
+  "url": "https://fr.wikipedia.org/wiki/Liste_de_drones",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Liste de sigles de quatre caractères",
+  "url": "https://fr.wikipedia.org/wiki/Liste_de_sigles_de_quatre_caract%C3%A8res",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Liste de systèmes d'exploitation",
+  "url": "https://fr.wikipedia.org/wiki/Liste_de_syst%C3%A8mes_d%27exploitation",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Liste des logiciels SIP",
+  "url": "https://fr.wikipedia.org/wiki/Liste_des_logiciels_SIP",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Liste des opérateurs de réseau mobile en France",
+  "url": "https://fr.wikipedia.org/wiki/Liste_des_op%C3%A9rateurs_de_r%C3%A9seau_mobile_en_France",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "LoRa",
+  "url": "https://fr.wikipedia.org/wiki/LoRa",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Loi Veil",
+  "url": "https://fr.wikipedia.org/wiki/Loi_Veil",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Loi relative au renseignement",
+  "url": "https://fr.wikipedia.org/wiki/Loi_relative_au_renseignement",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "MIMO (télécommunications)",
+  "url": "https://fr.wikipedia.org/wiki/MIMO_(t%C3%A9l%C3%A9communications)",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "MIMO massif",
+  "url": "https://fr.wikipedia.org/wiki/MIMO_massif",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "MQTT",
+  "url": "https://fr.wikipedia.org/wiki/MQTT",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "MULTOS",
+  "url": "https://fr.wikipedia.org/wiki/MULTOS",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Margaret Hamilton (scientifique)",
+  "url": "https://fr.wikipedia.org/wiki/Margaret_Hamilton_(scientifique)",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Microcontrôleur",
+  "url": "https://fr.wikipedia.org/wiki/Microcontr%C3%B4leur",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Microcontrôleur PIC",
+  "url": "https://fr.wikipedia.org/wiki/Microcontr%C3%B4leur_PIC",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Mobile Satellite Ventures",
+  "url": "https://fr.wikipedia.org/wiki/Mobile_Satellite_Ventures",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Mobile security management",
+  "url": "https://fr.wikipedia.org/wiki/Mobile_security_management",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Modèle OSI",
+  "url": "https://fr.wikipedia.org/wiki/Mod%C3%A8le_OSI",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Moxie Marlinspike",
+  "url": "https://fr.wikipedia.org/wiki/Moxie_Marlinspike",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "NR",
+  "url": "https://fr.wikipedia.org/wiki/NR",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "NSO Group",
+  "url": "https://fr.wikipedia.org/wiki/NSO_Group",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Near-field communication",
+  "url": "https://fr.wikipedia.org/wiki/Near-field_communication",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "NetBIOS",
+  "url": "https://fr.wikipedia.org/wiki/NetBIOS",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Nombre RSA",
+  "url": "https://fr.wikipedia.org/wiki/Nombre_RSA",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "OFDMA",
+  "url": "https://fr.wikipedia.org/wiki/OFDMA",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Oberthur Technologies",
+  "url": "https://fr.wikipedia.org/wiki/Oberthur_Technologies",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Opérateur de réseau mobile",
+  "url": "https://fr.wikipedia.org/wiki/Op%C3%A9rateur_de_r%C3%A9seau_mobile",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "Opérateur de réseau mobile virtuel",
+  "url": "https://fr.wikipedia.org/wiki/Op%C3%A9rateur_de_r%C3%A9seau_mobile_virtuel",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "Ordonnancement (informatique)",
+  "url": "https://fr.wikipedia.org/wiki/Ordonnancement_(informatique)",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Parrot OS",
+  "url": "https://fr.wikipedia.org/wiki/Parrot_OS",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Parti républicain (États-Unis)",
+  "url": "https://fr.wikipedia.org/wiki/Parti_r%C3%A9publicain_(%C3%89tats-Unis)",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Permis de conduire européen",
+  "url": "https://fr.wikipedia.org/wiki/Permis_de_conduire_europ%C3%A9en",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Planification de mouvement",
+  "url": "https://fr.wikipedia.org/wiki/Planification_de_mouvement",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Plateforme nationale des interceptions judiciaires",
+  "url": "https://fr.wikipedia.org/wiki/Plateforme_nationale_des_interceptions_judiciaires",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "PlayStation",
+  "url": "https://fr.wikipedia.org/wiki/PlayStation",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Problème RSA",
+  "url": "https://fr.wikipedia.org/wiki/Probl%C3%A8me_RSA",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Professeur des écoles",
+  "url": "https://fr.wikipedia.org/wiki/Professeur_des_%C3%A9coles",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Programme informatique",
+  "url": "https://fr.wikipedia.org/wiki/Programme_informatique",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Protocole AAA",
+  "url": "https://fr.wikipedia.org/wiki/Protocole_AAA",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Protocole CAN",
+  "url": "https://fr.wikipedia.org/wiki/Protocole_CAN",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Protocole réseau",
+  "url": "https://fr.wikipedia.org/wiki/Protocole_r%C3%A9seau",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Proton VPN",
+  "url": "https://fr.wikipedia.org/wiki/Proton_VPN",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Quadrirotor FPV",
+  "url": "https://fr.wikipedia.org/wiki/Quadrirotor_FPV",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Rán",
+  "url": "https://fr.wikipedia.org/wiki/R%C3%A1n",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Réseau de téléphonie mobile",
+  "url": "https://fr.wikipedia.org/wiki/R%C3%A9seau_de_t%C3%A9l%C3%A9phonie_mobile",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "Réseau social (Internet)",
+  "url": "https://fr.wikipedia.org/wiki/R%C3%A9seau_social_(Internet)",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "RS-232",
+  "url": "https://fr.wikipedia.org/wiki/RS-232",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "RSA",
+  "url": "https://fr.wikipedia.org/wiki/RSA",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "RSA Security",
+  "url": "https://fr.wikipedia.org/wiki/RSA_Security",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Radiothérapie",
+  "url": "https://fr.wikipedia.org/wiki/Radioth%C3%A9rapie",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Ran",
+  "url": "https://fr.wikipedia.org/wiki/Ran",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Ran-D",
+  "url": "https://fr.wikipedia.org/wiki/Ran-D",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "RanXerox",
+  "url": "https://fr.wikipedia.org/wiki/RanXerox",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Ran (film)",
+  "url": "https://fr.wikipedia.org/wiki/Ran_(film)",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Rapport signal sur bruit",
+  "url": "https://fr.wikipedia.org/wiki/Rapport_signal_sur_bruit",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Raspberry Pi",
+  "url": "https://fr.wikipedia.org/wiki/Raspberry_Pi",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Remote Authentication Dial-In User Service",
+  "url": "https://fr.wikipedia.org/wiki/Remote_Authentication_Dial-In_User_Service",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Revenu de solidarité active",
+  "url": "https://fr.wikipedia.org/wiki/Revenu_de_solidarit%C3%A9_active",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "Roland Moreno",
+  "url": "https://fr.wikipedia.org/wiki/Roland_Moreno",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Routeur",
+  "url": "https://fr.wikipedia.org/wiki/Routeur",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Sécurité informatique des véhicules",
+  "url": "https://fr.wikipedia.org/wiki/S%C3%A9curit%C3%A9_informatique_des_v%C3%A9hicules",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "SIP",
+  "url": "https://fr.wikipedia.org/wiki/SIP",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Saily",
+  "url": "https://fr.wikipedia.org/wiki/Saily",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Saison 2003 de Sébastien Loeb en sport automobile",
+  "url": "https://fr.wikipedia.org/wiki/Saison_2003_de_S%C3%A9bastien_Loeb_en_sport_automobile",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Saison 2006 de Sébastien Loeb en sport automobile",
+  "url": "https://fr.wikipedia.org/wiki/Saison_2006_de_S%C3%A9bastien_Loeb_en_sport_automobile",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Saison 2011 de Sébastien Loeb en sport automobile",
+  "url": "https://fr.wikipedia.org/wiki/Saison_2011_de_S%C3%A9bastien_Loeb_en_sport_automobile",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Saisons de Plus belle la vie, encore plus belle",
+  "url": "https://fr.wikipedia.org/wiki/Saisons_de_Plus_belle_la_vie,_encore_plus_belle",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Satellite de télécommunications",
+  "url": "https://fr.wikipedia.org/wiki/Satellite_de_t%C3%A9l%C3%A9communications",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "Secure Shell",
+  "url": "https://fr.wikipedia.org/wiki/Secure_Shell",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Serial Peripheral Interface",
+  "url": "https://fr.wikipedia.org/wiki/Serial_Peripheral_Interface",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Session Initiation Protocol",
+  "url": "https://fr.wikipedia.org/wiki/Session_Initiation_Protocol",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Short Message Service",
+  "url": "https://fr.wikipedia.org/wiki/Short_Message_Service",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Simius",
+  "url": "https://fr.wikipedia.org/wiki/Simius",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Sipeed",
+  "url": "https://fr.wikipedia.org/wiki/Sipeed",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Socket",
+  "url": "https://fr.wikipedia.org/wiki/Socket",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Solvatation",
+  "url": "https://fr.wikipedia.org/wiki/Solvatation",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Station Princesse Élisabeth",
+  "url": "https://fr.wikipedia.org/wiki/Station_Princesse_%C3%89lisabeth",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Station de base",
+  "url": "https://fr.wikipedia.org/wiki/Station_de_base",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Station spatiale chinoise",
+  "url": "https://fr.wikipedia.org/wiki/Station_spatiale_chinoise",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "ingenierie_cellulaire"
+ },
+ {
+  "title": "Stream Control Transmission Protocol",
+  "url": "https://fr.wikipedia.org/wiki/Stream_Control_Transmission_Protocol",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Suite des protocoles Internet",
+  "url": "https://fr.wikipedia.org/wiki/Suite_des_protocoles_Internet",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Système d'exploitation",
+  "url": "https://fr.wikipedia.org/wiki/Syst%C3%A8me_d%27exploitation",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Système d'exploitation embarqué",
+  "url": "https://fr.wikipedia.org/wiki/Syst%C3%A8me_d%27exploitation_embarqu%C3%A9",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Système d'exploitation pour carte à puce",
+  "url": "https://fr.wikipedia.org/wiki/Syst%C3%A8me_d%27exploitation_pour_carte_%C3%A0_puce",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Système de signalisation no 7",
+  "url": "https://fr.wikipedia.org/wiki/Syst%C3%A8me_de_signalisation_no_7",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Système embarqué",
+  "url": "https://fr.wikipedia.org/wiki/Syst%C3%A8me_embarqu%C3%A9",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Système embarqué mobile",
+  "url": "https://fr.wikipedia.org/wiki/Syst%C3%A8me_embarqu%C3%A9_mobile",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Système temps réel",
+  "url": "https://fr.wikipedia.org/wiki/Syst%C3%A8me_temps_r%C3%A9el",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "Télécommunications",
+  "url": "https://fr.wikipedia.org/wiki/T%C3%A9l%C3%A9communications",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "Téléphone mobile",
+  "url": "https://fr.wikipedia.org/wiki/T%C3%A9l%C3%A9phone_mobile",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "Téléphonie mobile",
+  "url": "https://fr.wikipedia.org/wiki/T%C3%A9l%C3%A9phonie_mobile",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "Test d'intrusion",
+  "url": "https://fr.wikipedia.org/wiki/Test_d%27intrusion",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "Transatel",
+  "url": "https://fr.wikipedia.org/wiki/Transatel",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Transmission Control Protocol",
+  "url": "https://fr.wikipedia.org/wiki/Transmission_Control_Protocol",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Transport Layer Security",
+  "url": "https://fr.wikipedia.org/wiki/Transport_Layer_Security",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Trusted Platform Module",
+  "url": "https://fr.wikipedia.org/wiki/Trusted_Platform_Module",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "UART",
+  "url": "https://fr.wikipedia.org/wiki/UART",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "Universal Mobile Telecommunications System",
+  "url": "https://fr.wikipedia.org/wiki/Universal_Mobile_Telecommunications_System",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "VIGIK+",
+  "url": "https://fr.wikipedia.org/wiki/VIGIK%2B",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "cartes_puce"
+ },
+ {
+  "title": "Zephyr (système d'exploitation)",
+  "url": "https://fr.wikipedia.org/wiki/Zephyr_(syst%C3%A8me_d%27exploitation)",
+  "license": "CC BY-SA (auteurs : historique de la page)",
+  "topic": "embarque_bas_niveau"
+ },
+ {
+  "title": "RFC 2865 - RADIUS",
+  "url": "https://www.rfc-editor.org/rfc/rfc2865",
+  "license": "IETF Trust (RFC, redistribution autorisée avec mention)",
+  "topic": "securite_audit_telecom"
+ },
+ {
+  "title": "RFC 3550 - RTP",
+  "url": "https://www.rfc-editor.org/rfc/rfc3550",
+  "license": "IETF Trust (RFC, redistribution autorisée avec mention)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "RFC 4301 - Architecture IPsec",
+  "url": "https://www.rfc-editor.org/rfc/rfc4301",
+  "license": "IETF Trust (RFC, redistribution autorisée avec mention)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "RFC 4960 - SCTP",
+  "url": "https://www.rfc-editor.org/rfc/rfc4960",
+  "license": "IETF Trust (RFC, redistribution autorisée avec mention)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "RFC 5280 - Certificats X.509 PKI",
+  "url": "https://www.rfc-editor.org/rfc/rfc5280",
+  "license": "IETF Trust (RFC, redistribution autorisée avec mention)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "RFC 6733 - Diameter",
+  "url": "https://www.rfc-editor.org/rfc/rfc6733",
+  "license": "IETF Trust (RFC, redistribution autorisée avec mention)",
+  "topic": "reseaux_mobiles"
+ },
+ {
+  "title": "RFC 7296 - IKEv2",
+  "url": "https://www.rfc-editor.org/rfc/rfc7296",
+  "license": "IETF Trust (RFC, redistribution autorisée avec mention)",
+  "topic": "crypto_securite"
+ },
+ {
+  "title": "RFC 793 - TCP",
+  "url": "https://www.rfc-editor.org/rfc/rfc793",
+  "license": "IETF Trust (RFC, redistribution autorisée avec mention)",
+  "topic": "protocoles_interfaces"
+ },
+ {
+  "title": "RFC 8446 - TLS 1.3",
+  "url": "https://www.rfc-editor.org/rfc/rfc8446",
+  "license": "IETF Trust (RFC, redistribution autorisée avec mention)",
+  "topic": "crypto_securite"
+ }
+]
