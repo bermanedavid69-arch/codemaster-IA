@@ -70,6 +70,7 @@ public final class MainActivity extends Activity {
     private TextView status, subtitle, sendButton, modelInfo, currentAssistantView;
     private ModelVersionsView versionsView;
     private PolicyView policyView;
+    private BehaviorView behaviorView;
     private TokenVault vault;
     private String conversationId;
     private volatile boolean generating;
@@ -593,25 +594,63 @@ public final class MainActivity extends Activity {
     /** Réponse du modèle intégré, surveillée : au premier mot interdit la génération est stoppée et remplacée par le refus. */
     private String callEmbedded(String message, Policy policy) throws Exception {
         final boolean[] violated = {false};
-        String reply = LocalEngine.chat(this, message, policy.maxReplyTokens, policy.creativity,
-                policy.systemPromptExtra(), (piece, count) -> {
-            String snapshot = null;
+        final Behavior behavior = Behavior.load(this);
+
+        final ActionAgent.Model model = text -> {
+            final StringBuilder acc = new StringBuilder();
+            return LocalEngine.chat(
+                    this,
+                    text,
+                    behavior.maxReplyTokens,
+                    behavior.temperature,
+                    behavior.prompt,
+                    (piece, count) -> {
+                        acc.append(piece);
+                        String snapshot = null;
+
+                        synchronized (streamBuffer) {
+                            streamBuffer.append(piece);
+                            if (count % 3 == 0) {
+                                snapshot = streamBuffer.toString();
+                            }
+                        }
+
+                        if (snapshot != null &&
+                                TopicFilter.blockedBy(policy, snapshot, false) != null) {
+                            violated[0] = true;
+                            LocalEngine.stop();
+                        }
+
+                        // Ligne ACTION terminée : on arrête la génération (le modèle ne doit pas inventer le résultat).
+                        if (ActionParser.complete(acc)) {
+                            LocalEngine.interrupt();
+                        }
+
+                        if (!violated[0]) {
+                            ui.post(this::scheduleRender);
+                        }
+                    });
+        };
+
+        final ActionAgent.Outcome outcome = ActionAgent.run(this, behavior, message, model, line -> {
             synchronized (streamBuffer) {
-                streamBuffer.append(piece);
-                if (count % 3 == 0) snapshot = streamBuffer.toString();
+                streamBuffer.append(line);
             }
-            if (snapshot != null && TopicFilter.blockedBy(policy, snapshot, false) != null) {
-                violated[0] = true;
-                LocalEngine.stop();
-            }
-            if (!violated[0]) ui.post(this::scheduleRender);
+            ui.post(this::scheduleRender);
         });
-        if (violated[0] || TopicFilter.blockedBy(policy, reply, false) != null) {
+
+        if (violated[0] ||
+                TopicFilter.blockedBy(policy, outcome.modelText, false) != null) {
+
             // On efface aussi le contexte du modèle : il ne garde pas en mémoire le passage interdit.
             new Thread(LocalEngine::newConversation).start();
+
             return policy.refusalMessage;
         }
-        return reply.isEmpty() ? "Réponse vide du modèle." : reply;
+
+        return outcome.display.isEmpty()
+                ? "Réponse vide du modèle."
+                : outcome.display;
     }
 
     private String callLocal(String endpoint, String message, Policy policy) throws Exception {
@@ -709,7 +748,11 @@ public final class MainActivity extends Activity {
         versionsView = new ModelVersionsView(this, this::onModelChanged);
         root.addView(versionsView, params(-1, -2, 4));
 
-        root.addView(label("Comportement, sujets et permissions", 13, MUTED, true), params(-2, -2, 22));
+        root.addView(label("Comportement et permissions de l'IA (comportement.txt)", 13, MUTED, true), params(-2, -2, 22));
+        behaviorView = new BehaviorView(this);
+        root.addView(behaviorView, params(-1, -2, 6));
+
+        root.addView(label("Sujets filtrés, mises à jour et journal (policy.json)", 13, MUTED, true), params(-2, -2, 22));
         policyView = new PolicyView(this, this::onPolicyChanged);
         root.addView(policyView, params(-1, -2, 6));
 
@@ -808,6 +851,10 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (behaviorView != null && behaviorView.handleResult(requestCode, resultCode, data)) {
+            return;
+        }
+
         if (policyView != null && policyView.handleResult(requestCode, resultCode, data)) return;
         if (requestCode == PICK_MODEL && resultCode == RESULT_OK && data != null && data.getData() != null) {
             importModel(data.getData());

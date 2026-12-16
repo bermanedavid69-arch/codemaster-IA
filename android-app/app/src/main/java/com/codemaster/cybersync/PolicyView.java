@@ -15,7 +15,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Réglages « comportement et permissions » : voir, exporter, importer ou réinitialiser le fichier de contrôle. */
+/** Réglages « sujets filtrés, mises à jour et journal » : voir, exporter, importer ou réinitialiser policy.json. */
 final class PolicyView extends LinearLayout {
     interface Listener { void onPolicyChanged(); }
 
@@ -24,7 +24,6 @@ final class PolicyView extends LinearLayout {
     private static final int SURFACE = Color.parseColor("#1B1B1F");
     private static final int TEXT = Color.parseColor("#ECECEF");
     private static final int MUTED = Color.parseColor("#8C8C96");
-    private static final int WARNING = Color.parseColor("#FFCC80");
 
     private final Activity activity;
     private final Listener listener;
@@ -52,21 +51,22 @@ final class PolicyView extends LinearLayout {
         dp.topMargin = dp(8);
         addView(details, dp);
 
-        addButton("Exporter le fichier de contrôle", v -> {
+        addButton("Exporter policy.json (sujets, mises à jour, journal)", v -> {
             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("application/json");
             intent.putExtra(Intent.EXTRA_TITLE, "codemaster-policy.json");
             activity.startActivityForResult(intent, REQUEST_EXPORT);
         });
-        addButton("Importer un fichier de contrôle", v -> {
+        addButton("Importer un policy.json", v -> {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("*/*");
             activity.startActivityForResult(intent, REQUEST_IMPORT);
         });
-        addButton("Réinitialiser (valeurs prudentes)", v -> new AlertDialog.Builder(activity)
-                .setMessage("Revenir aux valeurs prudentes : tout sur validation, style normal ?")
+        addButton("Réinitialiser (valeurs par défaut)", v -> new AlertDialog.Builder(activity)
+                .setMessage("Revenir aux valeurs par défaut : aucun sujet filtré, mises à jour sur validation ? "
+                        + "(Le comportement et les permissions de l'IA ne changent pas : ils sont dans comportement.txt.)")
                 .setPositiveButton("Oui", (d, w) -> apply(Policy.defaults()))
                 .setNegativeButton("Non", null)
                 .show());
@@ -99,9 +99,13 @@ final class PolicyView extends LinearLayout {
         Policy policy = Policy.load(activity);
         summary.setText(policy.summary());
         StringBuilder text = new StringBuilder();
-        for (String capability : Policy.CAPABILITIES) {
-            text.append(capability).append(" : ").append(policy.decision(capability)).append('\n');
-        }
+        text.append("sujets : mode ").append(policy.topicMode).append(", ")
+                .append(policy.forbiddenTopics.size()).append(" interdit(s), ")
+                .append(policy.allowedTopics.size()).append(" autorisé(s)\n");
+        text.append("mises à jour du modèle : ")
+                .append(policy.autoCheck ? "vérification toutes les " + policy.checkEveryHours + " h" : "manuelles")
+                .append(", activation ").append(policy.activation).append('\n');
+        text.append("journal des actions : ").append(policy.logActions ? "oui" : "non").append('\n');
         if (!policy.warnings.isEmpty()) {
             text.append('\n');
             for (String warning : policy.warnings) text.append("! ").append(warning).append('\n');

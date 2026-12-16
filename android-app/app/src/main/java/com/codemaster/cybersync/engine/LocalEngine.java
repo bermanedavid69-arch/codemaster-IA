@@ -1,6 +1,7 @@
 package com.codemaster.cybersync.engine;
 
 import android.content.Context;
+import com.codemaster.cybersync.Behavior;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -9,23 +10,13 @@ import org.json.JSONObject;
 /**
  * Moteur local intégré : charge le modèle actif (filesDir/models/active_model.json) et répond sans Internet.
  * chat() est synchronisé : une seule génération à la fois. stop() peut être appelé depuis un autre fil.
+ *
+ * La consigne système ne vient plus du code : elle est lue dans comportement.txt (bloc [comportement]) par la classe
+ * Behavior. Un changement du texte est pris en compte à la prochaine conversation (newConversation) ; une discussion en
+ * cours n'est jamais effacée par un simple changement de fichier.
  */
 public final class LocalEngine {
     public interface TokenListener { void onToken(String piece, int count); }
-
-    /** Identique à CYBER_SYSTEM_PROMPT de training/train_qlora.py : le modèle doit voir la même consigne qu'à l'entraînement. */
-    public static final String SYSTEM_PROMPT =
-            "Tu es CodeMaster Cyber, un assistant spécialisé en cybersécurité défensive, "
-          + "audit autorisé, réponse à incident, sécurité réseau, systèmes, cloud, "
-          + "développement sécurisé, analyse de vulnérabilités et laboratoires pédagogiques. "
-          + "Réponds en français clair par défaut, ou dans la langue demandée. "
-          + "Avant toute opération sensible, vérifie le périmètre et l'autorisation. "
-          + "Privilégie les explications, la détection, la prévention, le durcissement, "
-          + "la remédiation et les exercices isolés. Ne fournis pas d'aide opérationnelle "
-          + "pour voler des identifiants, déployer un malware, exfiltrer des données, "
-          + "contourner un accès réel ou compromettre une cible sans autorisation. "
-          + "Propose une alternative défensive et explique les risques. "
-          + "N'invente jamais un scan, un test, une commande exécutée ou un résultat.";
 
     public static final float DEFAULT_TEMPERATURE = 0.6f;
     private static final int CONTEXT_SIZE = 4096;
@@ -36,9 +27,11 @@ public final class LocalEngine {
     private static boolean backendReady;
     private static boolean modelReady;
     private static String loadedPath = "";
-    private static String loadedSystem = SYSTEM_PROMPT;
+    private static String loadedSystem = "";
     private static float loadedTemperature = DEFAULT_TEMPERATURE;
+    private static Context appContext;
     private static volatile boolean cancelled;
+    private static volatile boolean stopRequested;
 
     private LocalEngine() { }
 
@@ -61,8 +54,19 @@ public final class LocalEngine {
 
     public static boolean hasActiveModel(Context context) { return activeModel(context) != null; }
 
-    /** Demande l'arrêt de la génération en cours (la réponse partielle est renvoyée par chat()). */
-    public static void stop() { cancelled = true; }
+    /** Demande de l'utilisateur (bouton ■) : arrête la génération en cours ET la boucle d'actions. */
+    public static void stop() {
+        cancelled = true;
+        stopRequested = true;
+    }
+
+    /** Arrête seulement la génération en cours (utilisé quand une ligne ACTION est complète) ; la boucle continue. */
+    public static void interrupt() { cancelled = true; }
+
+    /** Remet à zéro la demande d'arrêt : appelé au début de chaque objectif. */
+    public static void clearStop() { stopRequested = false; }
+
+    public static boolean isStopRequested() { return stopRequested; }
 
     /** Vrai si la fin de la réponse répète trois fois le même passage (boucle typique d'un petit modèle). */
     static boolean isLooping(StringBuilder reply) {
@@ -77,25 +81,29 @@ public final class LocalEngine {
         return count >= 3;
     }
 
+    /** Variante qui lit température et consigne dans comportement.txt. */
     public static String chat(Context context, String message, int maxNewTokens, TokenListener listener) throws Exception {
-        return chat(context, message, maxNewTokens, DEFAULT_TEMPERATURE, "", listener);
+        Behavior behavior = Behavior.load(context);
+        return chat(context, message, maxNewTokens, behavior.temperature, behavior.prompt, listener);
     }
 
     /**
-     * @param temperature   créativité (fichier de contrôle) ; un changement recharge le modèle
-     * @param extraPrompt   consigne ajoutée après la consigne d'entraînement (fichier de contrôle), peut être vide
+     * @param temperature  créativité (comportement.txt) ; un changement recharge le modèle au message suivant
+     * @param systemPrompt consigne système (bloc [comportement] de comportement.txt), peut être vide ;
+     *                     utilisée au chargement du modèle et à chaque nouvelle conversation, pas en cours de discussion
      */
     public static synchronized String chat(Context context, String message, int maxNewTokens, float temperature,
-                                           String extraPrompt, TokenListener listener) throws Exception {
+                                           String systemPrompt, TokenListener listener) throws Exception {
+        appContext = context.getApplicationContext();
         File model = activeModel(context);
         if (model == null) throw new IllegalStateException("Aucun modèle local actif : importe un fichier .gguf ou synchronise via GitHub.");
-        String system = buildSystem(extraPrompt);
+        String system = systemPrompt == null ? "" : systemPrompt.trim();
         cancelled = false;
         ensureLoaded(context, model, temperature, system);
         int status = LlamaNative.processUserPrompt(message, maxNewTokens);
         if (status != 0) {
             // Contexte probablement corrompu : on repart d'une conversation neuve et on réessaie une fois.
-            if (LlamaNative.processSystemPrompt(system) != 0) throw new IllegalStateException("Réinitialisation du moteur impossible.");
+            if (LlamaNative.processSystemPrompt(loadedSystem) != 0) throw new IllegalStateException("Réinitialisation du moteur impossible.");
             status = LlamaNative.processUserPrompt(message, maxNewTokens);
             if (status != 0) throw new IllegalStateException("Le moteur n'a pas pu lire le message (code " + status + ").");
         }
@@ -119,14 +127,13 @@ public final class LocalEngine {
         return reply.toString().trim();
     }
 
-    private static String buildSystem(String extraPrompt) {
-        if (extraPrompt == null || extraPrompt.trim().isEmpty()) return SYSTEM_PROMPT;
-        return SYSTEM_PROMPT + " " + extraPrompt.trim();
-    }
-
-    /** Repart d'une conversation vide (le message système est rechargé). */
+    /** Repart d'une conversation vide avec la consigne actuelle de comportement.txt. */
     public static synchronized void newConversation() {
-        if (modelReady) LlamaNative.processSystemPrompt(loadedSystem);
+        if (!modelReady) return;
+        String system = loadedSystem;
+        if (appContext != null) system = Behavior.load(appContext).prompt.trim();
+        loadedSystem = system;
+        LlamaNative.processSystemPrompt(system);
     }
 
     public static synchronized void release() {
@@ -140,12 +147,7 @@ public final class LocalEngine {
     private static void ensureLoaded(Context context, File model, float temperature, String system) {
         String path = model.getAbsolutePath();
         if (modelReady && path.equals(loadedPath) && Math.abs(temperature - loadedTemperature) < 0.001f) {
-            if (!system.equals(loadedSystem)) {
-                if (LlamaNative.processSystemPrompt(system) != 0) {
-                    throw new IllegalStateException("Mise à jour de la consigne impossible.");
-                }
-                loadedSystem = system;
-            }
+            // La consigne ne change qu'à la prochaine conversation : on n'efface jamais une discussion en cours.
             return;
         }
         if (modelReady) {
