@@ -1,0 +1,151 @@
+{
+  "project": "CodeMaster AI",
+  "plan_version": "1.0",
+  "created_on": "2026-11-26",
+  "status": "proposed",
+  "total_lots": 700,
+  "examples_per_lot": 1000,
+  "total_examples": 700000,
+  "accepted_lots": 0,
+  "accepted_examples": 0,
+  "next_lot": 1,
+  "priority_mobile_money_lots": 290,
+  "priority_mobile_money_examples": 290000,
+  "workstreams": [
+    {
+      "id": "mobile_money_wallet_security",
+      "name": "Mobile Money — portefeuille, cycle de vie, sécurité des comptes et opérations",
+      "lot_start": 1,
+      "lot_end": 90,
+      "lot_count": 90,
+      "example_count": 90000,
+      "priority": "highest"
+    },
+    {
+      "id": "ussd_sms_stk_telecom",
+      "name": "USSD, SMS, STK et dépendances télécom",
+      "lot_start": 91,
+      "lot_end": 135,
+      "lot_count": 45,
+      "example_count": 45000,
+      "priority": "highest"
+    },
+    {
+      "id": "payment_api_aggregators",
+      "name": "API de paiement, agrégateurs, callbacks et webhooks",
+      "lot_start": 136,
+      "lot_end": 185,
+      "lot_count": 50,
+      "example_count": 50000,
+      "priority": "highest"
+    },
+    {
+      "id": "sim_kyc_auth_sessions",
+      "name": "SIM lifecycle, KYC, authentification, OTP, PIN et sessions",
+      "lot_start": 186,
+      "lot_end": 225,
+      "lot_count": 40,
+      "example_count": 40000,
+      "priority": "highest"
+    },
+    {
+      "id": "agent_merchant_qr",
+      "name": "Réseaux d'agents, marchands, QR et risques internes",
+      "lot_start": 226,
+      "lot_end": 260,
+      "lot_count": 35,
+      "example_count": 35000,
+      "priority": "highest"
+    },
+    {
+      "id": "ledger_settlement_reconciliation",
+      "name": "Intégrité transactionnelle, grand livre, idempotence, règlement et rapprochement",
+      "lot_start": 261,
+      "lot_end": 290,
+      "lot_count": 30,
+      "example_count": 30000,
+      "priority": "highest"
+    },
+    {
+      "id": "network_infrastructure_resilience",
+      "name": "Réseaux, segmentation, DNS, DDoS, disponibilité et résilience",
+      "lot_start": 291,
+      "lot_end": 340,
+      "lot_count": 50,
+      "example_count": 50000,
+      "priority": "high"
+    },
+    {
+      "id": "android_mobile_security",
+      "name": "Android, applications mobiles, stockage local et mises à jour",
+      "lot_start": 341,
+      "lot_end": 375,
+      "lot_count": 35,
+      "example_count": 35000,
+      "priority": "high"
+    },
+    {
+      "id": "application_api_security",
+      "name": "Sécurité applicative et API hors paiements",
+      "lot_start": 376,
+      "lot_end": 420,
+      "lot_count": 45,
+      "example_count": 45000,
+      "priority": "high"
+    },
+    {
+      "id": "iam_ad_pam",
+      "name": "IAM, Active Directory, Entra ID et gestion des privilèges",
+      "lot_start": 421,
+      "lot_end": 455,
+      "lot_count": 35,
+      "example_count": 35000,
+      "priority": "high"
+    },
+    {
+      "id": "cloud_container_supply_chain",
+      "name": "Cloud, conteneurs, Kubernetes et chaîne logicielle",
+      "lot_start": 456,
+      "lot_end": 500,
+      "lot_count": 45,
+      "example_count": 45000,
+      "priority": "high"
+    },
+    {
+      "id": "soc_siem_edr_detection",
+      "name": "SOC, SIEM, EDR, détection et threat hunting",
+      "lot_start": 501,
+      "lot_end": 545,
+      "lot_count": 45,
+      "example_count": 45000,
+      "priority": "high"
+    },
+    {
+      "id": "incident_response_forensics",
+      "name": "Réponse aux incidents, forensique et analyse défensive de malwares",
+      "lot_start": 546,
+      "lot_end": 600,
+      "lot_count": 55,
+      "example_count": 55000,
+      "priority": "high"
+    },
+    {
+      "id": "crypto_pki_privacy_compliance",
+      "name": "Cryptographie, PKI, TLS, secrets, protection des données et conformité",
+      "lot_start": 601,
+      "lot_end": 645,
+      "lot_count": 45,
+      "example_count": 45000,
+      "priority": "high"
+    },
+    {
+      "id": "iot_ot_architecture_bcp",
+      "name": "IoT, OT/ICS, architecture, continuité, résilience et gouvernance des risques",
+      "lot_start": 646,
+      "lot_end": 700,
+      "lot_count": 55,
+      "example_count": 55000,
+      "priority": "high"
+    }
+  ]
+}
