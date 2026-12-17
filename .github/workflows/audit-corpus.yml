@@ -1,0 +1,44 @@
+name: CodeMaster corpus audit and utility tests
+
+on:
+  push:
+    branches:
+      - "audit/corpus-consolidation-2026-11-13"
+    paths:
+      - "training/audit_corpus.py"
+      - "training/test_audit_corpus.py"
+      - ".github/workflows/audit-corpus.yml"
+      - "training/data/**"
+  pull_request:
+    paths:
+      - "training/audit_corpus.py"
+      - "training/test_audit_corpus.py"
+      - ".github/workflows/audit-corpus.yml"
+      - "training/data/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-utility-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile audit utility
+        run: python -m py_compile training/audit_corpus.py training/test_audit_corpus.py
+      - name: Run audit utility tests
+        working-directory: training
+        run: python -m unittest test_audit_corpus.py -v
+      - name: Audit complete repository corpus (read-only)
+        run: python training/audit_corpus.py --data-dir training/data --output "$RUNNER_TEMP/corpus_audit_report.json"
+      - name: Upload corpus audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: codemaster-corpus-audit-report
+          path: ${{ runner.temp }}/corpus_audit_report.json
+          if-no-files-found: error
+          retention-days: 14
