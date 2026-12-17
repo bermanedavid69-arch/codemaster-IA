@@ -1,0 +1,18 @@
+[
+  {
+    "titre": "Introduction to Computer Science and Programming in Python (6.0001)",
+    "universite": "MIT",
+    "licence": "CC BY-NC-SA",
+    "niveau": "Niveau 1",
+    "domaine": "Programmation",
+    "page_url": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/resources/lecture-notes"
+  },
+  {
+    "titre": "Introduction to Algorithms (6.006, Spring 2012)",
+    "universite": "MIT",
+    "licence": "CC BY-NC-SA",
+    "niveau": "Niveau 1",
+    "domaine": "Algorithmique",
+    "page_url": "https://courses.csail.mit.edu/6.006/spring12/notes.shtml"
+  }
+]
