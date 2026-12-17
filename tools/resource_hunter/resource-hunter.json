@@ -1,0 +1,9 @@
+{
+  "priority": ["lightning", "kaggle"],
+  "poll_seconds": 60,
+  "driver_timeout_seconds": 90,
+  "max_job_runtime_seconds": 21600,
+  "max_attempts_per_provider": 2,
+  "max_total_attempts": 6,
+  "providers": []
+}
