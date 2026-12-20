@@ -1,0 +1,443 @@
+[
+  {
+    "titre": "Get Started - pytest documentation",
+    "url": "https://docs.pytest.org/en/stable/getting-started.html",
+    "licence": "voir la source (docs.pytest.org)",
+    "type": "web",
+    "domaine": "python_automatisation"
+  },
+  {
+    "titre": "argparse â Parser for command-line options, arguments and subcommands &#8212; Python 3.15.3 documentation",
+    "url": "https://docs.python.org/3/library/argparse.html",
+    "licence": "voir la source (docs.python.org)",
+    "type": "web",
+    "domaine": "python_automatisation"
+  },
+  {
+    "titre": "subprocess â Subprocess management &#8212; Python 3.15.3 documentation",
+    "url": "https://docs.python.org/3/library/subprocess.html",
+    "licence": "voir la source (docs.python.org)",
+    "type": "web",
+    "domaine": "python_automatisation"
+  },
+  {
+    "titre": "5G",
+    "url": "https://en.wikipedia.org/wiki/5G",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "lte_5g"
+  },
+  {
+    "titre": "5G NR",
+    "url": "https://en.wikipedia.org/wiki/5G_NR",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "lte_5g"
+  },
+  {
+    "titre": "5G network slicing",
+    "url": "https://en.wikipedia.org/wiki/5G_network_slicing",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "lte_5g"
+  },
+  {
+    "titre": "A5/1",
+    "url": "https://en.wikipedia.org/wiki/A5/1",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "cryptographie_sim"
+  },
+  {
+    "titre": "A5/2",
+    "url": "https://en.wikipedia.org/wiki/A5/2",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "cryptographie_sim"
+  },
+  {
+    "titre": "Advanced Encryption Standard",
+    "url": "https://en.wikipedia.org/wiki/Advanced_Encryption_Standard",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "cryptographie_sim"
+  },
+  {
+    "titre": "Android Debug Bridge",
+    "url": "https://en.wikipedia.org/wiki/Android_Debug_Bridge",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "python_automatisation"
+  },
+  {
+    "titre": "Answer to reset",
+    "url": "https://en.wikipedia.org/wiki/Answer_to_reset",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "apdu_iso7816"
+  },
+  {
+    "titre": "COMP128",
+    "url": "https://en.wikipedia.org/wiki/COMP128",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "cryptographie_sim"
+  },
+  {
+    "titre": "Common Vulnerabilities and Exposures",
+    "url": "https://en.wikipedia.org/wiki/Common_Vulnerabilities_and_Exposures",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "analyse_rapports_techniques"
+  },
+  {
+    "titre": "Common Vulnerability Scoring System",
+    "url": "https://en.wikipedia.org/wiki/Common_Vulnerability_Scoring_System",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "analyse_rapports_techniques"
+  },
+  {
+    "titre": "Conformance testing",
+    "url": "https://en.wikipedia.org/wiki/Conformance_testing",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "automatisation_tests"
+  },
+  {
+    "titre": "Diameter (protocol)",
+    "url": "https://en.wikipedia.org/wiki/Diameter_(protocol)",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "securite_reseaux_mobiles"
+  },
+  {
+    "titre": "EDGE (telecommunication)",
+    "url": "https://en.wikipedia.org/wiki/EDGE_(telecommunication)",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "gsm_gprs_umts"
+  },
+  {
+    "titre": "EMV",
+    "url": "https://en.wikipedia.org/wiki/EMV",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "apdu_iso7816"
+  },
+  {
+    "titre": "Fault injection",
+    "url": "https://en.wikipedia.org/wiki/Fault_injection",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "vulnerabilites_sim"
+  },
+  {
+    "titre": "Fuzzing",
+    "url": "https://en.wikipedia.org/wiki/Fuzzing",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "automatisation_tests"
+  },
+  {
+    "titre": "GPRS",
+    "url": "https://en.wikipedia.org/wiki/GPRS",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "gsm_gprs_umts"
+  },
+  {
+    "titre": "GSM",
+    "url": "https://en.wikipedia.org/wiki/GSM",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "authentification_aka"
+  },
+  {
+    "titre": "IMSI-catcher",
+    "url": "https://en.wikipedia.org/wiki/IMSI-catcher",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "securite_reseaux_mobiles"
+  },
+  {
+    "titre": "ISO/IEC 7816",
+    "url": "https://en.wikipedia.org/wiki/ISO/IEC_7816",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "apdu_iso7816"
+  },
+  {
+    "titre": "Java Card",
+    "url": "https://en.wikipedia.org/wiki/Java_Card",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "vulnerabilites_sim"
+  },
+  {
+    "titre": "KASUMI",
+    "url": "https://en.wikipedia.org/wiki/KASUMI",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "cryptographie_sim"
+  },
+  {
+    "titre": "Key derivation function",
+    "url": "https://en.wikipedia.org/wiki/Key_derivation_function",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "cryptographie_sim"
+  },
+  {
+    "titre": "LTE (telecommunication)",
+    "url": "https://en.wikipedia.org/wiki/LTE_(telecommunication)",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "lte_5g"
+  },
+  {
+    "titre": "Mobile security",
+    "url": "https://en.wikipedia.org/wiki/Mobile_security",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "securite_reseaux_mobiles"
+  },
+  {
+    "titre": "Network security",
+    "url": "https://en.wikipedia.org/wiki/Network_security",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "securite_reseaux_mobiles"
+  },
+  {
+    "titre": "Network switching subsystem",
+    "url": "https://en.wikipedia.org/wiki/Network_switching_subsystem",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "gsm_gprs_umts"
+  },
+  {
+    "titre": "Orthogonal frequency-division multiplexing",
+    "url": "https://en.wikipedia.org/wiki/Orthogonal_frequency-division_multiplexing",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "lte_5g"
+  },
+  {
+    "titre": "Penetration test",
+    "url": "https://en.wikipedia.org/wiki/Penetration_test",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "analyse_rapports_techniques"
+  },
+  {
+    "titre": "Pytest",
+    "url": "https://en.wikipedia.org/wiki/Pytest",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "python_automatisation"
+  },
+  {
+    "titre": "Replay attack",
+    "url": "https://en.wikipedia.org/wiki/Replay_attack",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "authentification_aka"
+  },
+  {
+    "titre": "SIM card",
+    "url": "https://en.wikipedia.org/wiki/SIM_card",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "vulnerabilites_sim"
+  },
+  {
+    "titre": "SIM swap attack",
+    "url": "https://en.wikipedia.org/wiki/SIM_swap_attack",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "securite_reseaux_mobiles"
+  },
+  {
+    "titre": "SNOW",
+    "url": "https://en.wikipedia.org/wiki/SNOW",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "cryptographie_sim"
+  },
+  {
+    "titre": "Side-channel attack",
+    "url": "https://en.wikipedia.org/wiki/Side-channel_attack",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "vulnerabilites_sim"
+  },
+  {
+    "titre": "Signalling System No. 7",
+    "url": "https://en.wikipedia.org/wiki/Signalling_System_No._7",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "securite_reseaux_mobiles"
+  },
+  {
+    "titre": "Simjacker",
+    "url": "https://en.wikipedia.org/wiki/Simjacker",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "vulnerabilites_sim"
+  },
+  {
+    "titre": "System Architecture Evolution",
+    "url": "https://en.wikipedia.org/wiki/System_Architecture_Evolution",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "lte_5g"
+  },
+  {
+    "titre": "Test automation",
+    "url": "https://en.wikipedia.org/wiki/Test_automation",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "automatisation_tests"
+  },
+  {
+    "titre": "Threat model",
+    "url": "https://en.wikipedia.org/wiki/Threat_model",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "analyse_rapports_techniques"
+  },
+  {
+    "titre": "UMTS",
+    "url": "https://en.wikipedia.org/wiki/UMTS",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "authentification_aka"
+  },
+  {
+    "titre": "Universal integrated circuit card",
+    "url": "https://en.wikipedia.org/wiki/Universal_integrated_circuit_card",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "architecture_sim_usim"
+  },
+  {
+    "titre": "Voice over LTE",
+    "url": "https://en.wikipedia.org/wiki/Voice_over_LTE",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "lte_5g"
+  },
+  {
+    "titre": "Vulnerability disclosure",
+    "url": "https://en.wikipedia.org/wiki/Vulnerability_disclosure",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "analyse_rapports_techniques"
+  },
+  {
+    "titre": "ATR",
+    "url": "https://fr.wikipedia.org/wiki/ATR",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "apdu_iso7816"
+  },
+  {
+    "titre": "Automatisation de test",
+    "url": "https://fr.wikipedia.org/wiki/Automatisation_de_test",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "python_automatisation"
+  },
+  {
+    "titre": "Carte à puce",
+    "url": "https://fr.wikipedia.org/wiki/Carte_%C3%A0_puce",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "apdu_iso7816"
+  },
+  {
+    "titre": "Carte SIM",
+    "url": "https://fr.wikipedia.org/wiki/Carte_SIM",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "vulnerabilites_sim"
+  },
+  {
+    "titre": "Common Vulnerability Scoring System",
+    "url": "https://fr.wikipedia.org/wiki/Common_Vulnerability_Scoring_System",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "analyse_rapports_techniques"
+  },
+  {
+    "titre": "ESIM",
+    "url": "https://fr.wikipedia.org/wiki/ESIM",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "architecture_sim_usim"
+  },
+  {
+    "titre": "Extensible Authentication Protocol",
+    "url": "https://fr.wikipedia.org/wiki/Extensible_Authentication_Protocol",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "authentification_aka"
+  },
+  {
+    "titre": "General Packet Radio Service",
+    "url": "https://fr.wikipedia.org/wiki/General_Packet_Radio_Service",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "gsm_gprs_umts"
+  },
+  {
+    "titre": "Global System for Mobile Communications",
+    "url": "https://fr.wikipedia.org/wiki/Global_System_for_Mobile_Communications",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "gsm_gprs_umts"
+  },
+  {
+    "titre": "Intégration continue",
+    "url": "https://fr.wikipedia.org/wiki/Int%C3%A9gration_continue",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "automatisation_tests"
+  },
+  {
+    "titre": "International Mobile Subscriber Identity",
+    "url": "https://fr.wikipedia.org/wiki/International_Mobile_Subscriber_Identity",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "architecture_sim_usim"
+  },
+  {
+    "titre": "Test (informatique)",
+    "url": "https://fr.wikipedia.org/wiki/Test_(informatique)",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "automatisation_tests"
+  },
+  {
+    "titre": "Universal Mobile Telecommunications System",
+    "url": "https://fr.wikipedia.org/wiki/Universal_Mobile_Telecommunications_System",
+    "licence": "CC BY-SA 4.0 (Wikipédia)",
+    "type": "wikipedia",
+    "domaine": "gsm_gprs_umts"
+  },
+  {
+    "titre": "RFC 4187",
+    "url": "https://www.rfc-editor.org/rfc/rfc4187.txt",
+    "licence": "voir la source (www.rfc-editor.org)",
+    "type": "web",
+    "domaine": "authentification_aka"
+  },
+  {
+    "titre": "RFC 5448",
+    "url": "https://www.rfc-editor.org/rfc/rfc5448.txt",
+    "licence": "voir la source (www.rfc-editor.org)",
+    "type": "web",
+    "domaine": "authentification_aka"
+  }
+]
