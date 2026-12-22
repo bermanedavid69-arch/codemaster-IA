@@ -1,6 +1,7 @@
 package com.codemaster.cybersync;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Typeface;
 import android.view.Gravity;
@@ -31,6 +32,7 @@ public final class MainActivity extends Activity {
     private TextView status, transcript;
     private ScrollView chatScroll;
     private TokenVault vault;
+    private TaskRunner tasks;
     private String conversationId;
     private static final String PERIODIC = "codemaster_automatic_model_sync";
     private static final String PREFS = "codemaster_chat";
@@ -39,11 +41,12 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         vault = new TokenVault(this);
+        tasks = new TaskRunner(this);
         conversationId = getPreferences(0).getString("conversation_id", UUID.randomUUID().toString());
         buildUi();
         restoreHistory();
         scheduleAutomaticSync();
-        status.setText("Chat prêt. Configure l'adresse HTTPS du moteur CodeMaster pour commencer.");
+        status.setText("Prêt. Écris « tâches » pour voir les commandes (sans serveur). Le chat demande une URL HTTPS du moteur.");
         try { if (vault.read() != null) status.append("\nGitHub est connecté : les mises à jour du modèle sont automatiques."); } catch(Exception ignored) {}
     }
 
@@ -112,7 +115,7 @@ public final class MainActivity extends Activity {
         messageInput.setMaxLines(4);
         composer.addView(messageInput, new LinearLayout.LayoutParams(0, -2, 1f));
         Button send = button("Envoyer");
-        send.setOnClickListener(v -> sendMessage());
+        send.setOnClickListener(v -> onSend());
         composer.addView(send);
         root.addView(composer);
 
@@ -180,10 +183,50 @@ public final class MainActivity extends Activity {
         } catch (Exception e) { status.setText("Impossible d'enregistrer l'historique : " + e.getMessage()); }
     }
 
-    private void sendMessage() {
+    /** Une commande reconnue est proposée ; sinon le message part à l'IA. */
+    private void onSend() {
         String message = messageInput.getText().toString().trim();
-        String endpoint = serverUrl.getText().toString().trim().replaceAll("/+$", "");
         if (message.isEmpty()) return;
+        TaskParser.Task task = TaskParser.parse(message);
+        if (task == null) { sendMessage(message); return; }
+        if (task.type == TaskParser.Type.HELP) {
+            messageInput.setText("");
+            appendMessage("user", message);
+            appendMessage("assistant", TaskParser.HELP_TEXT);
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Lancer cette tâche ?")
+                .setMessage(task.describe())
+                .setPositiveButton("Exécuter", (d, w) -> {
+                    messageInput.setText("");
+                    appendMessage("user", message);
+                    runTask(task);
+                })
+                .setNeutralButton("Envoyer à l'IA", (d, w) -> sendMessage(message))
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    private void runTask(TaskParser.Task task) {
+        String result = tasks.run(task);
+        appendMessage("assistant", result);
+        status.setText(result);
+    }
+
+    /** Une tâche proposée par l'IA n'est jamais lancée sans accord. */
+    private void confirmProposedTask(TaskParser.Task task) {
+        if (isFinishing() || isDestroyed()) return;
+        new AlertDialog.Builder(this)
+                .setTitle("L'IA propose une tâche")
+                .setMessage(task.describe())
+                .setPositiveButton("Exécuter", (d, w) -> runTask(task))
+                .setNegativeButton("Refuser", null)
+                .show();
+    }
+
+    private void sendMessage(String message) {
+        String endpoint = serverUrl.getText().toString().trim().replaceAll("/+$", "");
         if (!endpoint.startsWith("https://")) {
             status.setText("Configure d'abord une URL HTTPS vers le moteur CodeMaster.");
             return;
@@ -226,6 +269,8 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     appendMessage("assistant", reply);
                     status.setText("Réponse reçue · mode " + mode);
+                    TaskParser.Task proposed = TaskParser.fromReply(reply);
+                    if (proposed != null && proposed.type != TaskParser.Type.HELP) confirmProposedTask(proposed);
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> status.setText("Connexion au moteur impossible : " + e.getMessage()));
