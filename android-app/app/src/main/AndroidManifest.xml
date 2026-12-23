@@ -7,9 +7,15 @@
     <!-- Permet à CodeMaster d'envoyer des commandes à Termux (Réglages > Autoriser Termux). -->
     <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
 
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
     <!-- Android 11+ : l'appli doit déclarer les paquets qu'elle veut voir. -->
     <queries>
         <package android:name="com.termux" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application

@@ -55,6 +55,16 @@ final class ActionAgent {
         LocalEngine.clearStop();
         StringBuilder display = new StringBuilder();
         StringBuilder modelText = new StringBuilder();
+        // Commande du téléphone tapée par l'utilisateur : exécutée sans passer par le modèle.
+        TaskParser.Task direct = TaskParser.parse(userMessage);
+        if (direct != null) {
+            String result = phoneTask(activity, direct, true);
+            if (result != null) {
+                Outcome out = new Outcome();
+                out.display = result;
+                return out;
+            }
+        }
         String message = userMessage;
         int steps = 0;
         while (true) {
@@ -72,6 +82,13 @@ final class ActionAgent {
                 if (display.length() > 0) display.append("\n\n");
                 display.append(before);
                 modelText.append(before).append('\n');
+            }
+            // Tâche du téléphone proposée par le modèle (ligne « TACHE: ... ») : toujours confirmée.
+            if (action == null && !LocalEngine.isStopRequested()) {
+                TaskParser.Task proposed = TaskParser.fromReply(reply);
+                if (proposed != null && proposed.type != TaskParser.Type.HELP) {
+                    display.append("\n\n").append(phoneTask(activity, proposed, false));
+                }
             }
             if (action == null || LocalEngine.isStopRequested()) break;
             if (behavior.maxSteps > 0 && steps >= behavior.maxSteps) {
@@ -153,6 +170,56 @@ final class ActionAgent {
                 ? new ActionParser.Action("vmos", "shell getprop ro.product.model", 0)
                 : new ActionParser.Action("termux", "echo \"Termux répond\"; uname -m", 0);
         return runNow(context, behavior, action, "test").forModel;
+    }
+
+    // ------------------------------------------------------------------ tâches du téléphone
+
+    /** Renvoie le texte à afficher, ou null si l'utilisateur préfère envoyer sa phrase à l'IA. */
+    private static String phoneTask(Activity activity, TaskParser.Task task, boolean typed) {
+        if (task.type == TaskParser.Type.HELP) return TaskParser.HELP_TEXT;
+        final CountDownLatch latch = new CountDownLatch(1);
+        final int[] answer = {0};
+        final AlertDialog[] shown = {null};
+        activity.runOnUiThread(() -> {
+            if (activity.isFinishing()) {
+                latch.countDown();
+                return;
+            }
+            AlertDialog.Builder dialog = new AlertDialog.Builder(activity)
+                    .setTitle(typed ? "Lancer cette tâche ?" : "L'IA propose une tâche")
+                    .setMessage(task.describe())
+                    .setPositiveButton("Exécuter", (d, w) -> {
+                        answer[0] = 1;
+                        latch.countDown();
+                    })
+                    .setNegativeButton("Annuler", (d, w) -> latch.countDown())
+                    .setOnCancelListener(d -> latch.countDown());
+            if (typed) {
+                dialog.setNeutralButton("Demander à l'IA", (d, w) -> {
+                    answer[0] = 2;
+                    latch.countDown();
+                });
+            }
+            shown[0] = dialog.show();
+        });
+        try {
+            while (!latch.await(250, TimeUnit.MILLISECONDS)) {
+                if (LocalEngine.isStopRequested()) {
+                    activity.runOnUiThread(() -> {
+                        if (shown[0] != null) shown[0].dismiss();
+                    });
+                    return "Tâche annulée.";
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "Tâche annulée.";
+        }
+        if (answer[0] == 2) return null;
+        if (answer[0] != 1) return "Tâche annulée.";
+        String result = new TaskRunner(activity).run(task);
+        journal(activity, new ActionParser.Action("tache", task.describe(), 0), "validé", result);
+        return result;
     }
 
     // ------------------------------------------------------------------ confirmation « demander »
