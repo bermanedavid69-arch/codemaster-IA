@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 
 /** Transforme une phrase en tâche. Aucune dépendance Android : testable seul. */
 final class TaskParser {
-    enum Type { SEARCH, SITE, OPEN_APP, SETTINGS, DIAL, SMS, ALARM, TIMER, HELP }
+    enum Type { SEARCH, SITE, OPEN_APP, SETTINGS, DIAL, SMS, ALARM, TIMER, HELP, PHONE_SETUP }
 
     static final class Task {
         final Type type;
@@ -28,6 +28,7 @@ final class TaskParser {
                 case SMS: return "Préparer un SMS pour " + arg + " : " + extra + "\n(c'est toi qui appuies sur Envoyer)";
                 case ALARM: return "Créer une alarme à " + a + " h " + (b < 10 ? "0" : "") + b;
                 case TIMER: return "Lancer un minuteur de " + (a % 60 == 0 ? (a / 60) + " min" : a + " s");
+                case PHONE_SETUP: return "Configurer le contrôle du téléphone (ADB via Termux)";
                 default: return "Aide des tâches";
             }
         }
@@ -35,6 +36,7 @@ final class TaskParser {
 
     static final String HELP_TEXT =
             "Tâches disponibles :\n"
+            + "• activer le contrôle du téléphone\n"
             + "• ouvre WhatsApp\n"
             + "• cherche météo N'Djamena\n"
             + "• ouvre le site github.com\n"
@@ -90,6 +92,10 @@ final class TaskParser {
         Matcher m;
 
         if (match("(aide )?taches?|aide des taches", t) != null) return new Task(Type.HELP, "", "", 0, 0);
+
+        if (match("(?:active|activer|configure|configurer) (?:le )?controle (?:du |de mon )?telephone", t) != null) {
+            return new Task(Type.PHONE_SETUP, "", "", 0, 0);
+        }
 
         if ((m = match("(?:ouvre |ouvrir |va dans )?(?:les )?(?:parametres|reglages)(?: (?:du |de la |des |de l')?(wifi|wi-fi|bluetooth|stockage|applications|batterie))?", t)) != null) {
             String which = m.group(1) == null ? "généraux" : m.group(1).replace("-", "");

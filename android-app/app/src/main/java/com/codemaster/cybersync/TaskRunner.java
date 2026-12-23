@@ -48,6 +48,9 @@ final class TaskRunner {
                             .putExtra(AlarmClock.EXTRA_LENGTH, task.a)
                             .putExtra(AlarmClock.EXTRA_MESSAGE, "CodeMaster"));
                     return "Demande de minuteur envoyée à l'horloge.";
+                case PHONE_SETUP:
+                    activity.runOnUiThread(() -> PhoneSetup.show(activity));
+                    return "Assistant de contrôle du téléphone ouvert.";
                 default:
                     return TaskParser.HELP_TEXT;
             }
