@@ -64,9 +64,27 @@ final class TaskParser {
         return m.matches() ? m : null;
     }
 
+    private static final Pattern POLITE_START = Pattern.compile(
+            "^(?:(?:bonjour|bonsoir|salut|hello|codemaster|stp|svp|s'il (?:te|vous) plait|est-ce que|tu peux|peux[- ]tu|pouvez[- ]vous)\\b[ ,!.]*)+");
+    private static final Pattern POLITE_END = Pattern.compile(
+            "[ ,]+(?:stp|svp|s'il (?:te|vous) plait|merci)$");
+
+    /** Retire les salutations et formules de politesse autour d'une commande. */
+    private static String stripPolite(String raw) {
+        Matcher start = POLITE_START.matcher(fold(raw));
+        if (start.find()) raw = raw.substring(start.end());
+        // Le texte d'un SMS (après « : ») n'est jamais modifié.
+        if (raw.indexOf(':') < 0) {
+            Matcher end = POLITE_END.matcher(fold(raw));
+            if (end.find()) raw = raw.substring(0, end.start());
+        }
+        return raw.trim();
+    }
+
     static Task parse(String input) {
         if (input == null) return null;
-        String raw = Normalizer.normalize(input, Normalizer.Form.NFC).trim().replaceAll("[.!]+$", "").trim();
+        String raw = Normalizer.normalize(input, Normalizer.Form.NFC).trim().replaceAll("[ .!?]+$", "");
+        raw = stripPolite(raw);
         if (raw.isEmpty() || raw.indexOf('\n') >= 0) return null;
         String t = fold(raw);
         Matcher m;
