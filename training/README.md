@@ -38,6 +38,32 @@ Le builder :
 
 Les quasi-doublons sémantiques, l'exactitude factuelle et la qualité pédagogique nécessitent encore une revue humaine.
 
+## Valider un nouveau lot de 1 000 exemples
+
+Le validateur strict `training/validate_corpus_batch.py` contrôle les nouveaux candidats contre un ensemble explicite de fichiers de référence. Il exige notamment un identifiant stable, un domaine, une difficulté, un scénario, une provenance synthétique, des tags et des messages user/assistant valides. Il vérifie aussi les doublons exacts, les quasi-doublons lexicaux candidats, certains motifs de secrets et des contenus nécessitant une revue de sécurité.
+
+Exemple depuis la racine du dépôt :
+
+```bash
+python training/validate_corpus_batch.py \\
+  --candidate training/data/candidate_mobile_money_001.jsonl \\
+  --reference training/data/merged_training_01.jsonl training/data/merged_training_02.jsonl \\
+  --expected-count 1000 \\
+  --threshold 0.80 \\
+  --output training/audits/candidate_mobile_money_001_report.json
+```
+
+Ajouter **toutes** les sources historiques pertinentes à `--reference` avant de considérer le résultat. Le validateur échoue si un fichier de référence est illisible ou contient des conversations invalides. Les signaux de secrets et les motifs de sécurité exigent une revue. Le score Jaccard/SimHash est une heuristique lexicale approximative : il ne prouve pas l'indépendance sémantique. Un résultat positif ne remplace jamais la revue technique, pédagogique, de provenance/licence et de confidentialité.
+
+Les tests sont exécutés par :
+
+```bash
+cd training
+python -m unittest test_validate_corpus_batch.py -v
+```
+
+Le workflow de validation s'exécute désormais aussi sur les pull requests qui modifient `training/**` ou le workflow de validation. Il ne fusionne aucune pull request automatiquement.
+
 ## Lancer sur Kaggle
 
 Le workflow GitHub Actions `.github/workflows/train-kaggle.yml` prépare le dataset privé, le téléverse vers Kaggle, soumet un kernel privé avec GPU et récupère les artefacts.
