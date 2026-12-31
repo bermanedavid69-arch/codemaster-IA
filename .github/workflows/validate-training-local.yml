@@ -1,0 +1,61 @@
+name: CodeMaster local Windows validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codemaster-local-validation
+  cancel-in-progress: true
+
+jobs:
+  validate-training:
+    runs-on: [self-hosted, Windows, X64, codemaster]
+    timeout-minutes: 45
+    steps:
+      - name: Checkout CodeMaster
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check local toolchain
+        shell: pwsh
+        run: |
+          python --version
+          git --version
+          git status --short
+
+      - name: Install lightweight validation dependencies
+        shell: pwsh
+        run: python -m pip install --disable-pip-version-check python-dotenv PyYAML
+
+      - name: Fetch source branches
+        shell: pwsh
+        run: git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+
+      - name: Run repository safety guard
+        shell: pwsh
+        run: python training/ci_guard.py --mode repo
+
+      - name: Compile Python modules
+        shell: pwsh
+        run: python -m compileall -q engine training
+
+      - name: Build pilot corpus
+        shell: pwsh
+        run: python training/build_pilot_dataset.py --output-dir training/data/pilot
+
+      - name: Validate conversation structure
+        shell: pwsh
+        run: python training/prepare_dataset.py
+
+      - name: Validate corpus quality
+        shell: pwsh
+        run: python training/check_dataset_quality.py
+
+      - name: Run training unit tests
+        shell: pwsh
+        working-directory: training
+        run: python -m unittest discover -s . -p "test_*.py" -v
